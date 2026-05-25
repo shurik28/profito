@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/app/Logo";
+import { useTranslation } from "@/i18n";
 
 export function AuthLayout({
   title,
@@ -13,6 +14,7 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-[oklch(0.18_0.02_264)] p-10 text-[oklch(0.97_0.005_264)] lg:flex">
@@ -25,14 +27,13 @@ export function AuthLayout({
         </div>
         <div className="relative z-10 max-w-md">
           <p className="text-xs uppercase tracking-[0.18em] text-[oklch(0.74_0.14_160)]">
-            Investment intelligence
+            {t("auth.heroEyebrow")}
           </p>
           <h2 className="mt-4 text-balance text-3xl font-semibold leading-tight">
-            Track every property like a private banker tracks a fund.
+            {t("auth.heroTitle")}
           </h2>
           <p className="mt-4 text-sm text-[oklch(0.78_0.02_264)]">
-            Cash flow, ROI, cap rate, occupancy — at a glance, in real time, in your
-            currency.
+            {t("auth.heroBody")}
           </p>
         </div>
         <div className="relative z-10 text-xs text-[oklch(0.78_0.02_264)]">

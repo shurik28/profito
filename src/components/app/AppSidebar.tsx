@@ -20,20 +20,22 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Logo } from "./Logo";
+import { useTranslation, type TranslationKey } from "@/i18n";
 
-const items = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Properties", url: "/properties", icon: Building2 },
-  { title: "Expenses", url: "/expenses", icon: Receipt },
-  { title: "Analytics", url: "/analytics", icon: LineChart },
-  { title: "Calculator", url: "/calculator", icon: Calculator },
-  { title: "Settings", url: "/settings", icon: Settings },
-] as const;
+const items: { url: string; icon: typeof LayoutDashboard; key: TranslationKey }[] = [
+  { url: "/dashboard", icon: LayoutDashboard, key: "nav.dashboard" },
+  { url: "/properties", icon: Building2, key: "nav.properties" },
+  { url: "/expenses", icon: Receipt, key: "nav.expenses" },
+  { url: "/analytics", icon: LineChart, key: "nav.analytics" },
+  { url: "/calculator", icon: Calculator, key: "nav.calculator" },
+  { url: "/settings", icon: Settings, key: "nav.settings" },
+];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const path = useRouterState({ select: (r) => r.location.pathname });
+  const { t } = useTranslation();
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -48,12 +50,13 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => {
                 const active = path === item.url || path.startsWith(item.url + "/");
+                const label = t(item.key);
                 return (
                   <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                    <SidebarMenuButton asChild isActive={active} tooltip={label}>
                       <Link to={item.url} className="flex items-center gap-3">
                         <item.icon className="size-4" />
-                        <span>{item.title}</span>
+                        <span>{label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -64,7 +67,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-3 text-[10px] text-muted-foreground">
-        {!collapsed && <span>Investment intelligence</span>}
+        {!collapsed && <span>{t("nav.tagline")}</span>}
       </SidebarFooter>
     </Sidebar>
   );

@@ -4,7 +4,7 @@ import { ArrowRight, LineChart, Receipt, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrustSection } from "@/components/landing/TrustSection";
 import { supabase } from "@/integrations/supabase/client";
-
+import { useTranslation } from "@/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,17 +26,24 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
+  const { t } = useTranslation();
+  const features = [
+    { icon: Wallet, title: t("landing.feature1.title"), body: t("landing.feature1.body") },
+    { icon: Receipt, title: t("landing.feature2.title"), body: t("landing.feature2.body") },
+    { icon: LineChart, title: t("landing.feature3.title"), body: t("landing.feature3.body") },
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <span className="text-lg font-semibold tracking-tight">Profito</span>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
-            <Link to="/login">Sign in</Link>
+            <Link to="/login">{t("landing.signIn")}</Link>
           </Button>
           <Button asChild size="sm">
             <Link to="/signup">
-              Get started <ArrowRight className="ml-1 size-3.5" />
+              {t("landing.getStarted")} <ArrowRight className="ml-1 size-3.5" />
             </Link>
           </Button>
         </div>
@@ -46,43 +53,26 @@ function LandingPage() {
         <section className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-primary" />
-            Investor-grade analytics
+            {t("landing.eyebrow")}
           </span>
           <h1 className="mt-6 text-balance text-5xl font-semibold tracking-tight sm:text-6xl">
-            Track your real estate portfolio like a private banker.
+            {t("landing.title")}
           </h1>
           <p className="mt-5 max-w-2xl text-pretty text-base text-muted-foreground sm:text-lg">
-            Profito turns scattered spreadsheets into a calm, precise view of cash flow,
-            ROI, and long-term performance — across every property you own.
+            {t("landing.subtitle")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link to="/signup">Get started — free</Link>
+              <Link to="/signup">{t("landing.cta")}</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link to="/login">Sign in</Link>
+              <Link to="/login">{t("landing.signIn")}</Link>
             </Button>
           </div>
         </section>
 
         <section className="mt-24 grid gap-6 sm:grid-cols-3">
-          {[
-            {
-              icon: Wallet,
-              title: "Portfolio at a glance",
-              body: "Live cash flow, ROI and occupancy across every property.",
-            },
-            {
-              icon: Receipt,
-              title: "Expenses, organised",
-              body: "Categorised, recurring, monthly or yearly — never lose a receipt.",
-            },
-            {
-              icon: LineChart,
-              title: "Investor-grade analytics",
-              body: "Cap rate, IRR, payback, inflation-adjusted returns.",
-            },
-          ].map((f) => (
+          {features.map((f) => (
             <div
               key={f.title}
               className="rounded-2xl border bg-card p-6 ring-1 ring-black/[0.02] dark:ring-white/[0.04]"
@@ -97,11 +87,10 @@ function LandingPage() {
         <TrustSection />
       </main>
 
-
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} Profito</span>
-          <span>Built for investors.</span>
+          <span>{t("landing.footer.built")}</span>
         </div>
       </footer>
     </div>
