@@ -19,8 +19,14 @@ import {
   Check,
   TrendingUp,
   Lock,
-
+  EyeOff,
+  Building2,
+  Trees,
+  Briefcase,
+  Boxes,
+  Wrench,
   Flame,
+
   ShieldAlert,
   HousePlus,
   Users,
