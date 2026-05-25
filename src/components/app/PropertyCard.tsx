@@ -1,0 +1,95 @@
+import { Link } from "@tanstack/react-router";
+import { Building2 } from "lucide-react";
+import type { PropertyStat } from "@/services/dashboard";
+import { Money } from "./Money";
+import { formatPercent } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export function PropertyCard({ stat }: { stat: PropertyStat }) {
+  const p = stat.property;
+  return (
+    <Link
+      to="/properties/$propertyId"
+      params={{ propertyId: p.id }}
+      className="group block overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]"
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+        {p.photo_url ? (
+          <img
+            src={p.photo_url}
+            alt={p.name}
+            className="size-full object-cover transition group-hover:scale-[1.02]"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <Building2 className="size-8" />
+          </div>
+        )}
+        <span
+          className={cn(
+            "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
+            stat.occupied ? "text-success" : "text-muted-foreground",
+          )}
+        >
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              stat.occupied ? "bg-success" : "bg-muted-foreground",
+            )}
+          />
+          {stat.occupied ? "Occupied" : "Vacant"}
+        </span>
+      </div>
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold">{p.name}</h3>
+            {p.address && (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {p.address}
+              </p>
+            )}
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Value
+            </div>
+            <div className="text-sm font-semibold tabular-nums">
+              <Money value={Number(p.current_value ?? p.purchase_price ?? 0)} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-4">
+          <Metric label="Income">
+            <Money value={stat.monthlyIncome} />
+          </Metric>
+          <Metric label="Cash flow">
+            <Money value={stat.cashFlow} signed />
+          </Metric>
+          <Metric label="ROI">
+            <span
+              className={cn(
+                "tabular-nums",
+                stat.roi >= 0 ? "text-foreground" : "text-destructive",
+              )}
+            >
+              {formatPercent(stat.roi, 1)}
+            </span>
+          </Metric>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function Metric({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        {label}
+      </div>
+      <div className="mt-0.5 text-xs font-medium">{children}</div>
+    </div>
+  );
+}

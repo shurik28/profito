@@ -1,0 +1,33 @@
+import { formatMoney, formatSignedMoney } from "@/lib/format";
+import { useCurrency } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
+
+export function Money({
+  value,
+  signed = false,
+  className,
+  muted = false,
+}: {
+  value: number;
+  signed?: boolean;
+  className?: string;
+  muted?: boolean;
+}) {
+  const currency = useCurrency();
+  const text = signed
+    ? formatSignedMoney(value, currency)
+    : formatMoney(value, currency);
+  return (
+    <span
+      className={cn(
+        "tabular-nums",
+        signed && value < 0 && "text-destructive",
+        signed && value > 0 && "text-success",
+        muted && "text-muted-foreground",
+        className,
+      )}
+    >
+      {text}
+    </span>
+  );
+}
