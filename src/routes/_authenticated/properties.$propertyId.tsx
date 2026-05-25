@@ -89,6 +89,7 @@ function PropertyDetailPage() {
   });
 
   const property = propertyQ.data;
+  const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
   const monthlyIncome = avgMonthly(incomeQ.data?.map((i) => ({ amount: Number(i.amount), date: i.received_on })) ?? []);
   const monthlyExpenses = avgMonthly(expensesQ.data?.map((e) => ({ amount: Number(e.amount), date: e.spent_on })) ?? []);
   const cashFlow = monthlyIncome - monthlyExpenses;
