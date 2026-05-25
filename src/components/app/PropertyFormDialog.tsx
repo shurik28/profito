@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
+import { usePropertyPhoto } from "@/hooks/use-property-photo";
 
 import {
   Dialog,
@@ -62,6 +63,8 @@ export function PropertyFormDialog({
   const [notes, setNotes] = useState(property?.notes ?? "");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(property?.photo_url ?? null);
+  const { data: previewUrl } = usePropertyPhoto(photoUrl);
+
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -188,9 +191,9 @@ export function PropertyFormDialog({
               accept="image/*"
               onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
             />
-            {photoUrl && !photo && (
+            {previewUrl && !photo && (
               <img
-                src={photoUrl}
+                src={previewUrl}
                 alt=""
                 className="mt-2 h-24 w-full rounded-md object-cover"
               />

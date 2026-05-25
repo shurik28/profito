@@ -28,6 +28,7 @@ import { deleteProperty, getProperty } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
 import { roi as roiFn, capRate as capRateFn } from "@/analytics/finance";
+import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { formatPercent } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 
@@ -88,6 +89,7 @@ function PropertyDetailPage() {
   });
 
   const property = propertyQ.data;
+  const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
   const monthlyIncome = avgMonthly(incomeQ.data?.map((i) => ({ amount: Number(i.amount), date: i.received_on })) ?? []);
   const monthlyExpenses = avgMonthly(expensesQ.data?.map((e) => ({ amount: Number(e.amount), date: e.spent_on })) ?? []);
   const cashFlow = monthlyIncome - monthlyExpenses;
@@ -154,9 +156,9 @@ function PropertyDetailPage() {
           <>
             <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
               <div className="overflow-hidden rounded-2xl border bg-card">
-                {property.photo_url ? (
+                {photoUrl ? (
                   <img
-                    src={property.photo_url}
+                    src={photoUrl}
                     alt={property.name}
                     className="aspect-[16/9] w-full object-cover"
                   />

@@ -60,6 +60,21 @@ export async function uploadPropertyPhoto(file: File): Promise<string> {
     .from("property-photos")
     .upload(path, file, { upsert: false, contentType: file.type });
   if (error) throw error;
-  const { data } = supabase.storage.from("property-photos").getPublicUrl(path);
-  return data.publicUrl;
+  // Store the storage path; the bucket is private, signed URLs are resolved at read time.
+  return path;
+}
+
+/**
+ * Resolve a stored photo reference into a displayable URL.
+ * - http(s) URLs (e.g. demo data, external) are returned as-is.
+ * - Anything else is treated as a private storage path and signed.
+ */
+export async function resolvePhotoUrl(value: string | null | undefined): Promise<string | null> {
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  const { data, error } = await supabase.storage
+    .from("property-photos")
+    .createSignedUrl(value, 60 * 60); // 1 hour
+  if (error) return null;
+  return data.signedUrl;
 }
