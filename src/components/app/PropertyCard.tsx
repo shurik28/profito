@@ -8,6 +8,7 @@ import { usePropertyPhoto } from "@/hooks/use-property-photo";
 
 export function PropertyCard({ stat }: { stat: PropertyStat }) {
   const p = stat.property;
+  const { data: photoUrl } = usePropertyPhoto(p.photo_url);
   return (
     <Link
       to="/properties/$propertyId"
@@ -15,9 +16,9 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
       className="group block overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {p.photo_url ? (
+        {photoUrl ? (
           <img
-            src={p.photo_url}
+            src={photoUrl}
             alt={p.name}
             className="size-full object-cover transition group-hover:scale-[1.02]"
             loading="lazy"
