@@ -134,7 +134,7 @@ function HealthCard({ health, loading }: { health: Health; loading: boolean }) {
               className={cn("transition-all", ringColor[health.tone])}
             />
           </svg>
-          <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums">
+          <div className="absolute inset-0 items-center justify-center text-sm font-semibold tabular-nums flex flex-row">
             {health.score}
           </div>
         </div>
@@ -265,7 +265,7 @@ function DashboardPage() {
                 </div>
                 <div className="h-2 rounded-full bg-muted">
                   <div
-                    className="h-2 rounded-full bg-emerald-500 transition-all"
+                    className="h-2 rounded-full transition-all bg-teal-600"
                     style={{ width: `${Math.min(100, (inc / Math.max(inc, exp, 1)) * 100)}%` }}
                   />
                 </div>
@@ -277,7 +277,7 @@ function DashboardPage() {
                 </div>
                 <div className="h-2 rounded-full bg-muted">
                   <div
-                    className="h-2 rounded-full bg-rose-500 transition-all"
+                    className="h-2 rounded-full transition-all bg-pink-600"
                     style={{ width: `${Math.min(100, (exp / Math.max(inc, exp, 1)) * 100)}%` }}
                   />
                 </div>
