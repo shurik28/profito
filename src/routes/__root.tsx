@@ -61,7 +61,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
 const themeBootScript = `(() => {
   try {
-    const t = localStorage.getItem('rentiva.theme');
+    const t = localStorage.getItem('profito.theme');
     const d = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (d) document.documentElement.classList.add('dark');
   } catch {}
@@ -72,13 +72,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Rentiva — Real estate investment intelligence" },
+      { title: "Profito — Real estate investment intelligence" },
       {
         name: "description",
         content:
           "Track portfolio value, cash flow, ROI and expenses across every property. Premium investment intelligence for private investors.",
       },
-      { property: "og:title", content: "Rentiva — Real estate investment intelligence" },
+      { property: "og:title", content: "Profito — Real estate investment intelligence" },
       {
         property: "og:description",
         content: "Portfolio, cash flow, ROI and analytics for property investors.",

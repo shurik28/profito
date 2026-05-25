@@ -14,7 +14,7 @@ let currentLocale: Locale = "en";
 const listeners = new Set<() => void>();
 
 if (typeof window !== "undefined") {
-  const stored = window.localStorage.getItem("rentiva.locale");
+  const stored = window.localStorage.getItem("profito.locale");
   if (stored === "en" || stored === "uk") currentLocale = stored;
 }
 
@@ -25,7 +25,7 @@ export function getLocale(): Locale {
 export function setLocale(locale: Locale) {
   currentLocale = locale;
   if (typeof window !== "undefined") {
-    window.localStorage.setItem("rentiva.locale", locale);
+    window.localStorage.setItem("profito.locale", locale);
   }
   listeners.forEach((l) => l());
 }

@@ -33,7 +33,7 @@ export function OnboardingHero() {
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full border bg-background/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
             <Sparkles className="size-3" />
-            Welcome to Rentiva
+            Welcome to Profito
           </div>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
             Your private investment desk.

@@ -18,7 +18,7 @@ const schema = z.object({
 });
 
 export const Route = createFileRoute("/signup")({
-  head: () => ({ meta: [{ title: "Create account — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Create account — Profito" }] }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
     const { data } = await supabase.auth.getSession();
@@ -55,7 +55,7 @@ function SignupPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Account created. Welcome to Rentiva.");
+    toast.success("Account created. Welcome to Profito.");
     navigate({ to: "/dashboard" });
   };
 

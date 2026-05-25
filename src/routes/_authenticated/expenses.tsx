@@ -28,7 +28,7 @@ import {
 import { listProperties } from "@/services/properties";
 
 export const Route = createFileRoute("/_authenticated/expenses")({
-  head: () => ({ meta: [{ title: "Expenses — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Expenses — Profito" }] }),
   component: ExpensesPage,
 });
 

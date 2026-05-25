@@ -27,7 +27,7 @@ const defaults: CalculatorInputs = {
 };
 
 export const Route = createFileRoute("/_authenticated/calculator")({
-  head: () => ({ meta: [{ title: "Calculator — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Calculator — Profito" }] }),
   component: CalculatorPage,
 });
 
