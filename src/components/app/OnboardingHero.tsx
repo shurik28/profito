@@ -45,23 +45,29 @@ export function OnboardingHero() {
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild>
+              <Link to="/onboarding">
+                <Sparkles className="size-4" /> Start guided setup
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link to="/properties">
-                <Plus className="size-4" /> Add your first property
+                <Plus className="size-4" /> Add property manually
               </Link>
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => seed.mutate()}
               disabled={seed.isPending}
             >
               {seed.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Sparkles className="size-4" />
+                <ArrowRight className="size-4" />
               )}
               Load demo portfolio
             </Button>
           </div>
+
         </div>
 
         <ul className="grid gap-3 text-sm">
