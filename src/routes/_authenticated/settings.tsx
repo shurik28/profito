@@ -31,6 +31,8 @@ import { useProfile } from "@/hooks/use-profile";
 import { updateProfile } from "@/services/profile";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
+import { seedDemoData, clearDemoData } from "@/services/demo";
+import { Sparkles, Loader2 } from "lucide-react";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "UAH", "PLN", "CHF", "CAD", "AUD"];
 const LANGUAGES = [
@@ -86,6 +88,24 @@ function SettingsPage() {
       toast.success("Signed out. Contact support to permanently delete your data.");
       navigate({ to: "/" });
     },
+  });
+
+  const seedDemo = useMutation({
+    mutationFn: seedDemoData,
+    onSuccess: () => {
+      qc.invalidateQueries();
+      toast.success("Demo portfolio loaded");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const clearDemo = useMutation({
+    mutationFn: clearDemoData,
+    onSuccess: () => {
+      qc.invalidateQueries();
+      toast.success("All portfolio data cleared");
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const exportData = async () => {
@@ -189,6 +209,40 @@ function SettingsPage() {
               checked={productNotif}
               onChange={setProductNotif}
             />
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Demo portfolio"
+          description="Load realistic sample data to explore Rentiva, or clear everything to start fresh."
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>
+              {seedDemo.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              Load demo portfolio
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={clearDemo.isPending}>
+                  {clearDemo.isPending ? "Clearing…" : "Clear all data"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear all portfolio data?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes every property, mortgage, income and expense entry
+                    on your account. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => clearDemo.mutate()}>
+                    Clear everything
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </SectionCard>
 
