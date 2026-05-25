@@ -90,6 +90,24 @@ function SettingsPage() {
     },
   });
 
+  const seedDemo = useMutation({
+    mutationFn: seedDemoData,
+    onSuccess: () => {
+      qc.invalidateQueries();
+      toast.success("Demo portfolio loaded");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const clearDemo = useMutation({
+    mutationFn: clearDemoData,
+    onSuccess: () => {
+      qc.invalidateQueries();
+      toast.success("All portfolio data cleared");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const exportData = async () => {
     const [{ data: properties }, { data: expenses }, { data: income }] = await Promise.all([
       supabase.from("properties").select("*"),
