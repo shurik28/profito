@@ -63,6 +63,8 @@ export function PropertyFormDialog({
   const [notes, setNotes] = useState(property?.notes ?? "");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(property?.photo_url ?? null);
+  const { data: previewUrl } = usePropertyPhoto(photoUrl);
+
 
   const mutation = useMutation({
     mutationFn: async () => {
