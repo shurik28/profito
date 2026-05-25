@@ -31,6 +31,8 @@ import { useProfile } from "@/hooks/use-profile";
 import { updateProfile } from "@/services/profile";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
+import { seedDemoData, clearDemoData } from "@/services/demo";
+import { Sparkles, Loader2 } from "lucide-react";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "UAH", "PLN", "CHF", "CAD", "AUD"];
 const LANGUAGES = [
