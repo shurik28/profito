@@ -28,6 +28,7 @@ import { deleteProperty, getProperty } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
 import { roi as roiFn, capRate as capRateFn } from "@/analytics/finance";
+import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { formatPercent } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 
