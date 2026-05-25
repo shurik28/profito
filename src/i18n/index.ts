@@ -54,5 +54,9 @@ export function useTranslation() {
     () => currentLocale,
     () => "en" as Locale,
   );
-  return { t, locale, setLocale };
+  return { t, locale, setLocale, bcp47: locale === "uk" ? "uk-UA" : "en-US" };
+}
+
+export function bcp47For(locale: Locale): string {
+  return locale === "uk" ? "uk-UA" : "en-US";
 }
