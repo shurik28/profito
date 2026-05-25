@@ -191,9 +191,9 @@ export function PropertyFormDialog({
               accept="image/*"
               onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
             />
-            {photoUrl && !photo && (
+            {previewUrl && !photo && (
               <img
-                src={photoUrl}
+                src={previewUrl}
                 alt=""
                 className="mt-2 h-24 w-full rounded-md object-cover"
               />
