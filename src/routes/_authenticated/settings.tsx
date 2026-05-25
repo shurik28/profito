@@ -212,6 +212,40 @@ function SettingsPage() {
           </div>
         </SectionCard>
 
+        <SectionCard
+          title="Demo portfolio"
+          description="Load realistic sample data to explore Rentiva, or clear everything to start fresh."
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>
+              {seedDemo.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              Load demo portfolio
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={clearDemo.isPending}>
+                  {clearDemo.isPending ? "Clearing…" : "Clear all data"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear all portfolio data?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes every property, mortgage, income and expense entry
+                    on your account. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => clearDemo.mutate()}>
+                    Clear everything
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </SectionCard>
+
         <SectionCard title="Data & privacy" description="Export or delete your data anytime.">
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportData}>
