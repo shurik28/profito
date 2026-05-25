@@ -2,7 +2,9 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRight, LineChart, Receipt, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { TrustSection } from "@/components/landing/TrustSection";
 import { supabase } from "@/integrations/supabase/client";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -91,7 +93,10 @@ function LandingPage() {
             </div>
           ))}
         </section>
+
+        <TrustSection />
       </main>
+
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-muted-foreground">
