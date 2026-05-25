@@ -11,7 +11,7 @@ import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
 import { getDashboard } from "@/services/dashboard";
 
 export const Route = createFileRoute("/_authenticated/properties")({
-  head: () => ({ meta: [{ title: "Properties — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Properties — Profito" }] }),
   component: PropertiesPage,
 });
 

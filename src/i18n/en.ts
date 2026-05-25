@@ -1,6 +1,6 @@
 export const en = {
   // Brand
-  "brand.name": "Rentiva",
+  "brand.name": "Profito",
   "brand.tagline": "Track your real estate portfolio like a private banker.",
 
   // Nav

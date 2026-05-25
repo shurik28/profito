@@ -36,7 +36,7 @@ export function AuthLayout({
           </p>
         </div>
         <div className="relative z-10 text-xs text-[oklch(0.78_0.02_264)]">
-          © {new Date().getFullYear()} Rentiva
+          © {new Date().getFullYear()} Profito
         </div>
       </div>
       <div className="flex items-center justify-center bg-background px-6 py-12">

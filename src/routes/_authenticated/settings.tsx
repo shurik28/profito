@@ -41,7 +41,7 @@ const LANGUAGES = [
 ];
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Settings — Profito" }] }),
   component: SettingsPage,
 });
 
@@ -121,7 +121,7 @@ function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rentiva-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `profito-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Export downloaded");
@@ -131,7 +131,7 @@ function SettingsPage() {
     <>
       <TopBar title="Settings" description="Manage your account and preferences." />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <SectionCard title="Profile" description="How you appear inside Rentiva.">
+        <SectionCard title="Profile" description="How you appear inside Profito.">
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="name">Full name</Label>
@@ -214,7 +214,7 @@ function SettingsPage() {
 
         <SectionCard
           title="Demo portfolio"
-          description="Load realistic sample data to explore Rentiva, or clear everything to start fresh."
+          description="Load realistic sample data to explore Profito, or clear everything to start fresh."
         >
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>

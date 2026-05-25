@@ -33,7 +33,7 @@ import { formatPercent } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId")({
-  head: () => ({ meta: [{ title: "Property — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Property — Profito" }] }),
   component: PropertyDetailPage,
 });
 

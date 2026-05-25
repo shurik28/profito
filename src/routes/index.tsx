@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rentiva — Real estate investment intelligence" },
+      { title: "Profito — Real estate investment intelligence" },
       {
         name: "description",
         content:
@@ -27,7 +27,7 @@ function LandingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="text-lg font-semibold tracking-tight">Rentiva</span>
+        <span className="text-lg font-semibold tracking-tight">Profito</span>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
             <Link to="/login">Sign in</Link>
@@ -50,7 +50,7 @@ function LandingPage() {
             Track your real estate portfolio like a private banker.
           </h1>
           <p className="mt-5 max-w-2xl text-pretty text-base text-muted-foreground sm:text-lg">
-            Rentiva turns scattered spreadsheets into a calm, precise view of cash flow,
+            Profito turns scattered spreadsheets into a calm, precise view of cash flow,
             ROI, and long-term performance — across every property you own.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -95,7 +95,7 @@ function LandingPage() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Rentiva</span>
+          <span>© {new Date().getFullYear()} Profito</span>
           <span>Built for investors.</span>
         </div>
       </footer>

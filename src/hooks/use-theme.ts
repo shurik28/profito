@@ -11,7 +11,7 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("rentiva.theme") as Theme | null;
+    const stored = window.localStorage.getItem("profito.theme") as Theme | null;
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const initial: Theme = stored ?? (prefersDark ? "dark" : "light");
     setTheme(initial);
@@ -21,7 +21,7 @@ export function useTheme() {
   const update = (t: Theme) => {
     setTheme(t);
     applyTheme(t);
-    window.localStorage.setItem("rentiva.theme", t);
+    window.localStorage.setItem("profito.theme", t);
   };
 
   return { theme, setTheme: update, toggle: () => update(theme === "dark" ? "light" : "dark") };

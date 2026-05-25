@@ -19,7 +19,7 @@ import { formatPercent } from "@/lib/format";
 import { inflationAdjusted } from "@/analytics/finance";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
-  head: () => ({ meta: [{ title: "Analytics — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Analytics — Profito" }] }),
   component: AnalyticsPage,
 });
 

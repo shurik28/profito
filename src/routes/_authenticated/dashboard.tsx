@@ -17,7 +17,7 @@ import { getDashboard } from "@/services/dashboard";
 import { formatPercent } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Profito" }] }),
   component: DashboardPage,
 });
 

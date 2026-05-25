@@ -10,7 +10,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => ({ meta: [{ title: "Reset password — Rentiva" }] }),
+  head: () => ({ meta: [{ title: "Reset password — Profito" }] }),
   component: ForgotPasswordPage,
 });
 
