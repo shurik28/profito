@@ -12,4 +12,29 @@ export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
+  vite: {
+    optimizeDeps: {
+      // Pre-bundle to avoid mid-session re-optimize + reload cycles that briefly
+      // null out React and crash radix providers (TooltipProvider useRef error).
+      include: [
+        "@radix-ui/react-tooltip",
+        "@radix-ui/react-dialog",
+        "@radix-ui/react-dropdown-menu",
+        "@radix-ui/react-select",
+        "@radix-ui/react-switch",
+        "@radix-ui/react-tabs",
+        "@radix-ui/react-label",
+        "@radix-ui/react-separator",
+        "@radix-ui/react-slot",
+        "@radix-ui/react-avatar",
+        "recharts",
+        "sonner",
+        "lucide-react",
+        "class-variance-authority",
+        "clsx",
+        "tailwind-merge",
+        "zod",
+      ],
+    },
+  },
 });
