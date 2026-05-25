@@ -14,7 +14,216 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      expenses: {
+        Row: {
+          amount: number
+          category: Database["public"]["Enums"]["expense_category"]
+          created_at: string
+          frequency: Database["public"]["Enums"]["expense_frequency"] | null
+          id: string
+          metadata: Json
+          notes: string | null
+          property_id: string | null
+          recurring: boolean
+          spent_on: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          frequency?: Database["public"]["Enums"]["expense_frequency"] | null
+          id?: string
+          metadata?: Json
+          notes?: string | null
+          property_id?: string | null
+          recurring?: boolean
+          spent_on?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          frequency?: Database["public"]["Enums"]["expense_frequency"] | null
+          id?: string
+          metadata?: Json
+          notes?: string | null
+          property_id?: string | null
+          recurring?: boolean
+          spent_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      income: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          property_id: string
+          received_on: string
+          source: Database["public"]["Enums"]["income_source"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          property_id: string
+          received_on?: string
+          source?: Database["public"]["Enums"]["income_source"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          property_id?: string
+          received_on?: string
+          source?: Database["public"]["Enums"]["income_source"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "income_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mortgages: {
+        Row: {
+          created_at: string
+          id: string
+          interest_rate: number
+          monthly_payment: number
+          principal: number
+          property_id: string
+          start_date: string | null
+          term_months: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          monthly_payment?: number
+          principal?: number
+          property_id: string
+          start_date?: string | null
+          term_months?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          monthly_payment?: number
+          principal?: number
+          property_id?: string
+          start_date?: string | null
+          term_months?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mortgages_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          currency: string
+          full_name: string | null
+          id: string
+          locale: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          full_name?: string | null
+          id: string
+          locale?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          full_name?: string | null
+          id?: string
+          locale?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      properties: {
+        Row: {
+          address: string | null
+          created_at: string
+          current_value: number | null
+          id: string
+          metadata: Json
+          name: string
+          notes: string | null
+          photo_url: string | null
+          purchase_price: number
+          renovation_cost: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          current_value?: number | null
+          id?: string
+          metadata?: Json
+          name: string
+          notes?: string | null
+          photo_url?: string | null
+          purchase_price?: number
+          renovation_cost?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          current_value?: number | null
+          id?: string
+          metadata?: Json
+          name?: string
+          notes?: string | null
+          photo_url?: string | null
+          purchase_price?: number
+          renovation_cost?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +232,17 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      expense_category:
+        | "utilities"
+        | "repairs"
+        | "insurance"
+        | "taxes"
+        | "mortgage"
+        | "furniture"
+        | "maintenance"
+        | "other"
+      expense_frequency: "monthly" | "yearly"
+      income_source: "rent" | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +369,19 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      expense_category: [
+        "utilities",
+        "repairs",
+        "insurance",
+        "taxes",
+        "mortgage",
+        "furniture",
+        "maintenance",
+        "other",
+      ],
+      expense_frequency: ["monthly", "yearly"],
+      income_source: ["rent", "other"],
+    },
   },
 } as const
