@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/app/EmptyState";
 import { PropertyCard } from "@/components/app/PropertyCard";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
+import { OnboardingHero } from "@/components/app/OnboardingHero";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/services/dashboard";
