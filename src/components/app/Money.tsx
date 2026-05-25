@@ -1,5 +1,6 @@
 import { formatMoney, formatSignedMoney } from "@/lib/format";
 import { useCurrency } from "@/hooks/use-profile";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export function Money({
@@ -14,9 +15,10 @@ export function Money({
   muted?: boolean;
 }) {
   const currency = useCurrency();
+  const { bcp47 } = useTranslation();
   const text = signed
-    ? formatSignedMoney(value, currency)
-    : formatMoney(value, currency);
+    ? formatSignedMoney(value, currency, bcp47)
+    : formatMoney(value, currency, bcp47);
   return (
     <span
       className={cn(
