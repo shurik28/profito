@@ -156,9 +156,9 @@ function PropertyDetailPage() {
           <>
             <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
               <div className="overflow-hidden rounded-2xl border bg-card">
-                {property.photo_url ? (
+                {photoUrl ? (
                   <img
-                    src={property.photo_url}
+                    src={photoUrl}
                     alt={property.name}
                     className="aspect-[16/9] w-full object-cover"
                   />
