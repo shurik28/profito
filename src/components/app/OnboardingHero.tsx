@@ -5,19 +5,25 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { seedDemoData } from "@/services/demo";
+import { useTranslation } from "@/i18n";
 
 export function OnboardingHero() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const seed = useMutation({
     mutationFn: seedDemoData,
     onSuccess: () => {
       qc.invalidateQueries();
-      toast.success("Demo portfolio loaded", {
-        description: "Two properties with 12 months of activity are ready to explore.",
-      });
+      toast.success(t("hero.demo.loaded"), { description: t("hero.demo.loadedDesc") });
     },
-    onError: (e: Error) => toast.error("Could not load demo data", { description: e.message }),
+    onError: (e: Error) => toast.error(t("hero.demo.error"), { description: e.message }),
   });
+
+  const features = [
+    { t: t("hero.feat1.t"), d: t("hero.feat1.d") },
+    { t: t("hero.feat2.t"), d: t("hero.feat2.d") },
+    { t: t("hero.feat3.t"), d: t("hero.feat3.d") },
+  ];
 
   return (
     <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-background via-background to-muted/40 p-6 sm:p-8">
@@ -33,25 +39,23 @@ export function OnboardingHero() {
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full border bg-background/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
             <Sparkles className="size-3" />
-            Welcome to Profito
+            {t("hero.welcome")}
           </div>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Your private investment desk.
+            {t("hero.title")}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Track cash flow, ROI and occupancy across every property in one calm,
-            premium dashboard. Start with a real demo portfolio or add your first
-            property in under a minute.
+            {t("hero.body")}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild>
               <Link to="/onboarding">
-                <Sparkles className="size-4" /> Start guided setup
+                <Sparkles className="size-4" /> {t("hero.guided")}
               </Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/properties">
-                <Plus className="size-4" /> Add property manually
+                <Plus className="size-4" /> {t("hero.addManually")}
               </Link>
             </Button>
             <Button
@@ -64,18 +68,13 @@ export function OnboardingHero() {
               ) : (
                 <ArrowRight className="size-4" />
               )}
-              Load demo portfolio
+              {t("hero.loadDemo")}
             </Button>
           </div>
-
         </div>
 
         <ul className="grid gap-3 text-sm">
-          {[
-            { t: "Live cash flow", d: "Income vs expenses, every month, every property." },
-            { t: "ROI & IRR", d: "Inflation-adjusted returns out of the box." },
-            { t: "Calm UI", d: "Built for clarity, not enterprise clutter." },
-          ].map((f) => (
+          {features.map((f) => (
             <li
               key={f.t}
               className="flex items-start gap-3 rounded-xl border bg-background/60 p-3 backdrop-blur"
