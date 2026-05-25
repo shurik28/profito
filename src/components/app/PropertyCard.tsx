@@ -4,6 +4,7 @@ import type { PropertyStat } from "@/services/dashboard";
 import { Money } from "./Money";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { usePropertyPhoto } from "@/hooks/use-property-photo";
 
 export function PropertyCard({ stat }: { stat: PropertyStat }) {
   const p = stat.property;
