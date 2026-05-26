@@ -1,8 +1,36 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
-export type Property = Database["public"]["Tables"]["properties"]["Row"];
-export type PropertyInsert = Database["public"]["Tables"]["properties"]["Insert"];
+// Base row from generated types (may not yet include new columns until the
+// types regenerate). Extend locally so the rest of the app gets the full shape.
+type BaseProperty = Database["public"]["Tables"]["properties"]["Row"];
+type BaseInsert = Database["public"]["Tables"]["properties"]["Insert"];
+
+export type RenovationLevel = "needs_renovation" | "basic" | "modern" | "premium";
+export type PropertyType =
+  | "apartment"
+  | "house"
+  | "studio"
+  | "commercial"
+  | "land"
+  | "other";
+
+export type PropertyExtras = {
+  property_type: PropertyType | null;
+  country: string | null;
+  city: string | null;
+  area_sqm: number | null;
+  rooms: number | null;
+  renovation_level: RenovationLevel | null;
+  furnished: boolean | null;
+  purchase_date: string | null;
+  estimated_value: number | null;
+  estimated_monthly_rent: number | null;
+  photos: string[];
+};
+
+export type Property = BaseProperty & PropertyExtras;
+export type PropertyInsert = BaseInsert & Partial<PropertyExtras>;
 
 export async function listProperties(): Promise<Property[]> {
   const { data, error } = await supabase
@@ -10,7 +38,7 @@ export async function listProperties(): Promise<Property[]> {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as Property[];
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
@@ -20,30 +48,35 @@ export async function getProperty(id: string): Promise<Property | null> {
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return (data ?? null) as unknown as Property | null;
 }
 
 export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
+  // Default estimated_value to purchase_price when not provided.
+  const payload: Record<string, unknown> = { ...input, user_id: u.user.id };
+  if (payload.estimated_value == null && typeof payload.purchase_price === "number") {
+    payload.estimated_value = payload.purchase_price;
+  }
   const { data, error } = await supabase
     .from("properties")
-    .insert({ ...input, user_id: u.user.id })
+    .insert(payload as never)
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return data as unknown as Property;
 }
 
 export async function updateProperty(id: string, patch: Partial<PropertyInsert>) {
   const { data, error } = await supabase
     .from("properties")
-    .update(patch)
+    .update(patch as never)
     .eq("id", id)
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return data as unknown as Property;
 }
 
 export async function deleteProperty(id: string) {
@@ -60,8 +93,42 @@ export async function uploadPropertyPhoto(file: File): Promise<string> {
     .from("property-photos")
     .upload(path, file, { upsert: false, contentType: file.type });
   if (error) throw error;
-  // Store the storage path; the bucket is private, signed URLs are resolved at read time.
   return path;
+}
+
+/**
+ * Upload many photos and append them to a property's gallery.
+ * Updates `photos[]` and sets `photo_url` (cover) to the first photo when empty.
+ */
+export async function addPhotosToProperty(
+  propertyId: string,
+  files: File[],
+): Promise<Property> {
+  const current = await getProperty(propertyId);
+  if (!current) throw new Error("Property not found");
+  const uploaded = await Promise.all(files.map((f) => uploadPropertyPhoto(f)));
+  const photos = [...(current.photos ?? []), ...uploaded];
+  const patch: Partial<PropertyInsert> = { photos };
+  if (!current.photo_url && uploaded[0]) patch.photo_url = uploaded[0];
+  return updateProperty(propertyId, patch);
+}
+
+export async function removePhotoFromProperty(
+  propertyId: string,
+  photoPath: string,
+): Promise<Property> {
+  const current = await getProperty(propertyId);
+  if (!current) throw new Error("Property not found");
+  const photos = (current.photos ?? []).filter((p) => p !== photoPath);
+  const patch: Partial<PropertyInsert> = { photos };
+  if (current.photo_url === photoPath) {
+    patch.photo_url = photos[0] ?? null;
+  }
+  // Best-effort delete from storage (skip external URLs).
+  if (!/^https?:\/\//i.test(photoPath)) {
+    await supabase.storage.from("property-photos").remove([photoPath]).catch(() => {});
+  }
+  return updateProperty(propertyId, patch);
 }
 
 /**
