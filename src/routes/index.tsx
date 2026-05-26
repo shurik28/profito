@@ -42,7 +42,7 @@ function LandingPage() {
             <Link to="/login">{t("landing.signIn")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link to="/signup">
+            <Link to="/start">
               {t("landing.getStarted")} <ArrowRight className="ml-1 size-3.5" />
             </Link>
           </Button>
