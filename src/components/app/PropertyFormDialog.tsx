@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Home, ImagePlus, Sparkles, Wallet } from "lucide-react";
 
 import {
   Dialog,
@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   createProperty,
@@ -65,6 +67,33 @@ const RENOVATION_LEVELS: { value: RenovationLevel; label: string; desc: string }
   { value: "premium", label: "Premium", desc: "High-end finishes" },
 ];
 
+const EDIT_STEPS = [
+  {
+    id: "story",
+    title: "Property story",
+    helper: "Name it, place it, make it feel like yours.",
+    icon: Home,
+  },
+  {
+    id: "numbers",
+    title: "Investment picture",
+    helper: "The simple numbers Profito needs for useful guidance.",
+    icon: Wallet,
+  },
+  {
+    id: "details",
+    title: "Helpful details",
+    helper: "Optional context that improves your property intelligence.",
+    icon: Sparkles,
+  },
+  {
+    id: "photos",
+    title: "Photos and notes",
+    helper: "Keep the property visual and personal.",
+    icon: ImagePlus,
+  },
+] as const;
+
 export function PropertyFormDialog({
   property,
   trigger,
@@ -80,6 +109,8 @@ export function PropertyFormDialog({
   const isOpen = open ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
   const qc = useQueryClient();
+  const [step, setStep] = useState(0);
+  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
   const [name, setName] = useState(property?.name ?? "");
   const [address, setAddress] = useState(property?.address ?? "");
@@ -108,6 +139,16 @@ export function PropertyFormDialog({
     property?.estimated_monthly_rent?.toString() ?? "",
   );
   const [notes, setNotes] = useState(property?.notes ?? "");
+
+  const activeStep = EDIT_STEPS[step];
+  const StepIcon = activeStep.icon;
+  const progress = useMemo(() => ((step + 1) / EDIT_STEPS.length) * 100, [step]);
+  const canMoveForward =
+    step === 0 ? name.trim().length > 0 : step === 1 ? purchasePrice.trim().length > 0 : true;
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) setStep(0);
+  };
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -161,228 +202,275 @@ export function PropertyFormDialog({
       qc.invalidateQueries({ queryKey: ["property", property?.id] });
       toast.success(property ? "Property updated" : "Property added");
       setOpen(false);
+      setStep(0);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
-    <Dialog open={isOpen} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{property ? "Edit property" : "Add a property"}</DialogTitle>
-          <DialogDescription>
-            Tell Profito a little about your investment. The more you share, the
-            smarter your insights become.
-          </DialogDescription>
+          <div className="space-y-5 border-b p-5 pb-4 sm:p-6 sm:pb-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <DialogTitle>{property ? "Tune your property" : "Add a property"}</DialogTitle>
+                <DialogDescription className="mt-1">
+                  Answer a few simple prompts. Profito keeps the investment logic behind the scenes.
+                </DialogDescription>
+              </div>
+              <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                {step + 1} of {EDIT_STEPS.length}
+              </div>
+            </div>
+            <Progress value={progress} className="h-1.5 bg-muted" />
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted">
+                <StepIcon className="size-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">{activeStep.title}</p>
+                <p className="text-xs text-muted-foreground">{activeStep.helper}</p>
+              </div>
+            </div>
+          </div>
         </DialogHeader>
         <form
-          className="space-y-6"
+          className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0"
           onSubmit={(e) => {
             e.preventDefault();
             mutation.mutate();
           }}
         >
-          {/* Basics */}
-          <Section title="Basics" subtitle="What should we call this property?">
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Property name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Riverside Apartment"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <PillGroup
-                options={PROPERTY_TYPES}
-                value={propertyType}
-                onChange={setPropertyType}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+          {step === 0 && (
+            <Section title="What should we call this place?">
               <div className="space-y-1.5">
-                <Label htmlFor="city">City</Label>
-                <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="country">Country</Label>
+                <Label htmlFor="name">Property name</Label>
                 <Input
-                  id="country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="address">Street address (optional)</Label>
-              <Input
-                id="address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Main St"
-              />
-            </div>
-          </Section>
-
-          {/* Property */}
-          <Section title="The property" subtitle="A few quick details.">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="area">Area (m²)</Label>
-                <Input
-                  id="area"
-                  inputMode="decimal"
-                  value={areaSqm}
-                  onChange={(e) => setAreaSqm(e.target.value)}
-                  placeholder="e.g. 75"
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Riverside Apartment"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="rooms">Rooms</Label>
-                <Input
-                  id="rooms"
-                  inputMode="numeric"
-                  value={rooms}
-                  onChange={(e) => setRooms(e.target.value)}
-                  placeholder="e.g. 3"
+                <Label>What type is it?</Label>
+                <PillGroup
+                  options={PROPERTY_TYPES}
+                  value={propertyType}
+                  onChange={setPropertyType}
                 />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Furnished?</Label>
-              <div className="flex gap-2">
-                <Pill active={furnished === true} onClick={() => setFurnished(true)}>
-                  Furnished
-                </Pill>
-                <Pill active={furnished === false} onClick={() => setFurnished(false)}>
-                  Unfurnished
-                </Pill>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Renovation condition</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {RENOVATION_LEVELS.map((r) => (
-                  <button
-                    key={r.value}
-                    type="button"
-                    onClick={() => setRenovationLevel(r.value)}
-                    className={cn(
-                      "rounded-xl border px-3 py-2.5 text-left text-sm transition",
-                      renovationLevel === r.value
-                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                        : "hover:bg-muted/50",
-                    )}
-                  >
-                    <div className="font-medium">{r.label}</div>
-                    <div className="text-xs text-muted-foreground">{r.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Section>
-
-          {/* Purchase */}
-          <Section title="Purchase" subtitle="When and how much you invested.">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="pdate">Purchase date</Label>
-                <Input
-                  id="pdate"
-                  type="date"
-                  value={purchaseDate}
-                  onChange={(e) => setPurchaseDate(e.target.value)}
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="city">City</Label>
+                  <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="country">Country</Label>
+                  <Input
+                    id="country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                  />
+                </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pp">Purchase price</Label>
+                <Label htmlFor="address">Street address (optional)</Label>
                 <Input
-                  id="pp"
-                  inputMode="decimal"
-                  value={purchasePrice}
-                  onChange={(e) => setPurchasePrice(e.target.value)}
-                  placeholder="0"
+                  id="address"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="123 Main St"
                 />
               </div>
-              <div className="col-span-2 space-y-1.5">
-                <Label htmlFor="rc">Renovation cost</Label>
-                <Input
-                  id="rc"
-                  inputMode="decimal"
-                  value={renovationCost}
-                  onChange={(e) => setRenovationCost(e.target.value)}
-                  placeholder="0"
-                />
-              </div>
-            </div>
-          </Section>
-
-          {/* Value today */}
-          <Section title="Value today" subtitle="What's it worth right now?">
-            <div className="space-y-1.5">
-              <Label htmlFor="ev">Estimated property value today</Label>
-              <Input
-                id="ev"
-                inputMode="decimal"
-                value={estimatedValue}
-                onChange={(e) => setEstimatedValue(e.target.value)}
-                placeholder={purchasePrice || "0"}
-              />
-              <p className="text-xs text-muted-foreground">
-                This is an approximate market value. You can update it anytime.
-              </p>
-              <p className="flex items-center gap-1.5 text-[11px] text-primary/80">
-                <Sparkles className="size-3" />
-                Soon: Profito AI will estimate this automatically using local market trends.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="er">Estimated monthly market rent (optional)</Label>
-              <Input
-                id="er"
-                inputMode="decimal"
-                value={estimatedRent}
-                onChange={(e) => setEstimatedRent(e.target.value)}
-                placeholder="e.g. 1500"
-              />
-              <p className="text-xs text-muted-foreground">
-                Helps Profito compare your actual rent against the local market.
-              </p>
-            </div>
-          </Section>
-
-          {/* Photos — only after creation */}
-          {property ? (
-            <Section title="Photos" subtitle="Drag & drop or upload from your device.">
-              <PropertyPhotoGallery propertyId={property.id} photos={property.photos ?? []} />
-            </Section>
-          ) : (
-            <Section title="Photos" subtitle="">
-              <p className="text-xs text-muted-foreground">
-                Save the property first — you'll be able to upload photos right after.
-              </p>
             </Section>
           )}
 
-          <Section title="Notes" subtitle="Anything else worth remembering.">
-            <Textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Tenants, mortgage details, plans…"
-            />
-          </Section>
+          {step === 1 && (
+            <Section title="What is the investment picture?">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pp">What did you pay?</Label>
+                  <Input
+                    id="pp"
+                    inputMode="decimal"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev">What is it worth today?</Label>
+                  <Input
+                    id="ev"
+                    inputMode="decimal"
+                    value={estimatedValue}
+                    onChange={(e) => setEstimatedValue(e.target.value)}
+                    placeholder={purchasePrice || "0"}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="er">Expected monthly rent</Label>
+                <Input
+                  id="er"
+                  inputMode="decimal"
+                  value={estimatedRent}
+                  onChange={(e) => setEstimatedRent(e.target.value)}
+                  placeholder="e.g. 1500"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Use your current rent or your best estimate. This helps Profito explain monthly profit.
+                </p>
+              </div>
+              <div className="rounded-2xl border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-primary/80">
+                  <Sparkles className="size-3" />
+                  Soon: Profito AI will estimate value and rent automatically using local market trends.
+                </p>
+              </div>
+            </Section>
+          )}
 
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {step === 2 && (
+            <Section title="Anything that would make the guidance smarter?">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="area">Size</Label>
+                  <Input
+                    id="area"
+                    inputMode="decimal"
+                    value={areaSqm}
+                    onChange={(e) => setAreaSqm(e.target.value)}
+                    placeholder="75 m2"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rooms">Rooms</Label>
+                  <Input
+                    id="rooms"
+                    inputMode="numeric"
+                    value={rooms}
+                    onChange={(e) => setRooms(e.target.value)}
+                    placeholder="3"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-2xl border p-3">
+                <div>
+                  <Label htmlFor="furnished">Furnished</Label>
+                  <p className="text-xs text-muted-foreground">Useful for rent comparisons.</p>
+                </div>
+                <Switch id="furnished" checked={furnished} onCheckedChange={setFurnished} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Current condition</Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {RENOVATION_LEVELS.map((r) => (
+                    <button
+                      key={r.value}
+                      type="button"
+                      onClick={() => setRenovationLevel(r.value)}
+                      className={cn(
+                        "rounded-2xl border px-3 py-2.5 text-left text-sm transition",
+                        renovationLevel === r.value
+                          ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                          : "hover:bg-muted/50",
+                      )}
+                    >
+                      <div className="font-medium">{r.label}</div>
+                      <div className="text-xs text-muted-foreground">{r.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedDetails((v) => !v)}
+                className="text-sm font-medium text-primary"
+              >
+                {showAdvancedDetails ? "Hide extra purchase details" : "Add extra purchase details"}
+              </button>
+              {showAdvancedDetails && (
+                <div className="grid gap-3 rounded-2xl border bg-muted/20 p-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pdate">Purchase date</Label>
+                    <Input
+                      id="pdate"
+                      type="date"
+                      value={purchaseDate}
+                      onChange={(e) => setPurchaseDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rc">Renovation spend</Label>
+                    <Input
+                      id="rc"
+                      inputMode="decimal"
+                      value={renovationCost}
+                      onChange={(e) => setRenovationCost(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+              )}
+            </Section>
+          )}
+
+          {step === 3 && (
+            <Section title="Make it visual">
+              {property ? (
+                <PropertyPhotoGallery propertyId={property.id} photos={property.photos ?? []} />
+              ) : (
+                <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+                  Save the property first. You can add photos right after.
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="notes">Private notes</Label>
+                <Textarea
+                  id="notes"
+                  rows={4}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Plans, reminders, tenant context..."
+                />
+              </div>
+            </Section>
+          )}
+
+          <DialogFooter className="border-t pt-4 sm:justify-between">
+            <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : property ? "Save changes" : "Add property"}
-            </Button>
+            <div className="flex gap-2">
+              {step > 0 && (
+                <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>
+                  <ArrowLeft className="size-4" /> Back
+                </Button>
+              )}
+              {step < EDIT_STEPS.length - 1 ? (
+                <Button
+                  type="button"
+                  disabled={!canMoveForward}
+                  onClick={() => setStep((s) => s + 1)}
+                >
+                  Next <ArrowRight className="size-4" />
+                </Button>
+              ) : (
+                <Button type="submit" disabled={mutation.isPending}>
+                  {mutation.isPending ? (
+                    "Saving..."
+                  ) : (
+                    <>
+                      <Check className="size-4" /> {property ? "Save changes" : "Add property"}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -392,20 +480,17 @@ export function PropertyFormDialog({
 
 function Section({
   title,
-  subtitle,
   children,
 }: {
   title: string;
-  subtitle?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-3 border-t pt-5 first:border-t-0 first:pt-0">
+    <div className="space-y-4 pt-5">
       <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+        <h3 className="text-base font-semibold">{title}</h3>
       </div>
-      <div className="space-y-3">{children}</div>
+      <div className="space-y-4">{children}</div>
     </div>
   );
 }
