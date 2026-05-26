@@ -182,43 +182,76 @@ export type Database = {
       properties: {
         Row: {
           address: string | null
+          area_sqm: number | null
+          city: string | null
+          country: string | null
           created_at: string
           current_value: number | null
+          estimated_monthly_rent: number | null
+          estimated_value: number | null
+          furnished: boolean | null
           id: string
           metadata: Json
           name: string
           notes: string | null
           photo_url: string | null
+          photos: string[]
+          property_type: string | null
+          purchase_date: string | null
           purchase_price: number
           renovation_cost: number
+          renovation_level: string | null
+          rooms: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
           address?: string | null
+          area_sqm?: number | null
+          city?: string | null
+          country?: string | null
           created_at?: string
           current_value?: number | null
+          estimated_monthly_rent?: number | null
+          estimated_value?: number | null
+          furnished?: boolean | null
           id?: string
           metadata?: Json
           name: string
           notes?: string | null
           photo_url?: string | null
+          photos?: string[]
+          property_type?: string | null
+          purchase_date?: string | null
           purchase_price?: number
           renovation_cost?: number
+          renovation_level?: string | null
+          rooms?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
           address?: string | null
+          area_sqm?: number | null
+          city?: string | null
+          country?: string | null
           created_at?: string
           current_value?: number | null
+          estimated_monthly_rent?: number | null
+          estimated_value?: number | null
+          furnished?: boolean | null
           id?: string
           metadata?: Json
           name?: string
           notes?: string | null
           photo_url?: string | null
+          photos?: string[]
+          property_type?: string | null
+          purchase_date?: string | null
           purchase_price?: number
           renovation_cost?: number
+          renovation_level?: string | null
+          rooms?: number | null
           updated_at?: string
           user_id?: string
         }

@@ -1,69 +1,102 @@
+# Property Intelligence System
 
-# Pre-signup onboarding flow
+A focused, multi-step evolution from "property tracker" to "investment companion." Implemented in 4 phases so each ships as a coherent improvement.
 
-Transform the registration UX so users can start onboarding, answer questions, and reach a result screen *before* creating an account. Signup becomes a soft step mid-flow; email verification becomes non-blocking.
+## Phase 1 — Expanded property model
 
-## New user journey
+**Schema** (`properties` table migration):
+- `property_type` text (apartment, house, studio, commercial, land, other)
+- `country` text, `city` text
+- `area_sqm` numeric
+- `rooms` integer
+- `renovation_level` text enum-like (needs_renovation, basic, modern, premium)
+- `furnished` boolean
+- `purchase_date` date
+- `photos` text[] (array of storage paths — gallery; `photo_url` kept as cover for backwards compat)
+- `estimated_value` numeric (defaults to purchase_price on create)
+- `estimated_monthly_rent` numeric (optional)
 
-```
-Landing → "Start" → Guided questions (steps 0–4) → 
-  Soft signup card ("Save your insights") → 
-  Continue remaining questions (5–11) → Analysis → Dashboard
-                                                      ↑
-                                          calm "verify your email" banner
-```
+No data loss — all new columns nullable / defaulted. Existing `photo_url` becomes the first cover photo.
 
-No empty dashboard. No mandatory verification gate. Signup happens once the user is already invested in the flow.
+**Storage**: reuse `property-photos` bucket (already private + RLS-correct).
 
-## Changes
+## Phase 2 — Conversational property form
 
-### 1. Move onboarding to a public route
-- Create `src/routes/start.tsx` (public, no auth guard) hosting the wizard currently at `_authenticated/onboarding.tsx`.
-- Keep `/_authenticated/onboarding` as a thin redirect to `/start` so old links keep working.
-- Wizard state persists in `sessionStorage` (`profito.onboarding.draft`) so a refresh / signup redirect doesn't lose progress.
+Refactor `PropertyFormDialog` from a flat form into a **calm grouped layout** (still a dialog, but with collapsible sections + larger inputs, mobile-first):
 
-### 2. Soft signup step (inserted as step 5)
-- New `StepCreateAccount` screen with calm copy: "Create your secure account to save your investment insights."
-- Inline email + password (+ Google button). Existing-user "Sign in instead" link.
-- On success: stay on the same step, advance to next question. No redirect, no email-verification gate.
-- Existing logged-in users skip this step automatically.
-- TOTAL_STEPS bumps to 13 (analysis screen stays as the loading state).
+1. **Basics** — name, type (pill selector), country/city
+2. **Property** — area, rooms, furnished toggle, renovation level (4 pill cards: Needs renovation / Basic / Modern / Premium)
+3. **Purchase** — purchase date, purchase price, renovation cost
+4. **Value today** — estimated value (defaults to purchase price), helper text:
+   > "This is an approximate market value. You can update it anytime."
+   > Small muted teaser: *"Soon: Profito AI will estimate this automatically using local market trends."*
+5. **Photos** — drag & drop multi-upload + gallery with delete (new `PropertyPhotoGallery` component)
+6. **Notes**
 
-### 3. Non-blocking email verification
-- Enable `auto_confirm_email` so signup sessions are immediately usable (user explicitly asked for non-blocking verification).
-- Add a dismissible `VerifyEmailBanner` on the dashboard that says: "Verify your email to secure your portfolio and enable cloud sync." with a "Resend link" button. Uses `supabase.auth.resend({ type: 'signup' })`. Hidden when `user.email_confirmed_at` is set or banner dismissed (localStorage).
+No technical jargon. Each section gets one short subtitle.
 
-### 4. Submit at analysis step
-- On the analysis screen, if no session yet (user skipped the soft signup somehow), force the signup card before running mutations.
-- Otherwise: run the existing `submit` mutation (profile/property/mortgage/expenses/income) and navigate to `/dashboard`.
-- Clear the sessionStorage draft on success.
+## Phase 3 — Per-property analytics page
 
-### 5. Landing & entry points
-- Update landing CTA "Get started" → `/start` (instead of `/signup`).
-- Keep `/login` and `/signup` routes for direct sign-in; users who land on `/signup` still work as today.
-- `OnboardingHero` "Start guided setup" already points to `/onboarding`; redirect handles this.
+New route: `/_authenticated/properties/$propertyId/analytics`
+Link from the property detail page ("View full analytics →").
+
+**Default (simple) view**:
+- KPI row: monthly income, monthly expenses, monthly profit, occupancy status, estimated payback (years), **Investment Health Score** badge (Strong / Stable / Moderate / Needs Attention)
+- Income vs Expenses (12-month) — reuse `IncomeVsExpenseChart`
+- Expense breakdown — reuse `ExpenseBreakdownChart`
+- Yearly performance (profit per year bars)
+- Property growth trend (estimated_value over time — initially a simple 2-point line: purchase → today)
+
+**Advanced Analytics** (collapsed by default, "Show advanced metrics" toggle):
+- ROI, Cap Rate, IRR (approximate), appreciation %, inflation-adjusted return
+
+**Completeness banner** (top of page, dismissible per session):
+- Computes % of property fields filled
+- Encouraging copy: *"Add a few more details to improve your investment analysis."*
+- "Complete details" button → opens edit dialog at first missing section
+
+## Phase 4 — Market helpers & Health Score
+
+**Rental market helper** (on property detail next to "Record rent"):
+- If `estimated_monthly_rent` set → comparison chip:
+  - actual ≥ 95% est → "Your rent is close to market pricing."
+  - actual < 95% est → "Your rent appears below market average."
+- If empty → placeholder card: *"Add an estimated market rent to compare your performance. Future premium features will include AI-powered rental analysis."*
+
+**Investment Health Score** (`src/analytics/health.ts`):
+Deterministic rule-based score (0–100) → label:
+- cashflow positive (+30), ROI ≥ 6% (+25), occupancy/rent recorded last 90d (+20), expenses tracked (+15), data completeness (+10)
+- 80+: Strong · 60+: Stable · 40+: Moderate · <40: Needs Attention
+
+## Out of scope (architecture-ready, not built)
+
+- AI value/rent estimation — leave clear TODO comments and isolated helper stubs `src/analytics/ai-estimates.ts` returning `null`
+- Property comparison, ROI optimization, market monitoring
 
 ## Files
 
-**New**
-- `src/routes/start.tsx` — public wizard route
-- `src/components/onboarding/InlineSignup.tsx` — soft signup card (email/password + Google)
-- `src/components/app/VerifyEmailBanner.tsx`
+**Migration**: add columns to `properties`.
 
-**Refactored**
-- `src/routes/_authenticated/onboarding.tsx` → redirect to `/start`
-- `src/routes/_authenticated/dashboard.tsx` — add `<VerifyEmailBanner />` at top
-- `src/routes/index.tsx` — CTA points to `/start`
+**New**:
+- `src/components/app/PropertyPhotoGallery.tsx` — gallery + delete + drag-drop upload
+- `src/components/app/CompletenessBanner.tsx`
+- `src/components/app/HealthScoreBadge.tsx`
+- `src/components/app/MarketRentHelper.tsx`
+- `src/analytics/health.ts`
+- `src/analytics/ai-estimates.ts` (stubs)
+- `src/routes/_authenticated/properties.$propertyId.analytics.tsx`
 
-**Wizard internals** (extract from current `onboarding.tsx`)
-- Move step renderer + state into `src/components/onboarding/Wizard.tsx` so it can be reused from `/start` and (optionally) from authenticated entry.
-- Add `useOnboardingDraft()` hook persisting to sessionStorage.
-- Insert `StepCreateAccount` at index 5; renumber subsequent steps.
+**Edited**:
+- `src/services/properties.ts` — new fields, multi-photo upload/delete helpers
+- `src/components/app/PropertyFormDialog.tsx` — grouped conversational layout, new fields
+- `src/routes/_authenticated/properties.$propertyId.tsx` — show new metadata, gallery, market rent helper, link to analytics
+- `src/components/app/PropertyCard.tsx` — show city + health badge
+- `src/i18n/en.ts` + `uk.ts` — new keys
 
-## Out of scope
-- Calculator pre-signup access (mentioned in brief) — current calculator already lives under `_authenticated`; will be addressed in a follow-up unless you want it included.
-- Translations for new strings — will add EN + UK keys but won't re-audit existing pages.
+## Technical notes
 
-## Confirm before I build
-- OK to enable auto-confirm email (required for non-blocking verification)?
-- OK that the calculator stays auth-gated for now?
+- Health score and completeness are pure functions, tested with simple unit shape (no test runner change).
+- All new strings go through `t()`.
+- Photo gallery uses signed URLs via existing `usePropertyPhoto` pattern — extend to arrays.
+- Drag & drop uses native HTML5 `ondrop` (no new deps).
+- "Advanced Analytics" toggle persists in `localStorage` (`profito.analytics.advanced`).
