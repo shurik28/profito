@@ -23,6 +23,7 @@ import { PropertyCard } from "@/components/app/PropertyCard";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { OnboardingHero } from "@/components/app/OnboardingHero";
+import { VerifyEmailBanner } from "@/components/app/VerifyEmailBanner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
