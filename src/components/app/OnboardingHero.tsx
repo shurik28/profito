@@ -49,7 +49,7 @@ export function OnboardingHero() {
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild>
-              <Link to="/onboarding">
+              <Link to="/start">
                 <Sparkles className="size-4" /> {t("hero.guided")}
               </Link>
             </Button>

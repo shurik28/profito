@@ -23,6 +23,7 @@ import { PropertyCard } from "@/components/app/PropertyCard";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { OnboardingHero } from "@/components/app/OnboardingHero";
+import { VerifyEmailBanner } from "@/components/app/VerifyEmailBanner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -211,6 +212,7 @@ function DashboardPage() {
       />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <VerifyEmailBanner />
         {!isLoading && (data?.properties.length ?? 0) === 0 && <OnboardingHero />}
 
         {/* Hero: health summary */}

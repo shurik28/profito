@@ -42,7 +42,7 @@ function LandingPage() {
             <Link to="/login">{t("landing.signIn")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link to="/signup">
+            <Link to="/start">
               {t("landing.getStarted")} <ArrowRight className="ml-1 size-3.5" />
             </Link>
           </Button>
@@ -63,7 +63,7 @@ function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link to="/signup">{t("landing.cta")}</Link>
+              <Link to="/start">{t("landing.cta")}</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
               <Link to="/login">{t("landing.signIn")}</Link>
