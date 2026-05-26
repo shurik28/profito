@@ -1,51 +1,69 @@
-## Повний переклад інтерфейсу на українську
 
-У проекті вже є i18n каркас (`src/i18n/`) з `en.ts` (повний словник) та `uk.ts` (часткова заглушка). Хук `useTranslation()` працює і поле `locale` зберігається в профілі. Зараз компоненти містять **жорстко закодовані англійські рядки** замість викликів `t(...)`, тому перемикання мови у Settings ні на що не впливає.
+# Pre-signup onboarding flow
 
-### Що зробити
+Transform the registration UX so users can start onboarding, answer questions, and reach a result screen *before* creating an account. Signup becomes a soft step mid-flow; email verification becomes non-blocking.
 
-**1. Доповнити український словник `src/i18n/uk.ts`**
-Перекласти всі ~150 ключів з `en.ts` (зараз перекладено ~30). Включно з: онбордингом-візардом, дашбордом ("Your portfolio is doing great", "Monthly profit"...), калькулятором, формами property/expense, помилками, кнопками.
+## New user journey
 
-**2. Додати ключі для нового контенту (онбординг, дашборд, лендинг, trust-секція)**
-Додати в `en.ts` та `uk.ts` ключі, яких ще нема: `onboarding.*` (13 кроків + заголовки/підказки), `dashboard.health.*`, `dashboard.story.*`, `landing.trust.*`, `landing.hero.*`. Без цього не вийде локалізувати ці екрани.
+```
+Landing → "Start" → Guided questions (steps 0–4) → 
+  Soft signup card ("Save your insights") → 
+  Continue remaining questions (5–11) → Analysis → Dashboard
+                                                      ↑
+                                          calm "verify your email" banner
+```
 
-**3. Замінити жорсткий текст на `t(...)` у компонентах**
-Пройтися по файлах і замінити англійські літерали:
-- `src/routes/index.tsx` (лендинг)
-- `src/components/landing/TrustSection.tsx`
-- `src/components/app/OnboardingHero.tsx`, `AppSidebar.tsx`, `UserMenu.tsx`, `TopBar.tsx`
-- `src/routes/_authenticated/onboarding.tsx` (весь візард)
-- `src/routes/_authenticated/dashboard.tsx`
-- `src/routes/_authenticated/calculator.tsx`
-- `src/routes/_authenticated/properties.tsx`, `properties.$propertyId.tsx`, `expenses.tsx`, `analytics.tsx`, `settings.tsx`
-- `src/routes/login.tsx`, `signup.tsx`, `forgot-password.tsx`, `reset-password.tsx`
-- Діалоги: `PropertyFormDialog.tsx`, `ExpenseFormDialog.tsx`
-- toast-повідомлення (success/error)
+No empty dashboard. No mandatory verification gate. Signup happens once the user is already invested in the flow.
 
-**4. Швидке перемикання мови в навігації**
-Додати компактний перемикач EN/UK у `UserMenu.tsx` (dropdown items "English" / "Українська"), щоб користувач не мусив іти в Settings. Вибір синхронізується з полем `locale` у профілі та з `localStorage` (`profito.locale`).
+## Changes
 
-**5. Локалізація форматів**
-- `src/components/app/Money.tsx` / `src/lib/format.ts`: передавати поточну локаль (`uk-UA` / `en-US`) в `Intl.NumberFormat` та `Intl.DateTimeFormat`, щоб дати й числа виглядали природно ("25 трав. 2026", "1 234,56 €").
-- Перевірити `<html lang="...">` у `__root.tsx` — оновлювати залежно від `locale`.
+### 1. Move onboarding to a public route
+- Create `src/routes/start.tsx` (public, no auth guard) hosting the wizard currently at `_authenticated/onboarding.tsx`.
+- Keep `/_authenticated/onboarding` as a thin redirect to `/start` so old links keep working.
+- Wizard state persists in `sessionStorage` (`profito.onboarding.draft`) so a refresh / signup redirect doesn't lose progress.
 
-**6. Title / meta тегів**
-У кожному `head()` route-файлу замінити статичний англійський title на функцію, що повертає `t("...")` (виклик `t` усередині `head()` працює, бо це викликається при рендері). Опціонально — окремі ключі `meta.dashboard.title` тощо.
+### 2. Soft signup step (inserted as step 5)
+- New `StepCreateAccount` screen with calm copy: "Create your secure account to save your investment insights."
+- Inline email + password (+ Google button). Existing-user "Sign in instead" link.
+- On success: stay on the same step, advance to next question. No redirect, no email-verification gate.
+- Existing logged-in users skip this step automatically.
+- TOTAL_STEPS bumps to 13 (analysis screen stays as the loading state).
 
-### Поза рамками
+### 3. Non-blocking email verification
+- Enable `auto_confirm_email` so signup sessions are immediately usable (user explicitly asked for non-blocking verification).
+- Add a dismissible `VerifyEmailBanner` on the dashboard that says: "Verify your email to secure your portfolio and enable cloud sync." with a "Resend link" button. Uses `supabase.auth.resend({ type: 'signup' })`. Hidden when `user.email_confirmed_at` is set or banner dismissed (localStorage).
 
-- Локалізація серверних повідомлень Supabase Auth (їх стиль контролюється на стороні Supabase).
-- Локалізація email-шаблонів.
-- Додавання інших мов (тільки EN + UK).
+### 4. Submit at analysis step
+- On the analysis screen, if no session yet (user skipped the soft signup somehow), force the signup card before running mutations.
+- Otherwise: run the existing `submit` mutation (profile/property/mortgage/expenses/income) and navigate to `/dashboard`.
+- Clear the sessionStorage draft on success.
 
-### Технічні деталі
+### 5. Landing & entry points
+- Update landing CTA "Get started" → `/start` (instead of `/signup`).
+- Keep `/login` and `/signup` routes for direct sign-in; users who land on `/signup` still work as today.
+- `OnboardingHero` "Start guided setup" already points to `/onboarding`; redirect handles this.
 
-- Використовується вже існуючий легкий i18n без runtime-бібліотек — нових залежностей не потрібно.
-- `useTranslation()` повертає `{ t, locale, setLocale }`. У серверних/SSR контекстах `t` повертає англійський фолбек (це ОК для першого рендеру; клієнт перерендериться).
-- Зміна `locale` у профілі вже працює через `updateProfile`; додамо лише виклик `setLocale(value)` поряд для миттєвого ефекту без перезавантаження.
-- Підхід — поступова заміна: один файл = одне атомарне редагування, щоб не зламати TS.
+## Files
 
-### Результат
+**New**
+- `src/routes/start.tsx` — public wizard route
+- `src/components/onboarding/InlineSignup.tsx` — soft signup card (email/password + Google)
+- `src/components/app/VerifyEmailBanner.tsx`
 
-Після впровадження користувач може у Settings (або через UserMenu) обрати "Українська", і **весь UI** — навігація, форми, онбординг, дашборд, калькулятор, тости — миттєво стає українським; вибір зберігається між сесіями.
+**Refactored**
+- `src/routes/_authenticated/onboarding.tsx` → redirect to `/start`
+- `src/routes/_authenticated/dashboard.tsx` — add `<VerifyEmailBanner />` at top
+- `src/routes/index.tsx` — CTA points to `/start`
+
+**Wizard internals** (extract from current `onboarding.tsx`)
+- Move step renderer + state into `src/components/onboarding/Wizard.tsx` so it can be reused from `/start` and (optionally) from authenticated entry.
+- Add `useOnboardingDraft()` hook persisting to sessionStorage.
+- Insert `StepCreateAccount` at index 5; renumber subsequent steps.
+
+## Out of scope
+- Calculator pre-signup access (mentioned in brief) — current calculator already lives under `_authenticated`; will be addressed in a follow-up unless you want it included.
+- Translations for new strings — will add EN + UK keys but won't re-audit existing pages.
+
+## Confirm before I build
+- OK to enable auto-confirm email (required for non-blocking verification)?
+- OK that the calculator stays auth-gated for now?
