@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Building2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, Building2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { TopBar } from "@/components/app/TopBar";
 import { SectionCard } from "@/components/app/SectionCard";
@@ -10,6 +10,10 @@ import { KpiCard } from "@/components/app/KpiCard";
 import { Money } from "@/components/app/Money";
 import { EmptyState } from "@/components/app/EmptyState";
 import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
+import { PropertyPhotoGallery } from "@/components/app/PropertyPhotoGallery";
+import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
+import { MarketRentHelper } from "@/components/app/MarketRentHelper";
+import { CompletenessBanner } from "@/components/app/CompletenessBanner";
 import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +31,8 @@ import {
 import { deleteProperty, getProperty } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
-import { roi as roiFn, capRate as capRateFn } from "@/analytics/finance";
+import { roi as roiFn } from "@/analytics/finance";
+import { computeHealth, dataCompletenessPct } from "@/analytics/health";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { formatPercent } from "@/lib/format";
 import { Input } from "@/components/ui/input";
@@ -90,24 +95,56 @@ function PropertyDetailPage() {
 
   const property = propertyQ.data;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
-  const monthlyIncome = avgMonthly(incomeQ.data?.map((i) => ({ amount: Number(i.amount), date: i.received_on })) ?? []);
-  const monthlyExpenses = avgMonthly(expensesQ.data?.map((e) => ({ amount: Number(e.amount), date: e.spent_on })) ?? []);
-  const cashFlow = monthlyIncome - monthlyExpenses;
-  const invested = Number(property?.purchase_price ?? 0) + Number(property?.renovation_cost ?? 0);
-  const roi = roiFn({ annualNetCashFlow: cashFlow * 12, totalInvested: invested });
-  const cap = capRateFn({
-    annualNetOperatingIncome: (monthlyIncome - monthlyExpenses) * 12,
-    currentValue: Number(property?.current_value ?? property?.purchase_price ?? 0),
-  });
+
+  const stats = useMemo(() => {
+    const monthlyIncome = avgMonthly(
+      incomeQ.data?.map((i) => ({ amount: Number(i.amount), date: i.received_on })) ?? [],
+    );
+    const monthlyExpenses = avgMonthly(
+      expensesQ.data?.map((e) => ({ amount: Number(e.amount), date: e.spent_on })) ?? [],
+    );
+    const cashFlow = monthlyIncome - monthlyExpenses;
+    const now = new Date();
+    const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+    const hasRecentIncome = (incomeQ.data ?? []).some(
+      (i) => new Date(i.received_on) >= ninety,
+    );
+    return { monthlyIncome, monthlyExpenses, cashFlow, hasRecentIncome };
+  }, [incomeQ.data, expensesQ.data]);
+
+  const invested =
+    Number(property?.purchase_price ?? 0) + Number(property?.renovation_cost ?? 0);
+  const currentValue = Number(
+    property?.estimated_value ?? property?.current_value ?? property?.purchase_price ?? 0,
+  );
+  const roi = roiFn({ annualNetCashFlow: stats.cashFlow * 12, totalInvested: invested });
+
+  const health = property
+    ? computeHealth({
+        property,
+        monthlyIncome: stats.monthlyIncome,
+        monthlyExpenses: stats.monthlyExpenses,
+        hasRecentIncome: stats.hasRecentIncome,
+        expenseEntriesCount: expensesQ.data?.length ?? 0,
+      })
+    : null;
+  const completeness = property ? dataCompletenessPct(property) : 100;
 
   return (
     <>
       <TopBar
         title={property?.name ?? "Property"}
-        description={property?.address ?? undefined}
+        description={
+          property
+            ? [property.city, property.country].filter(Boolean).join(", ") ||
+              property.address ||
+              undefined
+            : undefined
+        }
         action={
           property && (
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {health && <HealthScoreBadge label={health.label} score={health.score} />}
               <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
                 <Pencil className="size-4" /> Edit
               </Button>
@@ -154,6 +191,8 @@ function PropertyDetailPage() {
           />
         ) : (
           <>
+            <CompletenessBanner percent={completeness} onComplete={() => setEditOpen(true)} />
+
             <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
               <div className="overflow-hidden rounded-2xl border bg-card">
                 {photoUrl ? (
@@ -167,24 +206,39 @@ function PropertyDetailPage() {
                     <Building2 className="size-10" />
                   </div>
                 )}
-                <div className="space-y-2 p-5">
-                  <h3 className="text-sm font-semibold">About</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {property.notes || "No notes yet."}
-                  </p>
+                <div className="space-y-3 p-5">
+                  <PropertyMetaRow property={property} />
+                  <div>
+                    <h3 className="text-sm font-semibold">About</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {property.notes || "No notes yet."}
+                    </p>
+                  </div>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <KpiCard
-                  label="Current value"
-                  value={<Money value={Number(property.current_value ?? property.purchase_price ?? 0)} />}
+                  label="Estimated value today"
+                  value={<Money value={currentValue} />}
                   className="col-span-2"
+                  hint="Tap Edit to update"
                 />
-                <KpiCard label="Monthly income" value={<Money value={monthlyIncome} />} />
-                <KpiCard label="Monthly expenses" value={<Money value={monthlyExpenses} />} />
-                <KpiCard label="Cash flow" value={<Money value={cashFlow} signed />} />
-                <KpiCard label="ROI" value={formatPercent(roi, 1)} hint={`Cap rate ${formatPercent(cap, 1)}`} />
+                <KpiCard label="Monthly income" value={<Money value={stats.monthlyIncome} />} />
+                <KpiCard label="Monthly expenses" value={<Money value={stats.monthlyExpenses} />} />
+                <KpiCard label="Cash flow" value={<Money value={stats.cashFlow} signed />} />
+                <KpiCard label="ROI" value={formatPercent(roi, 1)} />
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  to="/properties/$propertyId/analytics"
+                  params={{ propertyId }}
+                >
+                  <BarChart3 className="size-4" /> View full analytics
+                </Link>
+              </Button>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -209,6 +263,12 @@ function PropertyDetailPage() {
                     <Plus className="size-4" /> Add
                   </Button>
                 </form>
+                <div className="mt-4">
+                  <MarketRentHelper
+                    actualMonthlyRent={stats.monthlyIncome}
+                    estimatedMonthlyRent={property.estimated_monthly_rent}
+                  />
+                </div>
               </SectionCard>
 
               <SectionCard
@@ -231,6 +291,10 @@ function PropertyDetailPage() {
                 </p>
               </SectionCard>
             </div>
+
+            <SectionCard title="Photos" description="Drag, drop, or tap to upload.">
+              <PropertyPhotoGallery propertyId={property.id} photos={property.photos ?? []} />
+            </SectionCard>
 
             <SectionCard title="Recent activity">
               {(incomeQ.data?.length ?? 0) + (expensesQ.data?.length ?? 0) === 0 ? (
@@ -280,6 +344,42 @@ function PropertyDetailPage() {
       </main>
     </>
   );
+}
+
+function PropertyMetaRow({
+  property,
+}: {
+  property: {
+    property_type?: string | null;
+    area_sqm?: number | null;
+    rooms?: number | null;
+    furnished?: boolean | null;
+    renovation_level?: string | null;
+  };
+}) {
+  const items: { label: string; value: string }[] = [];
+  if (property.property_type) items.push({ label: "Type", value: cap(property.property_type) });
+  if (property.area_sqm) items.push({ label: "Area", value: `${property.area_sqm} m²` });
+  if (property.rooms) items.push({ label: "Rooms", value: String(property.rooms) });
+  if (property.renovation_level)
+    items.push({ label: "Condition", value: cap(property.renovation_level.replace("_", " ")) });
+  if (typeof property.furnished === "boolean")
+    items.push({ label: "Furnished", value: property.furnished ? "Yes" : "No" });
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+      {items.map((it) => (
+        <div key={it.label}>
+          <span className="text-muted-foreground">{it.label}: </span>
+          <span className="font-medium">{it.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function avgMonthly(entries: { amount: number; date: string }[]) {

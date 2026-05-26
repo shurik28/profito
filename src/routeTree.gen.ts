@@ -24,6 +24,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCalculatorRouteImport } from './routes/_authenticated/calculator'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedPropertiesPropertyIdRouteImport } from './routes/_authenticated/properties.$propertyId'
+import { Route as AuthenticatedPropertiesPropertyIdAnalyticsRouteImport } from './routes/_authenticated/properties.$propertyId.analytics'
 
 const StartRoute = StartRouteImport.update({
   id: '/start',
@@ -100,6 +101,12 @@ const AuthenticatedPropertiesPropertyIdRoute =
     path: '/$propertyId',
     getParentRoute: () => AuthenticatedPropertiesRoute,
   } as any)
+const AuthenticatedPropertiesPropertyIdAnalyticsRoute =
+  AuthenticatedPropertiesPropertyIdAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AuthenticatedPropertiesPropertyIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -115,7 +122,8 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
-  '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRoute
+  '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -131,7 +139,8 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
-  '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRoute
+  '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,7 +158,8 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/_authenticated/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRoute
+  '/_authenticated/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/_authenticated/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/properties'
     | '/settings'
     | '/properties/$propertyId'
+    | '/properties/$propertyId/analytics'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/properties'
     | '/settings'
     | '/properties/$propertyId'
+    | '/properties/$propertyId/analytics'
   id:
     | '__root__'
     | '/'
@@ -201,6 +213,7 @@ export interface FileRouteTypes {
     | '/_authenticated/properties'
     | '/_authenticated/settings'
     | '/_authenticated/properties/$propertyId'
+    | '/_authenticated/properties/$propertyId/analytics'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -320,17 +333,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPropertiesPropertyIdRouteImport
       parentRoute: typeof AuthenticatedPropertiesRoute
     }
+    '/_authenticated/properties/$propertyId/analytics': {
+      id: '/_authenticated/properties/$propertyId/analytics'
+      path: '/analytics'
+      fullPath: '/properties/$propertyId/analytics'
+      preLoaderRoute: typeof AuthenticatedPropertiesPropertyIdAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedPropertiesPropertyIdRoute
+    }
   }
 }
 
+interface AuthenticatedPropertiesPropertyIdRouteChildren {
+  AuthenticatedPropertiesPropertyIdAnalyticsRoute: typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
+}
+
+const AuthenticatedPropertiesPropertyIdRouteChildren: AuthenticatedPropertiesPropertyIdRouteChildren =
+  {
+    AuthenticatedPropertiesPropertyIdAnalyticsRoute:
+      AuthenticatedPropertiesPropertyIdAnalyticsRoute,
+  }
+
+const AuthenticatedPropertiesPropertyIdRouteWithChildren =
+  AuthenticatedPropertiesPropertyIdRoute._addFileChildren(
+    AuthenticatedPropertiesPropertyIdRouteChildren,
+  )
+
 interface AuthenticatedPropertiesRouteChildren {
-  AuthenticatedPropertiesPropertyIdRoute: typeof AuthenticatedPropertiesPropertyIdRoute
+  AuthenticatedPropertiesPropertyIdRoute: typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
 }
 
 const AuthenticatedPropertiesRouteChildren: AuthenticatedPropertiesRouteChildren =
   {
     AuthenticatedPropertiesPropertyIdRoute:
-      AuthenticatedPropertiesPropertyIdRoute,
+      AuthenticatedPropertiesPropertyIdRouteWithChildren,
   }
 
 const AuthenticatedPropertiesRouteWithChildren =
@@ -374,13 +409,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

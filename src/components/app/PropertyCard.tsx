@@ -47,9 +47,9 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold">{p.name}</h3>
-            {p.address && (
+            {(p.city || p.address) && (
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {p.address}
+                {[p.city, p.country].filter(Boolean).join(", ") || p.address}
               </p>
             )}
           </div>
@@ -58,7 +58,7 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
               Value
             </div>
             <div className="text-sm font-semibold tabular-nums">
-              <Money value={Number(p.current_value ?? p.purchase_price ?? 0)} />
+              <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
             </div>
           </div>
         </div>
