@@ -97,3 +97,24 @@ function Metric({ label, children }: { label: string; children: React.ReactNode 
     </div>
   );
 }
+
+function UsageStatusBadge({ status }: { status: UsageStatus | null }) {
+  const isRented = status === "rented";
+  const isUnset = !status;
+  return (
+    <span
+      className={cn(
+        "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
+        isRented ? "text-success" : isUnset ? "text-muted-foreground" : "text-foreground",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          isRented ? "bg-success" : isUnset ? "bg-muted-foreground" : "bg-primary/60",
+        )}
+      />
+      {isUnset ? "Status not set" : USAGE_STATUS_LABELS[status]}
+    </span>
+  );
+}
