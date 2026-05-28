@@ -30,6 +30,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+
 import {
   addPhotosToProperty,
   createProperty,
