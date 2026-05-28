@@ -203,6 +203,7 @@ export type Database = {
           renovation_level: string | null
           rooms: number | null
           updated_at: string
+          usage_status: string | null
           user_id: string
         }
         Insert: {
@@ -228,6 +229,7 @@ export type Database = {
           renovation_level?: string | null
           rooms?: number | null
           updated_at?: string
+          usage_status?: string | null
           user_id: string
         }
         Update: {
@@ -253,6 +255,7 @@ export type Database = {
           renovation_level?: string | null
           rooms?: number | null
           updated_at?: string
+          usage_status?: string | null
           user_id?: string
         }
         Relationships: []
