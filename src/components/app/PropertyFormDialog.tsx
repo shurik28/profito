@@ -298,7 +298,7 @@ export function PropertyFormDialog({
             </div>
           </div>
         </DialogHeader>
-        <form className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0" onSubmit={handleSubmit}>
+        <div className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0">
           {step === 0 && (
             <Section title="What should we call this place?">
               <div className="space-y-1.5">
