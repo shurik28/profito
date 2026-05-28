@@ -279,11 +279,37 @@ export function PropertyFormDialog({
         ? await updateProperty(property.id, payload)
         : await createProperty(payload);
 
+      // Mortgage upsert / delete (optional, progressive disclosure)
+      if (hasMortgage) {
+        const principal = Number(mPrincipal) || 0;
+        const rate = Number(mRate) || 0;
+        const term = Number(mTerm) || 0;
+        if (principal > 0 && term > 0) {
+          const monthly = calcMonthlyPayment(principal, rate, term);
+          await upsertMortgageForProperty(savedProperty.id, {
+            principal,
+            interest_rate: rate,
+            term_months: term,
+            monthly_payment: monthly,
+            start_date: mStart || null,
+          });
+        }
+      } else if (property) {
+        await deleteMortgageForProperty(savedProperty.id);
+      }
+
       if (photoFiles.length > 0) {
         return addPhotosToProperty(savedProperty.id, photoFiles);
       }
 
       return savedProperty;
+    },
+    onSuccess: (savedProperty) => {
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
+      qc.invalidateQueries({ queryKey: ["mortgage", savedProperty.id] });
+
     },
     onSuccess: (savedProperty) => {
       qc.invalidateQueries({ queryKey: ["properties"] });
