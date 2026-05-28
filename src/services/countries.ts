@@ -125,7 +125,15 @@ export const EUROPEAN_COUNTRIES: CountryData[] = [
   {
     code: "NL",
     name: "Netherlands",
-    cities: ["Amsterdam", "Rotterdam", "The Hague", "Utrecht", "Eindhoven", "Groningen", "Maastricht"],
+    cities: [
+      "Amsterdam",
+      "Rotterdam",
+      "The Hague",
+      "Utrecht",
+      "Eindhoven",
+      "Groningen",
+      "Maastricht",
+    ],
   },
   {
     code: "BE",
@@ -221,5 +229,10 @@ export const EUROPEAN_COUNTRIES: CountryData[] = [
     code: "EE",
     name: "Estonia",
     cities: ["Tallinn", "Tartu", "Narva", "Parnu"],
+  },
+  {
+    code: "IS",
+    name: "Iceland",
+    cities: ["Reykjavik", "Kopavogur", "Hafnarfjordur", "Akureyri", "Reykjanesbaer", "Gardabaer"],
   },
 ];
