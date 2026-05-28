@@ -8,6 +8,15 @@ type BaseInsert = Database["public"]["Tables"]["properties"]["Insert"];
 
 export type RenovationLevel = "needs_renovation" | "basic" | "modern" | "premium";
 export type PropertyType = "apartment" | "house" | "studio" | "commercial" | "land" | "other";
+export type UsageStatus = "rented" | "vacant" | "personal" | "renovating" | "not_ready";
+
+export const USAGE_STATUS_LABELS: Record<UsageStatus, string> = {
+  rented: "Rented",
+  vacant: "Vacant",
+  personal: "Personal use",
+  renovating: "Under renovation",
+  not_ready: "Not ready yet",
+};
 
 export type PropertyExtras = {
   property_type: PropertyType | null;
@@ -20,6 +29,7 @@ export type PropertyExtras = {
   purchase_date: string | null;
   estimated_value: number | null;
   estimated_monthly_rent: number | null;
+  usage_status: UsageStatus | null;
   photos: string[];
 };
 

@@ -95,7 +95,7 @@ export async function getDashboard(): Promise<DashboardData> {
     const invested =
       Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0);
     const roi = roiFn({ annualNetCashFlow: cf * 12, totalInvested: invested });
-    const occupied = inc > 0;
+    const occupied = p.usage_status ? p.usage_status === "rented" : inc > 0;
     return {
       property: p,
       monthlyIncome: inc,
