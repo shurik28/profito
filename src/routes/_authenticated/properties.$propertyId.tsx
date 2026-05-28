@@ -212,6 +212,9 @@ function PropertyDetailPage() {
                   </div>
                 )}
                 <div className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <UsageStatusPill status={property.usage_status as UsageStatus | null} />
+                  </div>
                   <PropertyMetaRow property={property} />
                   <div>
                     <h3 className="text-sm font-semibold">About</h3>
@@ -227,6 +230,21 @@ function PropertyDetailPage() {
                   value={<Money value={currentValue} />}
                   className="col-span-2"
                   hint="Tap Edit to update"
+                />
+                <KpiCard
+                  label="Purchase price"
+                  value={<Money value={Number(property.purchase_price ?? 0)} />}
+                />
+                <KpiCard
+                  label="Mortgage"
+                  value={
+                    mortgageQ.data ? (
+                      <Money value={Number(mortgageQ.data.monthly_payment ?? 0)} />
+                    ) : (
+                      <span className="text-base font-normal text-muted-foreground">None</span>
+                    )
+                  }
+                  hint={mortgageQ.data ? "Monthly payment" : "Not tracked"}
                 />
                 <KpiCard label="Monthly income" value={<Money value={stats.monthlyIncome} />} />
                 <KpiCard label="Monthly expenses" value={<Money value={stats.monthlyExpenses} />} />
