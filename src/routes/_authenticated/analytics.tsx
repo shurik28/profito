@@ -75,9 +75,7 @@ function AnalyticsPage() {
 
   const isLoading = dashQ.isLoading || expQ.isLoading;
   const empty =
-    !isLoading &&
-    (dashQ.data?.properties.length ?? 0) === 0 &&
-    (expQ.data?.length ?? 0) === 0;
+    !isLoading && (dashQ.data?.properties.length ?? 0) === 0 && (expQ.data?.length ?? 0) === 0;
 
   return (
     <>
@@ -142,10 +140,7 @@ function AnalyticsPage() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <SectionCard
-                title="Expense breakdown"
-                description="Where the money goes."
-              >
+              <SectionCard title="Expense breakdown" description="Where the money goes.">
                 {isLoading ? (
                   <Skeleton className="h-[260px] w-full" />
                 ) : breakdown.length === 0 ? (
@@ -154,10 +149,7 @@ function AnalyticsPage() {
                   <ExpenseBreakdownChart data={breakdown} />
                 )}
               </SectionCard>
-              <SectionCard
-                title="Property comparison"
-                description="ROI across your portfolio."
-              >
+              <SectionCard title="Property comparison" description="ROI across your portfolio.">
                 {isLoading ? (
                   <Skeleton className="h-[260px] w-full" />
                 ) : comparison.length === 0 ? (
@@ -175,7 +167,9 @@ function AnalyticsPage() {
               {isLoading ? (
                 <Skeleton className="h-[260px] w-full" />
               ) : (
-                <ProfitTrendChart data={realTrend.map((t) => ({ month: t.month, profit: t.profit }))} />
+                <ProfitTrendChart
+                  data={realTrend.map((t) => ({ month: t.month, profit: t.profit }))}
+                />
               )}
             </SectionCard>
           </>

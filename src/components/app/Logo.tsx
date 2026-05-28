@@ -23,9 +23,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
           />
         </svg>
       </span>
-      {!compact && (
-        <span className="text-sm font-semibold tracking-tight">Profito</span>
-      )}
+      {!compact && <span className="text-sm font-semibold tracking-tight">Profito</span>}
     </div>
   );
 }

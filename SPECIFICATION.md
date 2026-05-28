@@ -4,6 +4,7 @@ The active product and engineering instructions for Profito are maintained in
 `CLAUDE.md`.
 
 Use that file as the source of truth for:
+
 - product philosophy
 - UX rules
 - onboarding philosophy

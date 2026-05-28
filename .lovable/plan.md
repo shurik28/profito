@@ -5,6 +5,7 @@ A focused, multi-step evolution from "property tracker" to "investment companion
 ## Phase 1 — Expanded property model
 
 **Schema** (`properties` table migration):
+
 - `property_type` text (apartment, house, studio, commercial, land, other)
 - `country` text, `city` text
 - `area_sqm` numeric
@@ -29,7 +30,7 @@ Refactor `PropertyFormDialog` from a flat form into a **calm grouped layout** (s
 3. **Purchase** — purchase date, purchase price, renovation cost
 4. **Value today** — estimated value (defaults to purchase price), helper text:
    > "This is an approximate market value. You can update it anytime."
-   > Small muted teaser: *"Soon: Profito AI will estimate this automatically using local market trends."*
+   > Small muted teaser: _"Soon: Profito AI will estimate this automatically using local market trends."_
 5. **Photos** — drag & drop multi-upload + gallery with delete (new `PropertyPhotoGallery` component)
 6. **Notes**
 
@@ -41,6 +42,7 @@ New route: `/_authenticated/properties/$propertyId/analytics`
 Link from the property detail page ("View full analytics →").
 
 **Default (simple) view**:
+
 - KPI row: monthly income, monthly expenses, monthly profit, occupancy status, estimated payback (years), **Investment Health Score** badge (Strong / Stable / Moderate / Needs Attention)
 - Income vs Expenses (12-month) — reuse `IncomeVsExpenseChart`
 - Expense breakdown — reuse `ExpenseBreakdownChart`
@@ -48,23 +50,27 @@ Link from the property detail page ("View full analytics →").
 - Property growth trend (estimated_value over time — initially a simple 2-point line: purchase → today)
 
 **Advanced Analytics** (collapsed by default, "Show advanced metrics" toggle):
+
 - ROI, Cap Rate, IRR (approximate), appreciation %, inflation-adjusted return
 
 **Completeness banner** (top of page, dismissible per session):
+
 - Computes % of property fields filled
-- Encouraging copy: *"Add a few more details to improve your investment analysis."*
+- Encouraging copy: _"Add a few more details to improve your investment analysis."_
 - "Complete details" button → opens edit dialog at first missing section
 
 ## Phase 4 — Market helpers & Health Score
 
 **Rental market helper** (on property detail next to "Record rent"):
+
 - If `estimated_monthly_rent` set → comparison chip:
   - actual ≥ 95% est → "Your rent is close to market pricing."
   - actual < 95% est → "Your rent appears below market average."
-- If empty → placeholder card: *"Add an estimated market rent to compare your performance. Future premium features will include AI-powered rental analysis."*
+- If empty → placeholder card: _"Add an estimated market rent to compare your performance. Future premium features will include AI-powered rental analysis."_
 
 **Investment Health Score** (`src/analytics/health.ts`):
 Deterministic rule-based score (0–100) → label:
+
 - cashflow positive (+30), ROI ≥ 6% (+25), occupancy/rent recorded last 90d (+20), expenses tracked (+15), data completeness (+10)
 - 80+: Strong · 60+: Stable · 40+: Moderate · <40: Needs Attention
 
@@ -78,6 +84,7 @@ Deterministic rule-based score (0–100) → label:
 **Migration**: add columns to `properties`.
 
 **New**:
+
 - `src/components/app/PropertyPhotoGallery.tsx` — gallery + delete + drag-drop upload
 - `src/components/app/CompletenessBanner.tsx`
 - `src/components/app/HealthScoreBadge.tsx`
@@ -87,6 +94,7 @@ Deterministic rule-based score (0–100) → label:
 - `src/routes/_authenticated/properties.$propertyId.analytics.tsx`
 
 **Edited**:
+
 - `src/services/properties.ts` — new fields, multi-photo upload/delete helpers
 - `src/components/app/PropertyFormDialog.tsx` — grouped conversational layout, new fields
 - `src/routes/_authenticated/properties.$propertyId.tsx` — show new metadata, gallery, market rent helper, link to analytics

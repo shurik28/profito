@@ -12,8 +12,7 @@ export const Route = createFileRoute("/")({
       { title: "Profito — Real estate investment intelligence" },
       {
         name: "description",
-        content:
-          "Track portfolio value, cash flow, ROI and expenses across every property.",
+        content: "Track portfolio value, cash flow, ROI and expenses across every property.",
       },
     ],
   }),

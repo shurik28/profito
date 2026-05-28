@@ -23,9 +23,7 @@ export function PropertyPhotoGallery({
 
   useEffect(() => {
     let cancel = false;
-    Promise.all(
-      photos.map(async (p) => [p, await resolvePhotoUrl(p)] as const),
-    ).then((entries) => {
+    Promise.all(photos.map(async (p) => [p, await resolvePhotoUrl(p)] as const)).then((entries) => {
       if (!cancel) setUrls(Object.fromEntries(entries));
     });
     return () => {

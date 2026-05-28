@@ -85,6 +85,18 @@ export async function deleteProperty(id: string) {
   if (error) throw error;
 }
 
+function generateUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Fallback for non-secure contexts (HTTP on non-localhost IPs)
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export async function uploadPropertyPhoto(file: File): Promise<string> {
   if (file.size > MAX_PROPERTY_PHOTO_BYTES) {
     throw new Error("Each property photo must be 1 MB or smaller");
@@ -92,7 +104,7 @@ export async function uploadPropertyPhoto(file: File): Promise<string> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
   const ext = file.name.split(".").pop() ?? "jpg";
-  const path = `${u.user.id}/${crypto.randomUUID()}.${ext}`;
+  const path = `${u.user.id}/${generateUUID()}.${ext}`;
   const { error } = await supabase.storage
     .from("property-photos")
     .upload(path, file, { upsert: false, contentType: file.type });

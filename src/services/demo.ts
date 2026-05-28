@@ -137,17 +137,19 @@ export async function seedDemoData() {
     });
 
     // 12 months of income (occupancy-weighted)
-    const incomeRows = def.occupancy.map((occ, idx) => {
-      const monthsAgo = 11 - idx;
-      return {
-        user_id: user.id,
-        property_id: prop.id,
-        amount: Math.round(def.monthly_rent * occ),
-        received_on: dateOffset(monthsAgo, 5),
-        source: "rent" as const,
-        notes: occ < 1 ? `Partial month (${Math.round(occ * 100)}% occupancy)` : null,
-      };
-    }).filter((r) => r.amount > 0);
+    const incomeRows = def.occupancy
+      .map((occ, idx) => {
+        const monthsAgo = 11 - idx;
+        return {
+          user_id: user.id,
+          property_id: prop.id,
+          amount: Math.round(def.monthly_rent * occ),
+          received_on: dateOffset(monthsAgo, 5),
+          source: "rent" as const,
+          notes: occ < 1 ? `Partial month (${Math.round(occ * 100)}% occupancy)` : null,
+        };
+      })
+      .filter((r) => r.amount > 0);
     if (incomeRows.length) {
       const { error } = await supabase.from("income").insert(incomeRows);
       if (error) throw error;

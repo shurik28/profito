@@ -70,12 +70,16 @@ export async function deleteMortgageForProperty(propertyId: string): Promise<voi
 }
 
 /** Standard amortizing monthly payment formula. Returns 0 for zero-rate or invalid inputs. */
-export function calcMonthlyPayment(principal: number, annualRatePct: number, months: number): number {
-  if (!Number.isFinite(principal) || !Number.isFinite(annualRatePct) || !Number.isFinite(months)) return 0;
+export function calcMonthlyPayment(
+  principal: number,
+  annualRatePct: number,
+  months: number,
+): number {
+  if (!Number.isFinite(principal) || !Number.isFinite(annualRatePct) || !Number.isFinite(months))
+    return 0;
   if (principal <= 0 || months <= 0) return 0;
   const r = annualRatePct / 100 / 12;
   if (r === 0) return principal / months;
   const pow = Math.pow(1 + r, months);
   return (principal * r * pow) / (pow - 1);
 }
-

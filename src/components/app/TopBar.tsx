@@ -17,13 +17,9 @@ export function TopBar({
       <SidebarTrigger className="size-8" />
       <Separator orientation="vertical" className="h-6" />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
-          {title}
-        </h1>
+        <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
         {description && (
-          <p className="hidden truncate text-xs text-muted-foreground sm:block">
-            {description}
-          </p>
+          <p className="hidden truncate text-xs text-muted-foreground sm:block">{description}</p>
         )}
       </div>
       <div className="flex items-center gap-2">

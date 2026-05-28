@@ -21,9 +21,11 @@ import {
   CreditCard,
   Percent,
   Compass,
+  Camera,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 
 import { TopBar } from "@/components/app/TopBar";
 import { SectionCard } from "@/components/app/SectionCard";
@@ -58,6 +60,8 @@ import {
   getProperty,
   USAGE_STATUS_LABELS,
   type UsageStatus,
+  uploadPropertyPhoto,
+  updateProperty,
 } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
@@ -144,6 +148,47 @@ function PropertyDetailPage() {
 
   const property = propertyQ.data;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
+
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !property) return;
+
+    if (file.size > 1024 * 1024) {
+      toast.error("Photo must be 1 MB or smaller");
+      return;
+    }
+
+    try {
+      setIsUploadingPhoto(true);
+      const uploadedPath = await uploadPropertyPhoto(file);
+      const currentPhotos = property.photos ?? [];
+      const updatedPhotos = currentPhotos.includes(uploadedPath)
+        ? currentPhotos
+        : [...currentPhotos, uploadedPath];
+
+      await updateProperty(property.id, {
+        photo_url: uploadedPath,
+        photos: updatedPhotos,
+      });
+
+      qc.invalidateQueries({ queryKey: ["property", property.id] });
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+
+      toast.success("Cover photo updated successfully");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to upload photo";
+      toast.error(message);
+    } finally {
+      setIsUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
 
   // Statistics calculation (last 90 days averaged to monthly)
   const stats = useMemo(() => {
@@ -425,6 +470,32 @@ function PropertyDetailPage() {
                     <span className="text-xs">No cover photo uploaded</span>
                   </div>
                 )}
+
+                {/* Upload/Change Photo Button */}
+                <div className="absolute bottom-3 right-3 z-10">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="size-9 rounded-full bg-background/85 shadow-sm backdrop-blur transition hover:scale-105 active:scale-95"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingPhoto}
+                    title={photoUrl ? "Change cover photo" : "Add cover photo"}
+                  >
+                    {isUploadingPhoto ? (
+                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    ) : (
+                      <Camera className="size-4 text-foreground" />
+                    )}
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleUploadPhoto}
+                  />
+                </div>
 
                 {/* Overlaid Badges */}
                 <div className="absolute left-3 top-3 flex flex-wrap gap-2">

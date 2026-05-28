@@ -24,11 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  EXPENSE_CATEGORIES,
-  createExpense,
-  type ExpenseCategory,
-} from "@/services/expenses";
+import { EXPENSE_CATEGORIES, createExpense, type ExpenseCategory } from "@/services/expenses";
 import { listProperties } from "@/services/properties";
 
 const schema = z.object({
@@ -132,10 +128,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
           </div>
           <div className="space-y-1.5">
             <Label>Category</Label>
-            <Select
-              value={category}
-              onValueChange={(v) => setCategory(v as ExpenseCategory)}
-            >
+            <Select value={category} onValueChange={(v) => setCategory(v as ExpenseCategory)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

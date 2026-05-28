@@ -21,11 +21,7 @@ export function formatPercent(value: number, digits = 2) {
   return `${value.toFixed(digits)}%`;
 }
 
-export function formatSignedMoney(
-  value: number,
-  currency = "USD",
-  locale = "en-US",
-) {
+export function formatSignedMoney(value: number, currency = "USD", locale = "en-US") {
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
   return `${sign}${formatMoney(Math.abs(value), currency, locale)}`;
 }

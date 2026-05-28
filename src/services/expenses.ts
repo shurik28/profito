@@ -21,10 +21,7 @@ export async function listExpenses(params?: {
   from?: string;
   to?: string;
 }): Promise<Expense[]> {
-  let q = supabase
-    .from("expenses")
-    .select("*")
-    .order("spent_on", { ascending: false });
+  let q = supabase.from("expenses").select("*").order("spent_on", { ascending: false });
   if (params?.propertyId) q = q.eq("property_id", params.propertyId);
   if (params?.from) q = q.gte("spent_on", params.from);
   if (params?.to) q = q.lte("spent_on", params.to);

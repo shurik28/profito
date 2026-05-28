@@ -10,11 +10,7 @@ import {
 import { useCurrency } from "@/hooks/use-profile";
 import { formatMoney } from "@/lib/format";
 
-export function ProfitTrendChart({
-  data,
-}: {
-  data: Array<{ month: string; profit: number }>;
-}) {
+export function ProfitTrendChart({ data }: { data: Array<{ month: string; profit: number }> }) {
   const currency = useCurrency();
   return (
     <div className="h-[260px] w-full">

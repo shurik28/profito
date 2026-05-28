@@ -18,9 +18,7 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-semibold tracking-tight text-foreground">404</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          This page doesn't exist or has moved.
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">This page doesn't exist or has moved.</p>
         <Link
           to="/"
           className="mt-6 inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
@@ -86,11 +84,31 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Profito — Real estate investment intelligence" },
-      { name: "description", content: "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI." },
-      { property: "og:description", content: "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI." },
-      { name: "twitter:description", content: "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png" },
+      {
+        name: "description",
+        content:
+          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
+      },
+      {
+        property: "og:description",
+        content:
+          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png",
+      },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
     scripts: [{ children: themeBootScript }],

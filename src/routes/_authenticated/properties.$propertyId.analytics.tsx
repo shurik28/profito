@@ -63,8 +63,7 @@ function PropertyAnalyticsPage() {
     const now = new Date();
     const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
     const recentIncome = income.filter((i) => new Date(i.received_on) >= ninety);
-    const monthlyIncome =
-      recentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
+    const monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
     const recentExp = expenses.filter((e) => new Date(e.spent_on) >= ninety);
     const monthlyExpenses = recentExp.reduce((s, e) => s + Number(e.amount), 0) / 3;
     const cashFlow = monthlyIncome - monthlyExpenses;
@@ -142,8 +141,7 @@ function PropertyAnalyticsPage() {
     );
   }
 
-  const invested =
-    Number(property.purchase_price ?? 0) + Number(property.renovation_cost ?? 0);
+  const invested = Number(property.purchase_price ?? 0) + Number(property.renovation_cost ?? 0);
   const currentValue = Number(
     property.estimated_value ?? property.current_value ?? property.purchase_price ?? 0,
   );
@@ -157,8 +155,7 @@ function PropertyAnalyticsPage() {
     totalInvested: invested,
     annualNetCashFlow: annualCF,
   });
-  const appreciation =
-    invested > 0 ? ((currentValue - invested) / invested) * 100 : 0;
+  const appreciation = invested > 0 ? ((currentValue - invested) / invested) * 100 : 0;
 
   const health = computeHealth({
     property,
@@ -200,24 +197,15 @@ function PropertyAnalyticsPage() {
             value={stats.hasRecentIncome ? "Occupied" : "Vacant"}
             hint="Based on recent income"
           />
-          <KpiCard
-            label="Estimated payback"
-            value={payback ? `${payback.toFixed(1)} yrs` : "—"}
-          />
+          <KpiCard label="Estimated payback" value={payback ? `${payback.toFixed(1)} yrs` : "—"} />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <SectionCard
-            title="Income vs Expenses"
-            description="The last 12 months at a glance."
-          >
+          <SectionCard title="Income vs Expenses" description="The last 12 months at a glance.">
             <IncomeVsExpenseChart data={trend} />
           </SectionCard>
 
-          <SectionCard
-            title="Expense breakdown"
-            description="Where your money is going."
-          >
+          <SectionCard title="Expense breakdown" description="Where your money is going.">
             {expenseBreakdown.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No expenses logged yet for this property.
@@ -247,26 +235,20 @@ function PropertyAnalyticsPage() {
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Then
-                  </div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Then</div>
                   <div className="text-lg font-semibold tabular-nums">
                     <Money value={invested} />
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Now
-                  </div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Now</div>
                   <div className="text-lg font-semibold tabular-nums">
                     <Money value={currentValue} />
                   </div>
                 </div>
               </div>
               <div className="text-sm">
-                <span
-                  className={appreciation >= 0 ? "text-success" : "text-destructive"}
-                >
+                <span className={appreciation >= 0 ? "text-success" : "text-destructive"}>
                   {appreciation >= 0 ? "+" : ""}
                   {formatPercent(appreciation, 1)}
                 </span>{" "}
@@ -294,8 +276,7 @@ function PropertyAnalyticsPage() {
                 <li key={s.label} className="flex items-center gap-2 text-sm">
                   <span
                     className={
-                      "size-2 rounded-full " +
-                      (s.ok ? "bg-success" : "bg-muted-foreground/40")
+                      "size-2 rounded-full " + (s.ok ? "bg-success" : "bg-muted-foreground/40")
                     }
                   />
                   <span className={s.ok ? "" : "text-muted-foreground"}>{s.label}</span>
@@ -326,8 +307,8 @@ function PropertyAnalyticsPage() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Advanced metrics like IRR, cap rate, and inflation-adjusted returns are
-              hidden by default to keep things calm.
+              Advanced metrics like IRR, cap rate, and inflation-adjusted returns are hidden by
+              default to keep things calm.
             </p>
           )}
         </SectionCard>

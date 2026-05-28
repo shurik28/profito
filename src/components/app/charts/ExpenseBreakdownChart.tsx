@@ -1,11 +1,4 @@
-import {
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useCurrency } from "@/hooks/use-profile";
 import { formatMoney } from "@/lib/format";
 
@@ -20,11 +13,7 @@ const COLORS = [
   "var(--color-muted-foreground)",
 ];
 
-export function ExpenseBreakdownChart({
-  data,
-}: {
-  data: Array<{ name: string; value: number }>;
-}) {
+export function ExpenseBreakdownChart({ data }: { data: Array<{ name: string; value: number }> }) {
   const currency = useCurrency();
   return (
     <div className="h-[260px] w-full">

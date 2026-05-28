@@ -114,10 +114,9 @@ function SettingsPage() {
       supabase.from("expenses").select("*"),
       supabase.from("income").select("*"),
     ]);
-    const blob = new Blob(
-      [JSON.stringify({ properties, expenses, income }, null, 2)],
-      { type: "application/json" },
-    );
+    const blob = new Blob([JSON.stringify({ properties, expenses, income }, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -218,7 +217,11 @@ function SettingsPage() {
         >
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>
-              {seedDemo.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {seedDemo.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
               Load demo portfolio
             </Button>
             <AlertDialog>
@@ -231,8 +234,8 @@ function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear all portfolio data?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This removes every property, mortgage, income and expense entry
-                    on your account. This cannot be undone.
+                    This removes every property, mortgage, income and expense entry on your account.
+                    This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -261,8 +264,8 @@ function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete your account?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    You will be signed out immediately. Permanent data removal is
-                    handled by support and may take up to 30 days.
+                    You will be signed out immediately. Permanent data removal is handled by support
+                    and may take up to 30 days.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

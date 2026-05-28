@@ -255,10 +255,7 @@ function DashboardPage() {
 
         {/* Where money goes — simple split */}
         {(inc > 0 || exp > 0) && (
-          <SectionCard
-            title="Where your money goes"
-            description="A quick look at this month."
-          >
+          <SectionCard title="Where your money goes" description="A quick look at this month.">
             <div className="space-y-4">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-sm">
@@ -295,9 +292,7 @@ function DashboardPage() {
         {/* Properties */}
         <SectionCard
           title="Your properties"
-          description={
-            data?.properties.length ? "Top ones from your portfolio." : undefined
-          }
+          description={data?.properties.length ? "Top ones from your portfolio." : undefined}
           action={
             data?.properties.length ? (
               <Button asChild variant="ghost" size="sm">

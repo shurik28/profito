@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -135,7 +136,13 @@ const expCategoryMap: Record<ExpKey, ExpenseCategory> = {
 };
 
 // ---------- shared UI ----------
-function IconBadge({ icon: Icon, tone = "primary" }: { icon: any; tone?: "primary" | "emerald" | "amber" }) {
+function IconBadge({
+  icon: Icon,
+  tone = "primary",
+}: {
+  icon: any;
+  tone?: "primary" | "emerald" | "amber";
+}) {
   const tones = {
     primary: "bg-primary/10 text-primary",
     emerald: "bg-emerald-500/10 text-emerald-500",
@@ -387,8 +394,7 @@ function StartPage() {
       toast.success("Your portfolio is ready");
       navigate({ to: "/dashboard" });
     },
-    onError: (e: Error) =>
-      toast.error("Could not finish setup", { description: e.message }),
+    onError: (e: Error) => toast.error("Could not finish setup", { description: e.message }),
   });
 
   // Skip account step if already signed in
@@ -477,20 +483,34 @@ function capitalize(s: string) {
 
 function stepIsValid(step: number, s: State): boolean {
   switch (step) {
-    case 0: return true;
-    case 1: return !!s.currency;
-    case 2: return !!s.goal;
-    case 3: return true;
-    case 4: return !!s.propertyType;
-    case 5: return true;
-    case 6: return true; // account step has its own CTA
-    case 7: return s.purchasePrice > 0;
-    case 8: return !s.rented || s.monthlyRent >= 0;
-    case 9: return true;
-    case 10: return !!s.financing;
-    case 11: return !!s.confidence;
-    case 12: return true;
-    default: return true;
+    case 0:
+      return true;
+    case 1:
+      return !!s.currency;
+    case 2:
+      return !!s.goal;
+    case 3:
+      return true;
+    case 4:
+      return !!s.propertyType;
+    case 5:
+      return true;
+    case 6:
+      return true; // account step has its own CTA
+    case 7:
+      return s.purchasePrice > 0;
+    case 8:
+      return !s.rented || s.monthlyRent >= 0;
+    case 9:
+      return true;
+    case 10:
+      return !!s.financing;
+    case 11:
+      return !!s.confidence;
+    case 12:
+      return true;
+    default:
+      return true;
   }
 }
 
@@ -538,10 +558,20 @@ function renderStep(p: {
           <div className="grid gap-2">
             {(
               [
-                { v: "income", l: "Monthly income", h: "Maximize cash you keep each month", i: Coins },
+                {
+                  v: "income",
+                  l: "Monthly income",
+                  h: "Maximize cash you keep each month",
+                  i: Coins,
+                },
                 { v: "growth", l: "Long-term growth", h: "Build wealth over years", i: TrendingUp },
                 { v: "payoff", l: "Mortgage payoff", h: "Pay down debt faster", i: Landmark },
-                { v: "overview", l: "Portfolio overview", h: "Just keep an eye on things", i: Gauge },
+                {
+                  v: "overview",
+                  l: "Portfolio overview",
+                  h: "Just keep an eye on things",
+                  i: Gauge,
+                },
                 { v: "multi", l: "Multiple goals", h: "A balanced approach", i: Layers },
               ] as { v: Goal; l: string; h: string; i: any }[]
             ).map((o) => (
@@ -571,8 +601,8 @@ function renderStep(p: {
               <div>
                 <p className="text-sm font-medium">Built for multi-property portfolios</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Advanced multi-property tracking and benchmarking are available
-                  on higher plans. For now, let's set up your first one.
+                  Advanced multi-property tracking and benchmarking are available on higher plans.
+                  For now, let's set up your first one.
                 </p>
               </div>
             </div>
@@ -614,7 +644,9 @@ function renderStep(p: {
           />
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="country" className="text-sm">Country</Label>
+              <Label htmlFor="country" className="text-sm">
+                Country
+              </Label>
               <Input
                 id="country"
                 value={state.country}
@@ -624,7 +656,9 @@ function renderStep(p: {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="city" className="text-sm">City</Label>
+              <Label htmlFor="city" className="text-sm">
+                City
+              </Label>
               <Input
                 id="city"
                 value={state.city}
@@ -637,12 +671,7 @@ function renderStep(p: {
         </>
       );
     case ACCOUNT_STEP:
-      return (
-        <InlineSignup
-          onAuthenticated={onAuthenticated}
-          redirectTo="/start"
-        />
-      );
+      return <InlineSignup onAuthenticated={onAuthenticated} redirectTo="/start" />;
     case 7:
       return (
         <>
@@ -662,10 +691,7 @@ function renderStep(p: {
     case 8:
       return (
         <>
-          <StepHeader
-            icon={Coins}
-            title="How much rent does this property generate monthly?"
-          />
+          <StepHeader icon={Coins} title="How much rent does this property generate monthly?" />
           <div className="space-y-4">
             <MoneyField
               value={state.monthlyRent}
@@ -713,9 +739,7 @@ function renderStep(p: {
                     <Label className="text-xs">Monthly payment</Label>
                     <MoneyField
                       value={state.mortgage.monthlyPayment}
-                      onChange={(v) =>
-                        set({ mortgage: { ...state.mortgage, monthlyPayment: v } })
-                      }
+                      onChange={(v) => set({ mortgage: { ...state.mortgage, monthlyPayment: v } })}
                       currency={state.currency}
                     />
                   </div>
@@ -842,8 +866,8 @@ function StepWelcome() {
           Understand your property investments — without spreadsheets.
         </h1>
         <p className="text-base leading-relaxed text-muted-foreground">
-          Answer a few simple questions and we'll build your portfolio insights.
-          No account needed to start.
+          Answer a few simple questions and we'll build your portfolio insights. No account needed
+          to start.
         </p>
       </div>
       <div className="rounded-2xl border bg-card p-5">

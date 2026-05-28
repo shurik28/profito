@@ -34,8 +34,7 @@ export function InlineSignup({
   const onGoogle = async () => {
     setLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri:
-        window.location.origin + (redirectTo ?? window.location.pathname),
+      redirect_uri: window.location.origin + (redirectTo ?? window.location.pathname),
     });
     if (result.error) {
       toast.error(result.error.message);
@@ -84,9 +83,7 @@ export function InlineSignup({
         <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <ShieldCheck className="size-6" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {title}
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 

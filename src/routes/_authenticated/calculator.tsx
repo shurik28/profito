@@ -22,11 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { simulate, type CalculatorInputs } from "@/analytics/finance";
 import { formatPercent } from "@/lib/format";
@@ -243,12 +239,8 @@ function WizardView({
         <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <Icon className="h-6 w-6" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {current.title}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          {current.hint}
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{current.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">{current.hint}</p>
 
         <div className="mt-8 flex-1">
           {current.id === "price" && (
@@ -293,9 +285,7 @@ function WizardView({
           {current.id === "down" && (
             <div className="space-y-6">
               <div className="flex items-end justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Down payment
-                </span>
+                <span className="text-sm text-muted-foreground">Down payment</span>
                 <span className="text-3xl font-semibold tabular-nums">
                   {simple.downPaymentPct}%
                 </span>
@@ -305,25 +295,16 @@ function WizardView({
                 min={5}
                 max={100}
                 step={1}
-                onValueChange={(v) =>
-                  setSimple({ ...simple, downPaymentPct: v[0] })
-                }
+                onValueChange={(v) => setSimple({ ...simple, downPaymentPct: v[0] })}
               />
               <div className="rounded-xl bg-muted/50 px-4 py-3 text-sm">
                 You'll put down{" "}
                 <span className="font-semibold">
-                  <Money
-                    value={simple.purchasePrice * (simple.downPaymentPct / 100)}
-                  />
+                  <Money value={simple.purchasePrice * (simple.downPaymentPct / 100)} />
                 </span>{" "}
                 and borrow{" "}
                 <span className="font-semibold">
-                  <Money
-                    value={
-                      simple.purchasePrice *
-                      (1 - simple.downPaymentPct / 100)
-                    }
-                  />
+                  <Money value={simple.purchasePrice * (1 - simple.downPaymentPct / 100)} />
                 </span>
                 .
               </div>
@@ -332,12 +313,7 @@ function WizardView({
         </div>
 
         <div className="mt-10 flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onBack}
-            disabled={step === 0}
-          >
+          <Button type="button" variant="ghost" onClick={onBack} disabled={step === 0}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back
           </Button>
@@ -425,9 +401,7 @@ function ChoiceCard({
       onClick={onClick}
       className={cn(
         "rounded-2xl border p-5 text-left transition hover:border-primary/60",
-        selected
-          ? "border-primary bg-primary/5 ring-2 ring-primary/40"
-          : "border-border",
+        selected ? "border-primary bg-primary/5 ring-2 ring-primary/40" : "border-border",
       )}
     >
       <div className="font-semibold">{title}</div>
@@ -458,12 +432,7 @@ function ResultsView({
 
   return (
     <div className="space-y-6">
-      <div
-        className={cn(
-          "rounded-3xl border p-6 sm:p-8",
-          verdictMeta.bg,
-        )}
-      >
+      <div className={cn("rounded-3xl border p-6 sm:p-8", verdictMeta.bg)}>
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5" />
           Your investment summary
@@ -476,9 +445,7 @@ function ResultsView({
         </p>
 
         <div className="mt-6 flex items-end gap-3">
-          <div className="text-5xl font-semibold tabular-nums sm:text-6xl">
-            {score}
-          </div>
+          <div className="text-5xl font-semibold tabular-nums sm:text-6xl">{score}</div>
           <div className="pb-2 text-sm text-muted-foreground">/ 100</div>
         </div>
         <Progress value={score} className="mt-3 h-2" />
@@ -500,11 +467,7 @@ function ResultsView({
         <ResultCard
           icon={CalendarClock}
           label="Estimated payback"
-          value={
-            result.paybackYears
-              ? `${result.paybackYears.toFixed(1)} years`
-              : "Not yet"
-          }
+          value={result.paybackYears ? `${result.paybackYears.toFixed(1)} years` : "Not yet"}
           hint="Time to earn back your initial investment."
         />
         <ResultCard
@@ -512,10 +475,7 @@ function ResultsView({
           label="Long-term growth"
           value={
             <Money
-              value={
-                result.yearly[result.yearly.length - 1]?.propertyValue ??
-                simple.purchasePrice
-              }
+              value={result.yearly[result.yearly.length - 1]?.propertyValue ?? simple.purchasePrice}
             />
           }
           hint={`Estimated property value in ${advanced.holdingYears} years.`}
@@ -546,9 +506,7 @@ function ResultsView({
           <li>
             • Financing:{" "}
             <span className="text-foreground">
-              {simple.hasMortgage
-                ? `Mortgage, ${simple.downPaymentPct}% down`
-                : "All cash"}
+              {simple.hasMortgage ? `Mortgage, ${simple.downPaymentPct}% down` : "All cash"}
             </span>
           </li>
           <li>
@@ -616,10 +574,8 @@ function AdvancedPanel({
   hasMortgage: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const update = <K extends keyof AdvancedInputs>(
-    key: K,
-    value: AdvancedInputs[K],
-  ) => setAdvanced({ ...advanced, [key]: value });
+  const update = <K extends keyof AdvancedInputs>(key: K, value: AdvancedInputs[K]) =>
+    setAdvanced({ ...advanced, [key]: value });
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
@@ -647,33 +603,17 @@ function AdvancedPanel({
           <div className="space-y-6 border-t px-5 py-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <MiniMetric label="ROI" value={formatPercent(result.roi, 1)} />
-              <MiniMetric
-                label="Cap rate"
-                value={formatPercent(result.capRate, 1)}
-              />
+              <MiniMetric label="Cap rate" value={formatPercent(result.capRate, 1)} />
               <MiniMetric
                 label="IRR (w/ sale)"
-                value={
-                  result.irr !== null ? formatPercent(result.irr, 1) : "—"
-                }
+                value={result.irr !== null ? formatPercent(result.irr, 1) : "—"}
               />
               <MiniMetric
                 label="Inflation-adj. yr 1"
-                value={
-                  <Money
-                    value={result.yearly[0]?.realCashFlow ?? 0}
-                    signed
-                  />
-                }
+                value={<Money value={result.yearly[0]?.realCashFlow ?? 0} signed />}
               />
-              <MiniMetric
-                label="Mortgage / mo"
-                value={<Money value={result.monthlyMortgage} />}
-              />
-              <MiniMetric
-                label="Total invested"
-                value={<Money value={result.totalInvested} />}
-              />
+              <MiniMetric label="Mortgage / mo" value={<Money value={result.monthlyMortgage} />} />
+              <MiniMetric label="Total invested" value={<Money value={result.totalInvested} />} />
             </div>
 
             <div className="space-y-5">
@@ -736,9 +676,7 @@ function AdvancedPanel({
                 onChange={(v) => update("holdingYears", v)}
               />
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
-                  Renovation budget
-                </Label>
+                <Label className="text-xs text-muted-foreground">Renovation budget</Label>
                 <Input
                   inputMode="decimal"
                   value={advanced.renovationCost || ""}
@@ -787,13 +725,7 @@ function AdvancedPanel({
   );
 }
 
-function MiniMetric({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function MiniMetric({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-xl bg-muted/40 px-3 py-2.5">
       <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -843,10 +775,7 @@ function SliderRow({
 
 /* ---------------- Helpers ---------------- */
 
-function scoreFromVerdict(
-  verdict: "excellent" | "good" | "fair" | "poor",
-  roi: number,
-): number {
+function scoreFromVerdict(verdict: "excellent" | "good" | "fair" | "poor", roi: number): number {
   const base = { excellent: 88, good: 72, fair: 55, poor: 32 }[verdict];
   const bonus = Math.max(-12, Math.min(12, roi - 6));
   return Math.max(5, Math.min(99, Math.round(base + bonus)));

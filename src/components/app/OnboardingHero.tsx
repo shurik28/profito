@@ -58,11 +58,7 @@ export function OnboardingHero() {
                 <Plus className="size-4" /> {t("hero.addManually")}
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => seed.mutate()}
-              disabled={seed.isPending}
-            >
+            <Button variant="ghost" onClick={() => seed.mutate()} disabled={seed.isPending}>
               {seed.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (

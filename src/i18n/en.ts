@@ -57,7 +57,8 @@ export const en = {
   "auth.passwordUpdated": "Password updated.",
   "auth.heroEyebrow": "Investment intelligence",
   "auth.heroTitle": "Track every property like a private banker tracks a fund.",
-  "auth.heroBody": "Cash flow, ROI, cap rate, occupancy — at a glance, in real time, in your currency.",
+  "auth.heroBody":
+    "Cash flow, ROI, cap rate, occupancy — at a glance, in real time, in your currency.",
 
   // Landing
   "landing.signIn": "Sign in",
@@ -65,7 +66,8 @@ export const en = {
   "landing.cta": "Get started — free",
   "landing.eyebrow": "Investor-grade analytics",
   "landing.title": "Track your real estate portfolio like a private banker.",
-  "landing.subtitle": "Profito turns scattered spreadsheets into a calm, precise view of cash flow, ROI, and long-term performance — across every property you own.",
+  "landing.subtitle":
+    "Profito turns scattered spreadsheets into a calm, precise view of cash flow, ROI, and long-term performance — across every property you own.",
   "landing.feature1.title": "Portfolio at a glance",
   "landing.feature1.body": "Live cash flow, ROI and occupancy across every property.",
   "landing.feature2.title": "Expenses, organised",
@@ -76,7 +78,8 @@ export const en = {
 
   // Trust section
   "trust.title": "Your financial data stays yours.",
-  "trust.body": "Profito is built around privacy. Your portfolio information is securely protected and never shared with third parties.",
+  "trust.body":
+    "Profito is built around privacy. Your portfolio information is securely protected and never shared with third parties.",
   "trust.encrypted.t": "Encrypted",
   "trust.encrypted.d": "Protected in transit and at rest.",
   "trust.private.t": "Private",
@@ -87,7 +90,8 @@ export const en = {
   // Onboarding hero
   "hero.welcome": "Welcome to Profito",
   "hero.title": "Your private investment desk.",
-  "hero.body": "Track cash flow, ROI and occupancy across every property in one calm, premium dashboard. Start with a real demo portfolio or add your first property in under a minute.",
+  "hero.body":
+    "Track cash flow, ROI and occupancy across every property in one calm, premium dashboard. Start with a real demo portfolio or add your first property in under a minute.",
   "hero.guided": "Start guided setup",
   "hero.addManually": "Add property manually",
   "hero.loadDemo": "Load demo portfolio",
@@ -267,14 +271,16 @@ export const en = {
   "settings.notif.product.t": "Product updates",
   "settings.notif.product.d": "Occasional emails about new features.",
   "settings.demo": "Demo portfolio",
-  "settings.demoDesc": "Load realistic sample data to explore Profito, or clear everything to start fresh.",
+  "settings.demoDesc":
+    "Load realistic sample data to explore Profito, or clear everything to start fresh.",
   "settings.demoLoaded": "Demo portfolio loaded",
   "settings.demoLoad": "Load demo portfolio",
   "settings.demoClear": "Clear all data",
   "settings.demoClearing": "Clearing…",
   "settings.demoCleared": "All portfolio data cleared",
   "settings.clearConfirm": "Clear all portfolio data?",
-  "settings.clearConfirmDesc": "This removes every property, mortgage, income and expense entry on your account. This cannot be undone.",
+  "settings.clearConfirmDesc":
+    "This removes every property, mortgage, income and expense entry on your account. This cannot be undone.",
   "settings.clearAll": "Clear everything",
   "settings.privacy": "Data & privacy",
   "settings.privacyDesc": "Export or delete your data anytime.",
@@ -282,7 +288,8 @@ export const en = {
   "settings.exported": "Export downloaded",
   "settings.delete": "Delete account",
   "settings.deleteConfirm": "Delete your account?",
-  "settings.deleteConfirmDesc": "You will be signed out immediately. Permanent data removal is handled by support and may take up to 30 days.",
+  "settings.deleteConfirmDesc":
+    "You will be signed out immediately. Permanent data removal is handled by support and may take up to 30 days.",
   "settings.deleteSigned": "Signed out. Contact support to permanently delete your data.",
 
   // Onboarding wizard
@@ -293,7 +300,8 @@ export const en = {
   "ob.ready": "Your portfolio is ready",
   "ob.error": "Could not finish setup",
   "ob.welcome.t": "Understand your property investments — without spreadsheets.",
-  "ob.welcome.b": "Profito helps you track income, profitability and portfolio performance in a simple way. We'll ask a few quick questions to get you set up.",
+  "ob.welcome.b":
+    "Profito helps you track income, profitability and portfolio performance in a simple way. We'll ask a few quick questions to get you set up.",
   "ob.welcome.privacyT": "Your data stays yours",
   "ob.welcome.privacyB": "Your financial data is encrypted, private, and visible only to you.",
   "ob.currency.t": "Which currency do you mainly use?",
@@ -318,7 +326,8 @@ export const en = {
   "ob.scale.t": "You'll be able to add more properties anytime.",
   "ob.scale.d": "Start with one — your portfolio grows with you.",
   "ob.scale.cardT": "Built for multi-property portfolios",
-  "ob.scale.cardB": "Advanced multi-property tracking and benchmarking are available on higher plans. For now, let's set up your first one.",
+  "ob.scale.cardB":
+    "Advanced multi-property tracking and benchmarking are available on higher plans. For now, let's set up your first one.",
   "ob.type.t": "What type of property is this?",
   "ob.type.apartment": "Apartment",
   "ob.type.house": "House",
@@ -336,7 +345,8 @@ export const en = {
   "ob.rent.t": "How much rent does this property generate monthly?",
   "ob.rent.notRented": "This property is not rented yet",
   "ob.exp.t": "What are your average monthly property expenses?",
-  "ob.exp.d": "All fields are optional. Estimated values are fine — Profito will refine your analytics later.",
+  "ob.exp.d":
+    "All fields are optional. Estimated values are fine — Profito will refine your analytics later.",
   "ob.exp.note": "Not sure? Estimate now — you can refine these later.",
   "ob.exp.utilities": "Utilities",
   "ob.exp.utilitiesH": "Electricity, water, internet",

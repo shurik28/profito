@@ -3,12 +3,14 @@
 Profito is not a traditional property management system.
 
 Profito is:
+
 - a guided investment experience
 - a property intelligence platform
 - a calm financial dashboard
 - an investment guidance product for everyday property owners
 
 The platform should feel:
+
 - simple
 - premium
 - calm
@@ -17,6 +19,7 @@ The platform should feel:
 - approachable for non-financial users
 
 Avoid turning the product into:
+
 - accounting software
 - ERP
 - landlord CRM
@@ -30,6 +33,7 @@ The core UX principle is:
 > Users answer simple questions. Profito handles the complexity.
 
 Use:
+
 - conversational UX
 - progressive disclosure
 - guided onboarding
@@ -39,6 +43,7 @@ Use:
 Complexity must remain hidden by default.
 
 Advanced users may optionally access:
+
 - IRR
 - Cap Rate
 - detailed analytics
@@ -62,12 +67,14 @@ via `Advanced Analytics` or `Expert Mode`.
 ## Onboarding Philosophy
 
 Onboarding should:
+
 - start before registration
 - build emotional engagement first
 - avoid empty dashboards
 - generate the dashboard as the onboarding result
 
 Users should:
+
 - answer simple questions
 - gradually build their investment profile
 - feel guided, not overwhelmed
@@ -79,15 +86,18 @@ Email verification should never block onboarding.
 ## Property Philosophy
 
 Properties should feel:
+
 - visual
 - personal
 - investment-oriented
 
 Not:
+
 - database records
 - admin entities
 
 Each property should support:
+
 - photos
 - analytics
 - editable investment details
@@ -100,6 +110,7 @@ Each property should support:
 Default analytics should remain beginner-friendly.
 
 Show:
+
 - Monthly Profit
 - Portfolio Health
 - Estimated Payback
@@ -135,11 +146,13 @@ Before implementing any feature, ask:
 > Does this make Profito simpler or more complex?
 
 If the feature increases cognitive load:
+
 - simplify it
 - split it
 - hide it behind progressive disclosure
 
 Avoid:
+
 - large tables
 - admin-heavy forms
 - enterprise UI patterns
@@ -162,6 +175,7 @@ Avoid:
 ## Visual Direction
 
 Design inspiration:
+
 - Revolut
 - Linear
 - Stripe
@@ -169,6 +183,7 @@ Design inspiration:
 - premium fintech dashboards
 
 The UI should feel:
+
 - calm
 - intelligent
 - elegant
@@ -176,6 +191,7 @@ The UI should feel:
 - modern
 
 Not:
+
 - corporate ERP
 - crypto dashboard
 - trading terminal

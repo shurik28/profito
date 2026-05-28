@@ -15,9 +15,7 @@ export function TrustSection() {
           <ShieldCheck className="size-7" />
         </div>
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {t("trust.title")}
-          </h2>
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("trust.title")}</h2>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
             {t("trust.body")}
           </p>

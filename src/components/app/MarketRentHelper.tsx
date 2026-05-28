@@ -16,9 +16,8 @@ export function MarketRentHelper({
           Estimated Market Rent
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Add an estimated market rent to compare your performance against the local
-          benchmark. Future premium features will include AI-powered rental market
-          analysis.
+          Add an estimated market rent to compare your performance against the local benchmark.
+          Future premium features will include AI-powered rental market analysis.
         </p>
       </div>
     );
@@ -42,9 +41,7 @@ export function MarketRentHelper({
           </div>
         </div>
         <div className="text-right">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
-            Your rent
-          </div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">Your rent</div>
           <div className="mt-0.5 font-semibold tabular-nums">
             <Money value={actualMonthlyRent} />
           </div>

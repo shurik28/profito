@@ -1,18 +1,6 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-export function PropertyComparisonChart({
-  data,
-}: {
-  data: Array<{ name: string; roi: number }>;
-}) {
+export function PropertyComparisonChart({ data }: { data: Array<{ name: string; roi: number }> }) {
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">

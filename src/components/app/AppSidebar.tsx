@@ -1,12 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  LayoutDashboard,
-  Building2,
-  Receipt,
-  LineChart,
-  Calculator,
-  Settings,
-} from "lucide-react";
+import { LayoutDashboard, Building2, Receipt, LineChart, Calculator, Settings } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,

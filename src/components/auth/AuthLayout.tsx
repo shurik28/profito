@@ -32,9 +32,7 @@ export function AuthLayout({
           <h2 className="mt-4 text-balance text-3xl font-semibold leading-tight">
             {t("auth.heroTitle")}
           </h2>
-          <p className="mt-4 text-sm text-[oklch(0.78_0.02_264)]">
-            {t("auth.heroBody")}
-          </p>
+          <p className="mt-4 text-sm text-[oklch(0.78_0.02_264)]">{t("auth.heroBody")}</p>
         </div>
         <div className="relative z-10 text-xs text-[oklch(0.78_0.02_264)]">
           © {new Date().getFullYear()} Profito
@@ -46,15 +44,9 @@ export function AuthLayout({
             <Logo />
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {subtitle && (
-            <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
           <div className="mt-8">{children}</div>
-          {footer && (
-            <div className="mt-6 text-center text-sm text-muted-foreground">
-              {footer}
-            </div>
-          )}
+          {footer && <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>}
         </div>
       </div>
     </div>

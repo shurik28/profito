@@ -74,11 +74,7 @@ export function monthlyMortgagePayment(
   return (principal * r) / (1 - Math.pow(1 + r, -termMonths));
 }
 
-export function cashFlow({
-  monthlyIncome,
-  monthlyExpenses,
-  monthlyMortgage = 0,
-}: CashFlowInputs) {
+export function cashFlow({ monthlyIncome, monthlyExpenses, monthlyMortgage = 0 }: CashFlowInputs) {
   return monthlyIncome - monthlyExpenses - monthlyMortgage;
 }
 
@@ -87,18 +83,12 @@ export function roi({ annualNetCashFlow, totalInvested }: RoiInputs): number {
   return (annualNetCashFlow / totalInvested) * 100;
 }
 
-export function capRate({
-  annualNetOperatingIncome,
-  currentValue,
-}: CapRateInputs): number {
+export function capRate({ annualNetOperatingIncome, currentValue }: CapRateInputs): number {
   if (currentValue <= 0) return 0;
   return (annualNetOperatingIncome / currentValue) * 100;
 }
 
-export function paybackPeriod({
-  totalInvested,
-  annualNetCashFlow,
-}: PaybackInputs): number | null {
+export function paybackPeriod({ totalInvested, annualNetCashFlow }: PaybackInputs): number | null {
   if (annualNetCashFlow <= 0) return null;
   return totalInvested / annualNetCashFlow;
 }
@@ -143,11 +133,7 @@ export function simulate(inputs: CalculatorInputs): CalculatorResult {
 
   const downPayment = purchasePrice * (downPaymentPct / 100);
   const loanAmount = Math.max(0, purchasePrice - downPayment);
-  const monthlyMortgage = monthlyMortgagePayment(
-    loanAmount,
-    interestRate,
-    termYears * 12,
-  );
+  const monthlyMortgage = monthlyMortgagePayment(loanAmount, interestRate, termYears * 12);
   const totalInvested = downPayment + renovationCost;
 
   const monthlyCF = monthlyRent - monthlyExpenses - monthlyMortgage;
@@ -165,7 +151,7 @@ export function simulate(inputs: CalculatorInputs): CalculatorResult {
   const yearly: CalculatorResult["yearly"] = [];
   let cumulative = -totalInvested;
   let propertyValue = purchasePrice;
-  let income = monthlyRent * 12;
+  const income = monthlyRent * 12;
   const annualExpenses = monthlyExpenses * 12;
   const annualMortgage = monthlyMortgage * 12;
 
