@@ -35,9 +35,11 @@ import {
   createProperty,
   MAX_PROPERTY_PHOTO_BYTES,
   updateProperty,
+  USAGE_STATUS_LABELS,
   type Property,
   type PropertyType,
   type RenovationLevel,
+  type UsageStatus,
 } from "@/services/properties";
 
 const schema = z.object({
@@ -50,6 +52,7 @@ const schema = z.object({
   rooms: z.coerce.number().int().min(0).optional(),
   furnished: z.boolean().optional(),
   renovation_level: z.enum(["needs_renovation", "basic", "modern", "premium"]).optional(),
+  usage_status: z.enum(["rented", "vacant", "personal", "renovating", "not_ready"]).optional(),
   purchase_date: z.string().optional(),
   purchase_price: z.coerce.number().min(0),
   renovation_cost: z.coerce.number().min(0),
@@ -144,6 +147,9 @@ export function PropertyFormDialog({
     property?.estimated_monthly_rent?.toString() ?? "",
   );
   const [notes, setNotes] = useState(property?.notes ?? "");
+  const [usageStatus, setUsageStatus] = useState<UsageStatus | undefined>(
+    (property?.usage_status as UsageStatus | undefined) ?? undefined,
+  );
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -166,6 +172,7 @@ export function PropertyFormDialog({
     );
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
     setNotes(property?.notes ?? "");
+    setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
     setPhotoFiles([]);
     setShowAdvancedDetails(false);
   }, [isOpen, property?.id]);
