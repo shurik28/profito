@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -30,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+
 import {
   addPhotosToProperty,
   createProperty,
@@ -41,6 +43,14 @@ import {
   type RenovationLevel,
   type UsageStatus,
 } from "@/services/properties";
+import {
+  calcMonthlyPayment,
+  deleteMortgageForProperty,
+  getMortgageByProperty,
+  upsertMortgageForProperty,
+} from "@/services/mortgages";
+
+
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -152,6 +162,20 @@ export function PropertyFormDialog({
   );
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
+  // Mortgage (optional progressive section)
+  const [hasMortgage, setHasMortgage] = useState(false);
+  const [mPrincipal, setMPrincipal] = useState("");
+  const [mRate, setMRate] = useState("");
+  const [mTerm, setMTerm] = useState("");
+  const [mStart, setMStart] = useState("");
+
+  const existingMortgageQ = useQuery({
+    queryKey: ["mortgage", property?.id],
+    queryFn: () => getMortgageByProperty(property!.id),
+    enabled: !!property?.id && isOpen,
+  });
+
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -175,7 +199,24 @@ export function PropertyFormDialog({
     setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
     setPhotoFiles([]);
     setShowAdvancedDetails(false);
+    setHasMortgage(false);
+    setMPrincipal("");
+    setMRate("");
+    setMTerm("");
+    setMStart("");
   }, [isOpen, property?.id]);
+
+  // Hydrate mortgage fields when existing mortgage loads
+  useEffect(() => {
+    const m = existingMortgageQ.data;
+    if (!m) return;
+    setHasMortgage(true);
+    setMPrincipal(String(m.principal ?? ""));
+    setMRate(String(m.interest_rate ?? ""));
+    setMTerm(String(m.term_months ?? ""));
+    setMStart(m.start_date ?? "");
+  }, [existingMortgageQ.data]);
+
 
   const activeStep = EDIT_STEPS[step];
   const StepIcon = activeStep.icon;
@@ -238,6 +279,25 @@ export function PropertyFormDialog({
         ? await updateProperty(property.id, payload)
         : await createProperty(payload);
 
+      // Mortgage upsert / delete (optional, progressive disclosure)
+      if (hasMortgage) {
+        const principal = Number(mPrincipal) || 0;
+        const rate = Number(mRate) || 0;
+        const term = Number(mTerm) || 0;
+        if (principal > 0 && term > 0) {
+          const monthly = calcMonthlyPayment(principal, rate, term);
+          await upsertMortgageForProperty(savedProperty.id, {
+            principal,
+            interest_rate: rate,
+            term_months: term,
+            monthly_payment: monthly,
+            start_date: mStart || null,
+          });
+        }
+      } else if (property) {
+        await deleteMortgageForProperty(savedProperty.id);
+      }
+
       if (photoFiles.length > 0) {
         return addPhotosToProperty(savedProperty.id, photoFiles);
       }
@@ -248,11 +308,14 @@ export function PropertyFormDialog({
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
+      qc.invalidateQueries({ queryKey: ["mortgage", savedProperty.id] });
+      qc.invalidateQueries({ queryKey: ["mortgage", property?.id] });
       toast.success(property ? "Property updated" : "Property added");
       setOpen(false);
       setStep(0);
       setPhotoFiles([]);
     },
+
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -421,6 +484,80 @@ export function PropertyFormDialog({
                   trends.
                 </p>
               </div>
+
+              <div className="rounded-2xl border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label htmlFor="hasMortgage" className="text-sm font-medium">
+                      Financed with a mortgage?
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Optional — helps Profito show your true monthly cost.
+                    </p>
+                  </div>
+                  <Switch
+                    id="hasMortgage"
+                    checked={hasMortgage}
+                    onCheckedChange={setHasMortgage}
+                  />
+                </div>
+                {hasMortgage && (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mp">Loan amount</Label>
+                      <Input
+                        id="mp"
+                        inputMode="decimal"
+                        value={mPrincipal}
+                        onChange={(e) => setMPrincipal(e.target.value)}
+                        placeholder="e.g. 200000"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mr">Interest rate (%)</Label>
+                      <Input
+                        id="mr"
+                        inputMode="decimal"
+                        value={mRate}
+                        onChange={(e) => setMRate(e.target.value)}
+                        placeholder="e.g. 4.5"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mt">Term (months)</Label>
+                      <Input
+                        id="mt"
+                        inputMode="numeric"
+                        value={mTerm}
+                        onChange={(e) => setMTerm(e.target.value)}
+                        placeholder="e.g. 360"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ms">Start date</Label>
+                      <Input
+                        id="ms"
+                        type="date"
+                        value={mStart}
+                        onChange={(e) => setMStart(e.target.value)}
+                      />
+                    </div>
+                    {Number(mPrincipal) > 0 && Number(mTerm) > 0 && (
+                      <p className="sm:col-span-2 text-xs text-muted-foreground">
+                        Estimated monthly payment:{" "}
+                        <span className="font-medium text-foreground tabular-nums">
+                          {calcMonthlyPayment(
+                            Number(mPrincipal),
+                            Number(mRate) || 0,
+                            Number(mTerm),
+                          ).toFixed(2)}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
             </Section>
           )}
 
