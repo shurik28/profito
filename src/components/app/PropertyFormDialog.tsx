@@ -552,26 +552,32 @@ function PhotoStaging({
   onAdd: (files: FileList | null) => void;
   onRemove: (index: number) => void;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5">
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5"
+      >
         <Upload className="size-5 text-muted-foreground" />
         <span className="font-medium">Add photos before saving</span>
         <span className="text-xs text-muted-foreground">
           JPG, PNG or WebP · up to 1 MB each
           {existingCount > 0 ? ` · ${existingCount} already saved` : ""}
         </span>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            onAdd(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </label>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          onAdd(e.target.files);
+          e.target.value = "";
+        }}
+      />
 
       {files.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
