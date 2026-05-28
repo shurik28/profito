@@ -199,7 +199,24 @@ export function PropertyFormDialog({
     setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
     setPhotoFiles([]);
     setShowAdvancedDetails(false);
+    setHasMortgage(false);
+    setMPrincipal("");
+    setMRate("");
+    setMTerm("");
+    setMStart("");
   }, [isOpen, property?.id]);
+
+  // Hydrate mortgage fields when existing mortgage loads
+  useEffect(() => {
+    const m = existingMortgageQ.data;
+    if (!m) return;
+    setHasMortgage(true);
+    setMPrincipal(String(m.principal ?? ""));
+    setMRate(String(m.interest_rate ?? ""));
+    setMTerm(String(m.term_months ?? ""));
+    setMStart(m.start_date ?? "");
+  }, [existingMortgageQ.data]);
+
 
   const activeStep = EDIT_STEPS[step];
   const StepIcon = activeStep.icon;
