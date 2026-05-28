@@ -309,17 +309,13 @@ export function PropertyFormDialog({
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
       qc.invalidateQueries({ queryKey: ["mortgage", savedProperty.id] });
-
-    },
-    onSuccess: (savedProperty) => {
-      qc.invalidateQueries({ queryKey: ["properties"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
+      qc.invalidateQueries({ queryKey: ["mortgage", property?.id] });
       toast.success(property ? "Property updated" : "Property added");
       setOpen(false);
       setStep(0);
       setPhotoFiles([]);
     },
+
     onError: (e: Error) => toast.error(e.message),
   });
 
