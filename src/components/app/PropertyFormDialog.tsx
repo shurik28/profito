@@ -176,17 +176,11 @@ export function PropertyFormDialog({
   const canMoveForward =
     step === 0 ? name.trim().length > 0 : step === 1 ? purchasePrice.trim().length > 0 : true;
   const handleOpenChange = (nextOpen: boolean) => {
+    if (mutation.isPending) return;
     setOpen(nextOpen);
     if (!nextOpen) setStep(0);
   };
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    if (!(submitter instanceof HTMLButtonElement) || submitter.value !== "save-property") {
-      return;
-    }
-
+  const handleSaveClick = () => {
     mutation.mutate();
   };
 
