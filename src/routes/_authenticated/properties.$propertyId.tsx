@@ -28,9 +28,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { deleteProperty, getProperty } from "@/services/properties";
+import { deleteProperty, getProperty, USAGE_STATUS_LABELS, type UsageStatus } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
+import { getMortgageByProperty } from "@/services/mortgages";
 import { roi as roiFn } from "@/analytics/finance";
 import { computeHealth, dataCompletenessPct } from "@/analytics/health";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
@@ -60,6 +61,10 @@ function PropertyDetailPage() {
   const incomeQ = useQuery({
     queryKey: ["income", { propertyId }],
     queryFn: () => listIncome(propertyId),
+  });
+  const mortgageQ = useQuery({
+    queryKey: ["mortgage", propertyId],
+    queryFn: () => getMortgageByProperty(propertyId),
   });
 
   const recordIncome = useMutation({
