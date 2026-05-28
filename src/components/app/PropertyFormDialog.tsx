@@ -43,6 +43,14 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { EUROPEAN_COUNTRIES } from "@/services/countries";
 
 import {
   addPhotosToProperty,
@@ -151,6 +159,27 @@ export function PropertyFormDialog({
   );
   const [country, setCountry] = useState(property?.country ?? "");
   const [city, setCity] = useState(property?.city ?? "");
+
+  const [isCustomCountry, setIsCustomCountry] = useState(() => {
+    if (!property?.country) return false;
+    return !EUROPEAN_COUNTRIES.some(
+      (c) => c.name.toLowerCase() === property.country!.toLowerCase(),
+    );
+  });
+
+  const [isCustomCity, setIsCustomCity] = useState(() => {
+    if (!property?.city) return false;
+    if (!property?.country) return true;
+    const match = EUROPEAN_COUNTRIES.find(
+      (c) => c.name.toLowerCase() === property.country!.toLowerCase(),
+    );
+    if (!match) return true;
+    return !match.cities.some((cit) => cit.toLowerCase() === property.city!.toLowerCase());
+  });
+
+  const selectedCountryObj = useMemo(() => {
+    return EUROPEAN_COUNTRIES.find((c) => c.name.toLowerCase() === country.toLowerCase());
+  }, [country]);
   const [areaSqm, setAreaSqm] = useState(property?.area_sqm?.toString() ?? "");
   const [rooms, setRooms] = useState(property?.rooms?.toString() ?? "");
   const [furnished, setFurnished] = useState<boolean>(property?.furnished ?? false);
@@ -193,8 +222,27 @@ export function PropertyFormDialog({
     setName(property?.name ?? "");
     setAddress(property?.address ?? "");
     setPropertyType((property?.property_type as PropertyType | undefined) ?? undefined);
-    setCountry(property?.country ?? "");
+    const initialCountry = property?.country ?? "";
+    setCountry(initialCountry);
     setCity(property?.city ?? "");
+
+    const customCountry = initialCountry
+      ? !EUROPEAN_COUNTRIES.some((c) => c.name.toLowerCase() === initialCountry.toLowerCase())
+      : false;
+    setIsCustomCountry(customCountry);
+
+    const customCity = property?.city
+      ? !initialCountry
+        ? true
+        : (() => {
+            const match = EUROPEAN_COUNTRIES.find(
+              (c) => c.name.toLowerCase() === initialCountry.toLowerCase(),
+            );
+            if (!match) return true;
+            return !match.cities.some((cit) => cit.toLowerCase() === property.city!.toLowerCase());
+          })()
+      : false;
+    setIsCustomCity(customCity);
     setAreaSqm(property?.area_sqm?.toString() ?? "");
     setRooms(property?.rooms?.toString() ?? "");
     setFurnished(property?.furnished ?? false);
@@ -416,16 +464,117 @@ export function PropertyFormDialog({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
-                  <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
                   <Label htmlFor="country">Country</Label>
-                  <Input
-                    id="country"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                  />
+                  {isCustomCountry ? (
+                    <div className="flex gap-2">
+                      <Input
+                        id="country"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        placeholder="Enter country"
+                        className="rounded-xl h-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setIsCustomCountry(false);
+                          setCountry("");
+                        }}
+                        className="text-xs shrink-0 px-2.5 h-10 rounded-xl"
+                      >
+                        Choose list
+                      </Button>
+                    </div>
+                  ) : (
+                    <Select
+                      value={country || "none"}
+                      onValueChange={(val) => {
+                        if (val === "custom") {
+                          setIsCustomCountry(true);
+                          setCountry("");
+                          setIsCustomCity(true);
+                          setCity("");
+                        } else {
+                          setCountry(val === "none" ? "" : val);
+                          setIsCustomCountry(false);
+                          setCity("");
+                          setIsCustomCity(false);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="country" className="rounded-xl h-10">
+                        <SelectValue placeholder="Select country..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="none">Select country...</SelectItem>
+                        {EUROPEAN_COUNTRIES.map((c) => (
+                          <SelectItem key={c.code} value={c.name}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="custom" className="text-primary font-medium">
+                          Other (type manually)...
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="city">City</Label>
+                  {isCustomCity || !selectedCountryObj ? (
+                    <div className="flex gap-2">
+                      <Input
+                        id="city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="Enter city"
+                        className="rounded-xl h-10"
+                      />
+                      {!isCustomCountry && selectedCountryObj && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setIsCustomCity(false);
+                            setCity("");
+                          }}
+                          className="text-xs shrink-0 px-2.5 h-10 rounded-xl"
+                        >
+                          Choose list
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <Select
+                      value={city || "none"}
+                      onValueChange={(val) => {
+                        if (val === "custom") {
+                          setIsCustomCity(true);
+                          setCity("");
+                        } else {
+                          setCity(val === "none" ? "" : val);
+                          setIsCustomCity(false);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="city" className="rounded-xl h-10">
+                        <SelectValue placeholder="Select city..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="none">Select city...</SelectItem>
+                        {selectedCountryObj.cities.map((cit) => (
+                          <SelectItem key={cit} value={cit}>
+                            {cit}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="custom" className="text-primary font-medium">
+                          Other (type manually)...
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
               <div className="space-y-1.5">
