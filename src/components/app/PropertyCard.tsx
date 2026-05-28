@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { Button } from "@/components/ui/button";
 import { PropertyFormDialog } from "./PropertyFormDialog";
+import { USAGE_STATUS_LABELS, type UsageStatus } from "@/services/properties";
 
 export function PropertyCard({ stat }: { stat: PropertyStat }) {
   const p = stat.property;
@@ -30,20 +31,7 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
               <Building2 className="size-8" />
             </div>
           )}
-          <span
-            className={cn(
-              "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
-              stat.occupied ? "text-success" : "text-muted-foreground",
-            )}
-          >
-            <span
-              className={cn(
-                "size-1.5 rounded-full",
-                stat.occupied ? "bg-success" : "bg-muted-foreground",
-              )}
-            />
-            {stat.occupied ? "Occupied" : "Vacant"}
-          </span>
+          <UsageStatusBadge status={p.usage_status as UsageStatus | null} />
         </div>
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
