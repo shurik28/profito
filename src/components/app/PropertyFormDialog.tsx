@@ -162,6 +162,20 @@ export function PropertyFormDialog({
   );
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
+  // Mortgage (optional progressive section)
+  const [hasMortgage, setHasMortgage] = useState(false);
+  const [mPrincipal, setMPrincipal] = useState("");
+  const [mRate, setMRate] = useState("");
+  const [mTerm, setMTerm] = useState("");
+  const [mStart, setMStart] = useState("");
+
+  const existingMortgageQ = useQuery({
+    queryKey: ["mortgage", property?.id],
+    queryFn: () => getMortgageByProperty(property!.id),
+    enabled: !!property?.id && isOpen,
+  });
+
+
   useEffect(() => {
     if (!isOpen) return;
 
