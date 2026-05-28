@@ -350,6 +350,29 @@ export function PropertyFormDialog({
                   placeholder="123 Main St"
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label>How is this property currently used?</Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(Object.keys(USAGE_STATUS_LABELS) as UsageStatus[]).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setUsageStatus(value)}
+                      className={cn(
+                        "rounded-2xl border px-3 py-2.5 text-left text-sm transition",
+                        usageStatus === value
+                          ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                          : "hover:bg-muted/50",
+                      )}
+                    >
+                      <span className="font-medium">{USAGE_STATUS_LABELS[value]}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Profito won't guess — pick the one that matches today.
+                </p>
+              </div>
             </Section>
           )}
 
