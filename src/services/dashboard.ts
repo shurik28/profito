@@ -10,6 +10,8 @@ export type PropertyStat = {
   cashFlow: number;
   roi: number;
   occupied: boolean;
+  hasRecentIncome: boolean;
+  expenseEntriesCount: number;
 };
 
 export type DashboardData = {
@@ -85,17 +87,21 @@ export async function getDashboard(): Promise<DashboardData> {
   // per-property stats (use last 90 days averaged to monthly)
   const ninetyAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
   const byProperty: PropertyStat[] = properties.map((p) => {
-    const inc = income
-      .filter((i) => i.property_id === p.id && new Date(i.received_on) >= ninetyAgo)
-      .reduce((s, i) => s + Number(i.amount), 0) / 3;
-    const exp = expenses
-      .filter((e) => e.property_id === p.id && new Date(e.spent_on) >= ninetyAgo)
-      .reduce((s, e) => s + Number(e.amount), 0) / 3;
+    const propertyRecentIncome = income.filter(
+      (i) => i.property_id === p.id && new Date(i.received_on) >= ninetyAgo,
+    );
+    const inc = propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
+    const exp =
+      expenses
+        .filter((e) => e.property_id === p.id && new Date(e.spent_on) >= ninetyAgo)
+        .reduce((s, e) => s + Number(e.amount), 0) / 3;
     const cf = inc - exp;
-    const invested =
-      Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0);
+    const invested = Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0);
     const roi = roiFn({ annualNetCashFlow: cf * 12, totalInvested: invested });
     const occupied = p.usage_status ? p.usage_status === "rented" : inc > 0;
+    const hasRecentIncome = propertyRecentIncome.length > 0;
+    const expenseEntriesCount = expenses.filter((e) => e.property_id === p.id).length;
+
     return {
       property: p,
       monthlyIncome: inc,
@@ -103,6 +109,8 @@ export async function getDashboard(): Promise<DashboardData> {
       cashFlow: cf,
       roi,
       occupied,
+      hasRecentIncome,
+      expenseEntriesCount,
     };
   });
 

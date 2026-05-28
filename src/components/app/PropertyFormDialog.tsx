@@ -24,6 +24,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,10 +42,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 
 import {
   addPhotosToProperty,
   createProperty,
+  deleteProperty,
   MAX_PROPERTY_PHOTO_BYTES,
   updateProperty,
   USAGE_STATUS_LABELS,
@@ -49,8 +62,6 @@ import {
   getMortgageByProperty,
   upsertMortgageForProperty,
 } from "@/services/mortgages";
-
-
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -129,6 +140,7 @@ export function PropertyFormDialog({
   const isOpen = open ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
@@ -175,7 +187,6 @@ export function PropertyFormDialog({
     enabled: !!property?.id && isOpen,
   });
 
-
   useEffect(() => {
     if (!isOpen) return;
 
@@ -216,7 +227,6 @@ export function PropertyFormDialog({
     setMTerm(String(m.term_months ?? ""));
     setMStart(m.start_date ?? "");
   }, [existingMortgageQ.data]);
-
 
   const activeStep = EDIT_STEPS[step];
   const StepIcon = activeStep.icon;
@@ -316,6 +326,20 @@ export function PropertyFormDialog({
       setPhotoFiles([]);
     },
 
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteProperty(property!.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      toast.success("Property deleted successfully");
+      setOpen(false);
+      setStep(0);
+      setPhotoFiles([]);
+      navigate({ to: "/properties" });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -495,11 +519,7 @@ export function PropertyFormDialog({
                       Optional — helps Profito show your true monthly cost.
                     </p>
                   </div>
-                  <Switch
-                    id="hasMortgage"
-                    checked={hasMortgage}
-                    onCheckedChange={setHasMortgage}
-                  />
+                  <Switch id="hasMortgage" checked={hasMortgage} onCheckedChange={setHasMortgage} />
                 </div>
                 {hasMortgage && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -557,7 +577,6 @@ export function PropertyFormDialog({
                   </div>
                 )}
               </div>
-
             </Section>
           )}
 
@@ -670,9 +689,51 @@ export function PropertyFormDialog({
           )}
 
           <DialogFooter className="border-t pt-4 sm:justify-between">
-            <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
-              Cancel
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
+                Cancel
+              </Button>
+              {property && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="mr-1.5 size-4" /> Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="font-semibold text-foreground">
+                        Remove this property investment?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription className="text-sm text-muted-foreground">
+                        This will delete the property record from your portfolio. Associated
+                        transaction history (income and expenses) will remain in your primary
+                        accounting sheets.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-2">
+                      <AlertDialogCancel className="rounded-xl border-border/40 hover:bg-secondary">
+                        Cancel
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        disabled={deleteMutation.isPending}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          deleteMutation.mutate();
+                        }}
+                      >
+                        {deleteMutation.isPending ? "Deleting..." : "Delete"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
             <div className="flex gap-2">
               {step > 0 && (
                 <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>
@@ -688,11 +749,7 @@ export function PropertyFormDialog({
                   Next <ArrowRight className="size-4" />
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  onClick={handleSaveClick}
-                  disabled={mutation.isPending}
-                >
+                <Button type="button" onClick={handleSaveClick} disabled={mutation.isPending}>
                   {mutation.isPending ? (
                     "Saving..."
                   ) : (

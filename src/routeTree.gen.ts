@@ -23,6 +23,7 @@ import { Route as AuthenticatedExpensesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCalculatorRouteImport } from './routes/_authenticated/calculator'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
+import { Route as AuthenticatedPropertiesIndexRouteImport } from './routes/_authenticated/properties.index'
 import { Route as AuthenticatedPropertiesPropertyIdRouteImport } from './routes/_authenticated/properties.$propertyId'
 import { Route as AuthenticatedPropertiesPropertyIdAnalyticsRouteImport } from './routes/_authenticated/properties.$propertyId.analytics'
 
@@ -95,6 +96,12 @@ const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPropertiesIndexRoute =
+  AuthenticatedPropertiesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPropertiesRoute,
+  } as any)
 const AuthenticatedPropertiesPropertyIdRoute =
   AuthenticatedPropertiesPropertyIdRouteImport.update({
     id: '/$propertyId',
@@ -123,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRoutesByTo {
@@ -137,9 +145,9 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/expenses': typeof AuthenticatedExpensesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
-  '/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/properties': typeof AuthenticatedPropertiesIndexRoute
   '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRoutesById {
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_authenticated/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/_authenticated/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/_authenticated/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
 }
 export interface FileRouteTypes {
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/properties'
     | '/settings'
     | '/properties/$propertyId'
+    | '/properties/'
     | '/properties/$propertyId/analytics'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -192,9 +202,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/onboarding'
-    | '/properties'
     | '/settings'
     | '/properties/$propertyId'
+    | '/properties'
     | '/properties/$propertyId/analytics'
   id:
     | '__root__'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/properties'
     | '/_authenticated/settings'
     | '/_authenticated/properties/$propertyId'
+    | '/_authenticated/properties/'
     | '/_authenticated/properties/$propertyId/analytics'
   fileRoutesById: FileRoutesById
 }
@@ -326,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAnalyticsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/properties/': {
+      id: '/_authenticated/properties/'
+      path: '/'
+      fullPath: '/properties/'
+      preLoaderRoute: typeof AuthenticatedPropertiesIndexRouteImport
+      parentRoute: typeof AuthenticatedPropertiesRoute
+    }
     '/_authenticated/properties/$propertyId': {
       id: '/_authenticated/properties/$propertyId'
       path: '/$propertyId'
@@ -360,12 +378,14 @@ const AuthenticatedPropertiesPropertyIdRouteWithChildren =
 
 interface AuthenticatedPropertiesRouteChildren {
   AuthenticatedPropertiesPropertyIdRoute: typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  AuthenticatedPropertiesIndexRoute: typeof AuthenticatedPropertiesIndexRoute
 }
 
 const AuthenticatedPropertiesRouteChildren: AuthenticatedPropertiesRouteChildren =
   {
     AuthenticatedPropertiesPropertyIdRoute:
       AuthenticatedPropertiesPropertyIdRouteWithChildren,
+    AuthenticatedPropertiesIndexRoute: AuthenticatedPropertiesIndexRoute,
   }
 
 const AuthenticatedPropertiesRouteWithChildren =

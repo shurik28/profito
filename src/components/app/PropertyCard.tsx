@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Building2, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { PropertyStat } from "@/services/dashboard";
 import { Money } from "./Money";
 import { formatPercent } from "@/lib/format";
@@ -9,11 +9,27 @@ import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { Button } from "@/components/ui/button";
 import { PropertyFormDialog } from "./PropertyFormDialog";
 import { USAGE_STATUS_LABELS, type UsageStatus } from "@/services/properties";
+import { computeHealth, dataCompletenessPct } from "@/analytics/health";
+import { HealthScoreBadge } from "./HealthScoreBadge";
 
 export function PropertyCard({ stat }: { stat: PropertyStat }) {
   const p = stat.property;
   const { data: photoUrl } = usePropertyPhoto(p.photo_url);
   const [editOpen, setEditOpen] = useState(false);
+
+  const health = useMemo(() => {
+    return computeHealth({
+      property: p,
+      monthlyIncome: stat.monthlyIncome,
+      monthlyExpenses: stat.monthlyExpenses,
+      hasRecentIncome: stat.hasRecentIncome,
+      expenseEntriesCount: stat.expenseEntriesCount,
+    });
+  }, [p, stat]);
+
+  const completeness = useMemo(() => {
+    return dataCompletenessPct(p);
+  }, [p]);
 
   return (
     <div className="group relative overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]">
@@ -32,6 +48,11 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
             </div>
           )}
           <UsageStatusBadge status={p.usage_status as UsageStatus | null} />
+          {completeness >= 50 && (
+            <div className="absolute left-3 bottom-3 shadow-sm rounded-full overflow-hidden bg-background/90 backdrop-blur ring-1 ring-black/[0.05]">
+              <HealthScoreBadge label={health.label} score={health.score} size="sm" />
+            </div>
+          )}
         </div>
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
@@ -48,7 +69,9 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
                 Value
               </div>
               <div className="text-sm font-semibold tabular-nums">
-                <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
+                <Money
+                  value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)}
+                />
               </div>
             </div>
           </div>
@@ -90,9 +113,7 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
 function Metric({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-xs font-medium">{children}</div>
     </div>
   );
