@@ -1,8 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Check, Home, ImagePlus, Sparkles, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Home,
+  ImagePlus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wallet,
+} from "lucide-react";
 
 import {
   Dialog,
@@ -21,28 +31,25 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
+  addPhotosToProperty,
   createProperty,
+  MAX_PROPERTY_PHOTO_BYTES,
   updateProperty,
   type Property,
   type PropertyType,
   type RenovationLevel,
 } from "@/services/properties";
-import { PropertyPhotoGallery } from "./PropertyPhotoGallery";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   address: z.string().trim().max(240).optional(),
-  property_type: z
-    .enum(["apartment", "house", "studio", "commercial", "land", "other"])
-    .optional(),
+  property_type: z.enum(["apartment", "house", "studio", "commercial", "land", "other"]).optional(),
   country: z.string().trim().max(80).optional(),
   city: z.string().trim().max(120).optional(),
   area_sqm: z.coerce.number().min(0).optional(),
   rooms: z.coerce.number().int().min(0).optional(),
   furnished: z.boolean().optional(),
-  renovation_level: z
-    .enum(["needs_renovation", "basic", "modern", "premium"])
-    .optional(),
+  renovation_level: z.enum(["needs_renovation", "basic", "modern", "premium"]).optional(),
   purchase_date: z.string().optional(),
   purchase_price: z.coerce.number().min(0),
   renovation_cost: z.coerce.number().min(0),
@@ -126,9 +133,7 @@ export function PropertyFormDialog({
     (property?.renovation_level as RenovationLevel | undefined) ?? undefined,
   );
   const [purchaseDate, setPurchaseDate] = useState(property?.purchase_date ?? "");
-  const [purchasePrice, setPurchasePrice] = useState(
-    property?.purchase_price?.toString() ?? "",
-  );
+  const [purchasePrice, setPurchasePrice] = useState(property?.purchase_price?.toString() ?? "");
   const [renovationCost, setRenovationCost] = useState(
     property?.renovation_cost?.toString() ?? "0",
   );
@@ -139,6 +144,31 @@ export function PropertyFormDialog({
     property?.estimated_monthly_rent?.toString() ?? "",
   );
   const [notes, setNotes] = useState(property?.notes ?? "");
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setName(property?.name ?? "");
+    setAddress(property?.address ?? "");
+    setPropertyType((property?.property_type as PropertyType | undefined) ?? undefined);
+    setCountry(property?.country ?? "");
+    setCity(property?.city ?? "");
+    setAreaSqm(property?.area_sqm?.toString() ?? "");
+    setRooms(property?.rooms?.toString() ?? "");
+    setFurnished(property?.furnished ?? false);
+    setRenovationLevel((property?.renovation_level as RenovationLevel | undefined) ?? undefined);
+    setPurchaseDate(property?.purchase_date ?? "");
+    setPurchasePrice(property?.purchase_price?.toString() ?? "");
+    setRenovationCost(property?.renovation_cost?.toString() ?? "0");
+    setEstimatedValue(
+      property?.estimated_value?.toString() ?? property?.current_value?.toString() ?? "",
+    );
+    setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
+    setNotes(property?.notes ?? "");
+    setPhotoFiles([]);
+    setShowAdvancedDetails(false);
+  }, [isOpen, property?.id]);
 
   const activeStep = EDIT_STEPS[step];
   const StepIcon = activeStep.icon;
@@ -148,6 +178,16 @@ export function PropertyFormDialog({
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) setStep(0);
+  };
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (!(submitter instanceof HTMLButtonElement) || submitter.value !== "save-property") {
+      return;
+    }
+
+    mutation.mutate();
   };
 
   const mutation = useMutation({
@@ -191,21 +231,49 @@ export function PropertyFormDialog({
         notes: d.notes ?? null,
       };
 
-      if (property) {
-        return updateProperty(property.id, payload);
+      const savedProperty = property
+        ? await updateProperty(property.id, payload)
+        : await createProperty(payload);
+
+      if (photoFiles.length > 0) {
+        return addPhotosToProperty(savedProperty.id, photoFiles);
       }
-      return createProperty(payload);
+
+      return savedProperty;
     },
-    onSuccess: () => {
+    onSuccess: (savedProperty) => {
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      qc.invalidateQueries({ queryKey: ["property", property?.id] });
+      qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
       toast.success(property ? "Property updated" : "Property added");
       setOpen(false);
       setStep(0);
+      setPhotoFiles([]);
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const handleAddPhotoFiles = (files: FileList | null) => {
+    if (!files) return;
+    const validFiles: File[] = [];
+    const rejected: string[] = [];
+
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith("image/")) continue;
+      if (file.size > MAX_PROPERTY_PHOTO_BYTES) {
+        rejected.push(file.name);
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (rejected.length > 0) {
+      toast.error("Photos must be 1 MB or smaller");
+    }
+    if (validFiles.length > 0) {
+      setPhotoFiles((current) => [...current, ...validFiles]);
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -236,13 +304,7 @@ export function PropertyFormDialog({
             </div>
           </div>
         </DialogHeader>
-        <form
-          className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0"
-          onSubmit={(e) => {
-            e.preventDefault();
-            mutation.mutate();
-          }}
-        >
+        <form className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0" onSubmit={handleSubmit}>
           {step === 0 && (
             <Section title="What should we call this place?">
               <div className="space-y-1.5">
@@ -322,13 +384,15 @@ export function PropertyFormDialog({
                   placeholder="e.g. 1500"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Use your current rent or your best estimate. This helps Profito explain monthly profit.
+                  Use your current rent or your best estimate. This helps Profito explain monthly
+                  profit.
                 </p>
               </div>
               <div className="rounded-2xl border bg-muted/30 p-3 text-xs text-muted-foreground">
                 <p className="flex items-center gap-1.5 text-primary/80">
                   <Sparkles className="size-3" />
-                  Soon: Profito AI will estimate value and rent automatically using local market trends.
+                  Soon: Profito AI will estimate value and rent automatically using local market
+                  trends.
                 </p>
               </div>
             </Section>
@@ -421,13 +485,14 @@ export function PropertyFormDialog({
 
           {step === 3 && (
             <Section title="Make it visual">
-              {property ? (
-                <PropertyPhotoGallery propertyId={property.id} photos={property.photos ?? []} />
-              ) : (
-                <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-muted-foreground">
-                  Save the property first. You can add photos right after.
-                </div>
-              )}
+              <PhotoStaging
+                files={photoFiles}
+                existingCount={property?.photos?.length ?? 0}
+                onAdd={handleAddPhotoFiles}
+                onRemove={(index) =>
+                  setPhotoFiles((current) => current.filter((_, i) => i !== index))
+                }
+              />
               <div className="space-y-1.5">
                 <Label htmlFor="notes">Private notes</Label>
                 <Textarea
@@ -460,7 +525,12 @@ export function PropertyFormDialog({
                   Next <ArrowRight className="size-4" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={mutation.isPending}>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="save-property"
+                  disabled={mutation.isPending}
+                >
                   {mutation.isPending ? (
                     "Saving..."
                   ) : (
@@ -478,13 +548,80 @@ export function PropertyFormDialog({
   );
 }
 
-function Section({
-  title,
-  children,
+function PhotoStaging({
+  files,
+  existingCount,
+  onAdd,
+  onRemove,
 }: {
-  title: string;
-  children: React.ReactNode;
+  files: File[];
+  existingCount: number;
+  onAdd: (files: FileList | null) => void;
+  onRemove: (index: number) => void;
 }) {
+  return (
+    <div className="space-y-3">
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5">
+        <Upload className="size-5 text-muted-foreground" />
+        <span className="font-medium">Add photos before saving</span>
+        <span className="text-xs text-muted-foreground">
+          JPG, PNG or WebP · up to 1 MB each
+          {existingCount > 0 ? ` · ${existingCount} already saved` : ""}
+        </span>
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            onAdd(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </label>
+
+      {files.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {files.map((file, index) => (
+            <StagedPhoto
+              key={`${file.name}-${file.lastModified}-${index}`}
+              file={file}
+              onRemove={() => onRemove(index)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StagedPhoto({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const previewUrl = useMemo(() => URL.createObjectURL(file), [file]);
+
+  useEffect(() => {
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  return (
+    <div className="group relative aspect-square overflow-hidden rounded-lg bg-muted">
+      <img src={previewUrl} alt="" className="size-full object-cover" />
+      <Button
+        type="button"
+        size="icon"
+        variant="destructive"
+        className="absolute right-1.5 top-1.5 size-7 opacity-0 transition group-hover:opacity-100"
+        onClick={onRemove}
+      >
+        <Trash2 className="size-3.5" />
+      </Button>
+      <div className="absolute inset-x-0 bottom-0 bg-background/85 px-2 py-1 text-[10px] backdrop-blur">
+        <p className="truncate">{file.name}</p>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-4 pt-5">
       <div>

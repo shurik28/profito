@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -64,10 +64,20 @@ export function PropertyPhotoGallery({
     },
     [upload],
   );
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="space-y-3">
-      <label
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => fileInputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -94,6 +104,7 @@ export function PropertyPhotoGallery({
         </span>
         <span className="text-xs text-muted-foreground">JPG, PNG · multiple files supported</span>
         <input
+          ref={fileInputRef}
           type="file"
           accept="image/*"
           multiple
@@ -103,7 +114,7 @@ export function PropertyPhotoGallery({
             e.target.value = "";
           }}
         />
-      </label>
+      </div>
 
       {photos.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

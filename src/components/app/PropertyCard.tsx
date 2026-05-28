@@ -1,87 +1,101 @@
 import { Link } from "@tanstack/react-router";
-import { Building2 } from "lucide-react";
+import { Building2, Pencil } from "lucide-react";
+import { useState } from "react";
 import type { PropertyStat } from "@/services/dashboard";
 import { Money } from "./Money";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
+import { Button } from "@/components/ui/button";
+import { PropertyFormDialog } from "./PropertyFormDialog";
 
 export function PropertyCard({ stat }: { stat: PropertyStat }) {
   const p = stat.property;
   const { data: photoUrl } = usePropertyPhoto(p.photo_url);
+  const [editOpen, setEditOpen] = useState(false);
+
   return (
-    <Link
-      to="/properties/$propertyId"
-      params={{ propertyId: p.id }}
-      className="group block overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]"
-    >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {photoUrl ? (
-          <img
-            src={photoUrl}
-            alt={p.name}
-            className="size-full object-cover transition group-hover:scale-[1.02]"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <Building2 className="size-8" />
-          </div>
-        )}
-        <span
-          className={cn(
-            "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
-            stat.occupied ? "text-success" : "text-muted-foreground",
+    <div className="group relative overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]">
+      <Link to="/properties/$propertyId" params={{ propertyId: p.id }} className="block">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={p.name}
+              className="size-full object-cover transition group-hover:scale-[1.02]"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-muted-foreground">
+              <Building2 className="size-8" />
+            </div>
           )}
-        >
           <span
             className={cn(
-              "size-1.5 rounded-full",
-              stat.occupied ? "bg-success" : "bg-muted-foreground",
+              "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
+              stat.occupied ? "text-success" : "text-muted-foreground",
             )}
-          />
-          {stat.occupied ? "Occupied" : "Vacant"}
-        </span>
-      </div>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold">{p.name}</h3>
-            {(p.city || p.address) && (
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {[p.city, p.country].filter(Boolean).join(", ") || p.address}
-              </p>
-            )}
-          </div>
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Value
-            </div>
-            <div className="text-sm font-semibold tabular-nums">
-              <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
-            </div>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-4">
-          <Metric label="Income">
-            <Money value={stat.monthlyIncome} />
-          </Metric>
-          <Metric label="Cash flow">
-            <Money value={stat.cashFlow} signed />
-          </Metric>
-          <Metric label="ROI">
+          >
             <span
               className={cn(
-                "tabular-nums",
-                stat.roi >= 0 ? "text-foreground" : "text-destructive",
+                "size-1.5 rounded-full",
+                stat.occupied ? "bg-success" : "bg-muted-foreground",
               )}
-            >
-              {formatPercent(stat.roi, 1)}
-            </span>
-          </Metric>
+            />
+            {stat.occupied ? "Occupied" : "Vacant"}
+          </span>
         </div>
-      </div>
-    </Link>
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-semibold">{p.name}</h3>
+              {(p.city || p.address) && (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {[p.city, p.country].filter(Boolean).join(", ") || p.address}
+                </p>
+              )}
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                Value
+              </div>
+              <div className="text-sm font-semibold tabular-nums">
+                <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-4">
+            <Metric label="Income">
+              <Money value={stat.monthlyIncome} />
+            </Metric>
+            <Metric label="Cash flow">
+              <Money value={stat.cashFlow} signed />
+            </Metric>
+            <Metric label="ROI">
+              <span
+                className={cn(
+                  "tabular-nums",
+                  stat.roi >= 0 ? "text-foreground" : "text-destructive",
+                )}
+              >
+                {formatPercent(stat.roi, 1)}
+              </span>
+            </Metric>
+          </div>
+        </div>
+      </Link>
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        className="absolute left-3 top-3 size-9 rounded-full bg-background/85 shadow-sm backdrop-blur"
+        onClick={() => setEditOpen(true)}
+        title="Edit property"
+      >
+        <Pencil className="size-4" />
+      </Button>
+      <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
+    </div>
   );
 }
 

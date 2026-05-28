@@ -7,13 +7,7 @@ type BaseProperty = Database["public"]["Tables"]["properties"]["Row"];
 type BaseInsert = Database["public"]["Tables"]["properties"]["Insert"];
 
 export type RenovationLevel = "needs_renovation" | "basic" | "modern" | "premium";
-export type PropertyType =
-  | "apartment"
-  | "house"
-  | "studio"
-  | "commercial"
-  | "land"
-  | "other";
+export type PropertyType = "apartment" | "house" | "studio" | "commercial" | "land" | "other";
 
 export type PropertyExtras = {
   property_type: PropertyType | null;
@@ -31,6 +25,7 @@ export type PropertyExtras = {
 
 export type Property = BaseProperty & PropertyExtras;
 export type PropertyInsert = BaseInsert & Partial<PropertyExtras>;
+export const MAX_PROPERTY_PHOTO_BYTES = 1024 * 1024;
 
 export async function listProperties(): Promise<Property[]> {
   const { data, error } = await supabase
@@ -42,11 +37,7 @@ export async function listProperties(): Promise<Property[]> {
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
-  const { data, error } = await supabase
-    .from("properties")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const { data, error } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return (data ?? null) as unknown as Property | null;
 }
@@ -85,6 +76,9 @@ export async function deleteProperty(id: string) {
 }
 
 export async function uploadPropertyPhoto(file: File): Promise<string> {
+  if (file.size > MAX_PROPERTY_PHOTO_BYTES) {
+    throw new Error("Each property photo must be 1 MB or smaller");
+  }
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
   const ext = file.name.split(".").pop() ?? "jpg";
@@ -100,10 +94,7 @@ export async function uploadPropertyPhoto(file: File): Promise<string> {
  * Upload many photos and append them to a property's gallery.
  * Updates `photos[]` and sets `photo_url` (cover) to the first photo when empty.
  */
-export async function addPhotosToProperty(
-  propertyId: string,
-  files: File[],
-): Promise<Property> {
+export async function addPhotosToProperty(propertyId: string, files: File[]): Promise<Property> {
   const current = await getProperty(propertyId);
   if (!current) throw new Error("Property not found");
   const uploaded = await Promise.all(files.map((f) => uploadPropertyPhoto(f)));
@@ -126,7 +117,10 @@ export async function removePhotoFromProperty(
   }
   // Best-effort delete from storage (skip external URLs).
   if (!/^https?:\/\//i.test(photoPath)) {
-    await supabase.storage.from("property-photos").remove([photoPath]).catch(() => {});
+    await supabase.storage
+      .from("property-photos")
+      .remove([photoPath])
+      .catch(() => {});
   }
   return updateProperty(propertyId, patch);
 }
