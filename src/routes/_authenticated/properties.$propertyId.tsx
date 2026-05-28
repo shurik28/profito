@@ -36,6 +36,7 @@ import { roi as roiFn } from "@/analytics/finance";
 import { computeHealth, dataCompletenessPct } from "@/analytics/health";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { formatPercent } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId")({
