@@ -520,23 +520,22 @@ export function PropertyFormDialog({
                 </Button>
               ) : (
                 <Button
-                  type="submit"
-                  name="intent"
-                  value="save-property"
+                  type="button"
+                  onClick={handleSaveClick}
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (
                     "Saving..."
                   ) : (
                     <>
-                      <Check className="size-4" /> {property ? "Save changes" : "Add property"}
+                      <Check className="size-4" /> Save property
                     </>
                   )}
                 </Button>
               )}
             </div>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
