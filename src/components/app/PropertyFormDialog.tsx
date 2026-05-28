@@ -484,6 +484,80 @@ export function PropertyFormDialog({
                   trends.
                 </p>
               </div>
+
+              <div className="rounded-2xl border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label htmlFor="hasMortgage" className="text-sm font-medium">
+                      Financed with a mortgage?
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Optional — helps Profito show your true monthly cost.
+                    </p>
+                  </div>
+                  <Switch
+                    id="hasMortgage"
+                    checked={hasMortgage}
+                    onCheckedChange={setHasMortgage}
+                  />
+                </div>
+                {hasMortgage && (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mp">Loan amount</Label>
+                      <Input
+                        id="mp"
+                        inputMode="decimal"
+                        value={mPrincipal}
+                        onChange={(e) => setMPrincipal(e.target.value)}
+                        placeholder="e.g. 200000"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mr">Interest rate (%)</Label>
+                      <Input
+                        id="mr"
+                        inputMode="decimal"
+                        value={mRate}
+                        onChange={(e) => setMRate(e.target.value)}
+                        placeholder="e.g. 4.5"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mt">Term (months)</Label>
+                      <Input
+                        id="mt"
+                        inputMode="numeric"
+                        value={mTerm}
+                        onChange={(e) => setMTerm(e.target.value)}
+                        placeholder="e.g. 360"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ms">Start date</Label>
+                      <Input
+                        id="ms"
+                        type="date"
+                        value={mStart}
+                        onChange={(e) => setMStart(e.target.value)}
+                      />
+                    </div>
+                    {Number(mPrincipal) > 0 && Number(mTerm) > 0 && (
+                      <p className="sm:col-span-2 text-xs text-muted-foreground">
+                        Estimated monthly payment:{" "}
+                        <span className="font-medium text-foreground tabular-nums">
+                          {calcMonthlyPayment(
+                            Number(mPrincipal),
+                            Number(mRate) || 0,
+                            Number(mTerm),
+                          ).toFixed(2)}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
             </Section>
           )}
 
