@@ -35,9 +35,11 @@ import {
   createProperty,
   MAX_PROPERTY_PHOTO_BYTES,
   updateProperty,
+  USAGE_STATUS_LABELS,
   type Property,
   type PropertyType,
   type RenovationLevel,
+  type UsageStatus,
 } from "@/services/properties";
 
 const schema = z.object({
@@ -50,6 +52,7 @@ const schema = z.object({
   rooms: z.coerce.number().int().min(0).optional(),
   furnished: z.boolean().optional(),
   renovation_level: z.enum(["needs_renovation", "basic", "modern", "premium"]).optional(),
+  usage_status: z.enum(["rented", "vacant", "personal", "renovating", "not_ready"]).optional(),
   purchase_date: z.string().optional(),
   purchase_price: z.coerce.number().min(0),
   renovation_cost: z.coerce.number().min(0),
@@ -144,6 +147,9 @@ export function PropertyFormDialog({
     property?.estimated_monthly_rent?.toString() ?? "",
   );
   const [notes, setNotes] = useState(property?.notes ?? "");
+  const [usageStatus, setUsageStatus] = useState<UsageStatus | undefined>(
+    (property?.usage_status as UsageStatus | undefined) ?? undefined,
+  );
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -166,6 +172,7 @@ export function PropertyFormDialog({
     );
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
     setNotes(property?.notes ?? "");
+    setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
     setPhotoFiles([]);
     setShowAdvancedDetails(false);
   }, [isOpen, property?.id]);
@@ -196,6 +203,7 @@ export function PropertyFormDialog({
         rooms: rooms || undefined,
         furnished,
         renovation_level: renovationLevel,
+        usage_status: usageStatus,
         purchase_date: purchaseDate || undefined,
         purchase_price: purchasePrice || 0,
         renovation_cost: renovationCost || 0,
@@ -216,6 +224,7 @@ export function PropertyFormDialog({
         rooms: d.rooms ?? null,
         furnished: d.furnished ?? false,
         renovation_level: d.renovation_level ?? null,
+        usage_status: d.usage_status ?? null,
         purchase_date: d.purchase_date ?? null,
         purchase_price: d.purchase_price,
         renovation_cost: d.renovation_cost,
@@ -340,6 +349,29 @@ export function PropertyFormDialog({
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="123 Main St"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label>How is this property currently used?</Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(Object.keys(USAGE_STATUS_LABELS) as UsageStatus[]).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setUsageStatus(value)}
+                      className={cn(
+                        "rounded-2xl border px-3 py-2.5 text-left text-sm transition",
+                        usageStatus === value
+                          ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                          : "hover:bg-muted/50",
+                      )}
+                    >
+                      <span className="font-medium">{USAGE_STATUS_LABELS[value]}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Profito won't guess — pick the one that matches today.
+                </p>
               </div>
             </Section>
           )}

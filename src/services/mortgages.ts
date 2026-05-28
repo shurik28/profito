@@ -15,3 +15,15 @@ export async function createMortgage(input: Omit<MortgageInsert, "user_id">) {
   if (error) throw error;
   return data;
 }
+
+export async function getMortgageByProperty(propertyId: string): Promise<Mortgage | null> {
+  const { data, error } = await supabase
+    .from("mortgages")
+    .select("*")
+    .eq("property_id", propertyId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}

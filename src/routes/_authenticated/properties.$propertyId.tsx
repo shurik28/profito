@@ -28,13 +28,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { deleteProperty, getProperty } from "@/services/properties";
+import { deleteProperty, getProperty, USAGE_STATUS_LABELS, type UsageStatus } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
+import { getMortgageByProperty } from "@/services/mortgages";
 import { roi as roiFn } from "@/analytics/finance";
 import { computeHealth, dataCompletenessPct } from "@/analytics/health";
 import { usePropertyPhoto } from "@/hooks/use-property-photo";
 import { formatPercent } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId")({
@@ -60,6 +62,10 @@ function PropertyDetailPage() {
   const incomeQ = useQuery({
     queryKey: ["income", { propertyId }],
     queryFn: () => listIncome(propertyId),
+  });
+  const mortgageQ = useQuery({
+    queryKey: ["mortgage", propertyId],
+    queryFn: () => getMortgageByProperty(propertyId),
   });
 
   const recordIncome = useMutation({
@@ -207,6 +213,9 @@ function PropertyDetailPage() {
                   </div>
                 )}
                 <div className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <UsageStatusPill status={property.usage_status as UsageStatus | null} />
+                  </div>
                   <PropertyMetaRow property={property} />
                   <div>
                     <h3 className="text-sm font-semibold">About</h3>
@@ -222,6 +231,21 @@ function PropertyDetailPage() {
                   value={<Money value={currentValue} />}
                   className="col-span-2"
                   hint="Tap Edit to update"
+                />
+                <KpiCard
+                  label="Purchase price"
+                  value={<Money value={Number(property.purchase_price ?? 0)} />}
+                />
+                <KpiCard
+                  label="Mortgage"
+                  value={
+                    mortgageQ.data ? (
+                      <Money value={Number(mortgageQ.data.monthly_payment ?? 0)} />
+                    ) : (
+                      <span className="text-base font-normal text-muted-foreground">None</span>
+                    )
+                  }
+                  hint={mortgageQ.data ? "Monthly payment" : "Not tracked"}
                 />
                 <KpiCard label="Monthly income" value={<Money value={stats.monthlyIncome} />} />
                 <KpiCard label="Monthly expenses" value={<Money value={stats.monthlyExpenses} />} />
@@ -380,6 +404,34 @@ function PropertyMetaRow({
 
 function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function UsageStatusPill({ status }: { status: UsageStatus | null }) {
+  if (!status) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground">
+        <span className="size-1.5 rounded-full bg-muted-foreground/60" />
+        Status not set — tap Edit to choose
+      </span>
+    );
+  }
+  const isRented = status === "rented";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+        isRented ? "bg-success/10 text-success" : "bg-muted text-foreground",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          isRented ? "bg-success" : "bg-primary/60",
+        )}
+      />
+      {USAGE_STATUS_LABELS[status]}
+    </span>
+  );
 }
 
 function avgMonthly(entries: { amount: number; date: string }[]) {
