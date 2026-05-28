@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -176,17 +176,11 @@ export function PropertyFormDialog({
   const canMoveForward =
     step === 0 ? name.trim().length > 0 : step === 1 ? purchasePrice.trim().length > 0 : true;
   const handleOpenChange = (nextOpen: boolean) => {
+    if (mutation.isPending) return;
     setOpen(nextOpen);
     if (!nextOpen) setStep(0);
   };
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    if (!(submitter instanceof HTMLButtonElement) || submitter.value !== "save-property") {
-      return;
-    }
-
+  const handleSaveClick = () => {
     mutation.mutate();
   };
 
@@ -304,7 +298,7 @@ export function PropertyFormDialog({
             </div>
           </div>
         </DialogHeader>
-        <form className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0" onSubmit={handleSubmit}>
+        <div className="space-y-5 p-5 pt-0 sm:p-6 sm:pt-0">
           {step === 0 && (
             <Section title="What should we call this place?">
               <div className="space-y-1.5">
@@ -526,23 +520,22 @@ export function PropertyFormDialog({
                 </Button>
               ) : (
                 <Button
-                  type="submit"
-                  name="intent"
-                  value="save-property"
+                  type="button"
+                  onClick={handleSaveClick}
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (
                     "Saving..."
                   ) : (
                     <>
-                      <Check className="size-4" /> {property ? "Save changes" : "Add property"}
+                      <Check className="size-4" /> Save property
                     </>
                   )}
                 </Button>
               )}
             </div>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -559,26 +552,32 @@ function PhotoStaging({
   onAdd: (files: FileList | null) => void;
   onRemove: (index: number) => void;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5">
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5"
+      >
         <Upload className="size-5 text-muted-foreground" />
         <span className="font-medium">Add photos before saving</span>
         <span className="text-xs text-muted-foreground">
           JPG, PNG or WebP · up to 1 MB each
           {existingCount > 0 ? ` · ${existingCount} already saved` : ""}
         </span>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            onAdd(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </label>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          onAdd(e.target.files);
+          e.target.value = "";
+        }}
+      />
 
       {files.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
