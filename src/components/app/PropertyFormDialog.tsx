@@ -48,7 +48,7 @@ import {
   upsertMortgageForProperty,
 } from "@/services/mortgages";
 
-} from "@/services/properties";
+
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
