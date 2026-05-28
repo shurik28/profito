@@ -405,6 +405,34 @@ function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+function UsageStatusPill({ status }: { status: UsageStatus | null }) {
+  if (!status) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground">
+        <span className="size-1.5 rounded-full bg-muted-foreground/60" />
+        Status not set — tap Edit to choose
+      </span>
+    );
+  }
+  const isRented = status === "rented";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+        isRented ? "bg-success/10 text-success" : "bg-muted text-foreground",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          isRented ? "bg-success" : "bg-primary/60",
+        )}
+      />
+      {USAGE_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
 function avgMonthly(entries: { amount: number; date: string }[]) {
   if (!entries.length) return 0;
   const now = new Date();
