@@ -51,6 +51,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EUROPEAN_COUNTRIES } from "@/services/countries";
+import { useCurrency } from "@/hooks/use-profile";
 
 import {
   addPhotosToProperty,
@@ -149,6 +150,8 @@ export function PropertyFormDialog({
   const setOpen = onOpenChange ?? setInternalOpen;
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const currency = useCurrency();
+  const symbol = { USD: "$", EUR: "€", ISK: "kr" }[currency] ?? "$";
   const [step, setStep] = useState(0);
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
@@ -617,34 +620,52 @@ export function PropertyFormDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="pp">What did you pay?</Label>
-                  <Input
-                    id="pp"
-                    inputMode="decimal"
-                    value={purchasePrice}
-                    onChange={(e) => setPurchasePrice(e.target.value)}
-                    placeholder="0"
-                  />
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                      {symbol}
+                    </span>
+                    <Input
+                      id="pp"
+                      inputMode="decimal"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      placeholder="0"
+                      className="pl-7"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ev">What is it worth today?</Label>
-                  <Input
-                    id="ev"
-                    inputMode="decimal"
-                    value={estimatedValue}
-                    onChange={(e) => setEstimatedValue(e.target.value)}
-                    placeholder={purchasePrice || "0"}
-                  />
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                      {symbol}
+                    </span>
+                    <Input
+                      id="ev"
+                      inputMode="decimal"
+                      value={estimatedValue}
+                      onChange={(e) => setEstimatedValue(e.target.value)}
+                      placeholder={purchasePrice || "0"}
+                      className="pl-7"
+                    />
+                  </div>
                 </div>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="er">Expected monthly rent</Label>
-                <Input
-                  id="er"
-                  inputMode="decimal"
-                  value={estimatedRent}
-                  onChange={(e) => setEstimatedRent(e.target.value)}
-                  placeholder="e.g. 1500"
-                />
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    {symbol}
+                  </span>
+                  <Input
+                    id="er"
+                    inputMode="decimal"
+                    value={estimatedRent}
+                    onChange={(e) => setEstimatedRent(e.target.value)}
+                    placeholder="e.g. 1500"
+                    className="pl-7"
+                  />
+                </div>
                 <p className="text-xs text-muted-foreground">
                   Use your current rent or your best estimate. This helps Profito explain monthly
                   profit.
@@ -674,13 +695,19 @@ export function PropertyFormDialog({
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="mp">Loan amount</Label>
-                      <Input
-                        id="mp"
-                        inputMode="decimal"
-                        value={mPrincipal}
-                        onChange={(e) => setMPrincipal(e.target.value)}
-                        placeholder="e.g. 200000"
-                      />
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                          {symbol}
+                        </span>
+                        <Input
+                          id="mp"
+                          inputMode="decimal"
+                          value={mPrincipal}
+                          onChange={(e) => setMPrincipal(e.target.value)}
+                          placeholder="e.g. 200000"
+                          className="pl-7"
+                        />
+                      </div>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="mr">Interest rate (%)</Label>
@@ -715,11 +742,12 @@ export function PropertyFormDialog({
                       <p className="sm:col-span-2 text-xs text-muted-foreground">
                         Estimated monthly payment:{" "}
                         <span className="font-medium text-foreground tabular-nums">
+                          {symbol}
                           {calcMonthlyPayment(
                             Number(mPrincipal),
                             Number(mRate) || 0,
                             Number(mTerm),
-                          ).toFixed(2)}
+                          ).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                       </p>
                     )}
@@ -801,13 +829,19 @@ export function PropertyFormDialog({
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="rc">Renovation spend</Label>
-                    <Input
-                      id="rc"
-                      inputMode="decimal"
-                      value={renovationCost}
-                      onChange={(e) => setRenovationCost(e.target.value)}
-                      placeholder="0"
-                    />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                        {symbol}
+                      </span>
+                      <Input
+                        id="rc"
+                        inputMode="decimal"
+                        value={renovationCost}
+                        onChange={(e) => setRenovationCost(e.target.value)}
+                        placeholder="0"
+                        className="pl-7"
+                      />
+                    </div>
                   </div>
                 </div>
               )}

@@ -138,6 +138,7 @@ Not:
 8. Avoid duplicated logic.
 9. Keep analytics isolated in `src/analytics/`.
 10. Future AI/intelligence logic goes into `src/intelligence/`.
+11. Do NOT run build or test commands (npm run build, npm run test) automatically after changes. Only run them if explicitly requested by the user, or suggest that the user run them manually.
 
 ## Engineering Rules
 

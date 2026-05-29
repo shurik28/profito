@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app/AppSidebar";
 import { supabase } from "@/integrations/supabase/client";
+import { useProfile } from "@/hooks/use-profile";
+import { useTranslation, type Locale } from "@/i18n";
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
@@ -17,6 +19,17 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  const { data: profile } = useProfile();
+  const { locale: currentGlobalLocale, setLocale: setGlobalLocale } = useTranslation();
+  const [localeInitialized, setLocaleInitialized] = useState(false);
+
+  useEffect(() => {
+    if (profile?.locale && !localeInitialized) {
+      setGlobalLocale(profile.locale as Locale);
+      setLocaleInitialized(true);
+    }
+  }, [profile?.locale, localeInitialized, setGlobalLocale]);
+
   // Re-check session client-side on each focus to handle expired sessions gracefully
   const [ready, setReady] = useState(false);
   useEffect(() => {

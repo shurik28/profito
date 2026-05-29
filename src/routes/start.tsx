@@ -62,7 +62,7 @@ export const Route = createFileRoute("/start")({
 });
 
 // ---------- types ----------
-type Currency = "USD" | "EUR" | "UAH" | "ISK" | "GBP";
+type Currency = "USD" | "EUR" | "ISK";
 type Goal = "income" | "growth" | "payoff" | "overview" | "multi";
 type PropertyType = "apartment" | "house" | "commercial" | "land" | "other";
 type Financing = "mortgage" | "cash" | "mixed";
@@ -273,7 +273,7 @@ function MoneyField({
 }
 
 function currencySymbol(c: Currency): string {
-  return { USD: "$", EUR: "€", UAH: "₴", ISK: "kr", GBP: "£" }[c];
+  return { USD: "$", EUR: "€", ISK: "kr" }[c];
 }
 
 // ---------- page ----------
@@ -535,7 +535,7 @@ function renderStep(p: {
             description="We'll use this everywhere in your portfolio. You can change it later."
           />
           <div className="grid gap-2 sm:grid-cols-2">
-            {(["USD", "EUR", "UAH", "ISK", "GBP"] as Currency[]).map((c) => (
+            {(["USD", "EUR", "ISK"] as Currency[]).map((c) => (
               <ChoiceCard
                 key={c}
                 label={`${c} — ${currencyName(c)}`}
@@ -848,9 +848,7 @@ function currencyName(c: Currency): string {
   return {
     USD: "US Dollar",
     EUR: "Euro",
-    UAH: "Ukrainian Hryvnia",
     ISK: "Icelandic Króna",
-    GBP: "British Pound",
   }[c];
 }
 

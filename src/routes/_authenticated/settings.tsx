@@ -33,8 +33,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { seedDemoData, clearDemoData } from "@/services/demo";
 import { Sparkles, Loader2 } from "lucide-react";
+import { useTranslation, type Locale } from "@/i18n";
 
-const CURRENCIES = ["USD", "EUR", "GBP", "UAH", "PLN", "CHF", "CAD", "AUD"];
+const CURRENCIES = ["USD", "EUR", "ISK"];
 const LANGUAGES = [
   { value: "en", label: "English" },
   { value: "uk", label: "Українська" },
@@ -50,10 +51,17 @@ function SettingsPage() {
   const qc = useQueryClient();
   const { data: profile } = useProfile();
   const { theme, setTheme } = useTheme();
+  const { t, setLocale: setGlobalLocale } = useTranslation();
 
   const [fullName, setFullName] = useState("");
   const [currency, setCurrency] = useState("USD");
-  const [locale, setLocale] = useState("en");
+  const [formLocale, setFormLocale] = useState("en");
+
+  const handleLocaleChange = (val: string) => {
+    const nextLocale = val as Locale;
+    setFormLocale(nextLocale);
+    setGlobalLocale(nextLocale);
+  };
   const [emailNotif, setEmailNotif] = useState(true);
   const [productNotif, setProductNotif] = useState(false);
 
@@ -61,7 +69,7 @@ function SettingsPage() {
     if (!profile) return;
     setFullName(profile.full_name ?? "");
     setCurrency(profile.currency ?? "USD");
-    setLocale(profile.locale ?? "en");
+    setFormLocale(profile.locale ?? "en");
   }, [profile]);
 
   const save = useMutation({
@@ -69,12 +77,13 @@ function SettingsPage() {
       updateProfile({
         full_name: fullName || null,
         currency,
-        locale,
+        locale: formLocale,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Preferences saved");
+      setGlobalLocale(formLocale as Locale);
+      toast.success(t("settings.saved"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -85,7 +94,7 @@ function SettingsPage() {
       await supabase.auth.signOut();
     },
     onSuccess: () => {
-      toast.success("Signed out. Contact support to permanently delete your data.");
+      toast.success(t("settings.deleteSigned"));
       navigate({ to: "/" });
     },
   });
@@ -94,7 +103,7 @@ function SettingsPage() {
     mutationFn: seedDemoData,
     onSuccess: () => {
       qc.invalidateQueries();
-      toast.success("Demo portfolio loaded");
+      toast.success(t("settings.demoLoaded"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -103,7 +112,7 @@ function SettingsPage() {
     mutationFn: clearDemoData,
     onSuccess: () => {
       qc.invalidateQueries();
-      toast.success("All portfolio data cleared");
+      toast.success(t("settings.demoCleared"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -123,26 +132,26 @@ function SettingsPage() {
     a.download = `profito-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Export downloaded");
+    toast.success(t("settings.exported"));
   };
 
   return (
     <>
-      <TopBar title="Settings" description="Manage your account and preferences." />
+      <TopBar title={t("settings.title")} description={t("settings.desc")} />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <SectionCard title="Profile" description="How you appear inside Profito.">
+        <SectionCard title={t("settings.profile")} description={t("settings.profileDesc")}>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Full name</Label>
+              <Label htmlFor="name">{t("settings.fullName")}</Label>
               <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="Preferences" description="Localisation, currency and theme.">
+        <SectionCard title={t("settings.preferences")} description={t("settings.preferencesDesc")}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Currency</Label>
+              <Label>{t("settings.currency")}</Label>
               <Select value={currency} onValueChange={setCurrency}>
                 <SelectTrigger>
                   <SelectValue />
@@ -157,8 +166,8 @@ function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Language</Label>
-              <Select value={locale} onValueChange={setLocale}>
+              <Label>{t("settings.language")}</Label>
+              <Select value={formLocale} onValueChange={handleLocaleChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -172,16 +181,16 @@ function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Theme</Label>
+              <Label>{t("settings.theme")}</Label>
               <div className="flex gap-2">
-                {(["light", "dark"] as const).map((t) => (
+                {(["light", "dark"] as const).map((tVal) => (
                   <Button
-                    key={t}
-                    variant={theme === t ? "default" : "outline"}
+                    key={tVal}
+                    variant={theme === tVal ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setTheme(t)}
+                    onClick={() => setTheme(tVal)}
                   >
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
+                    {tVal === "light" ? t("settings.theme.light") : t("settings.theme.dark")}
                   </Button>
                 ))}
               </div>
@@ -189,22 +198,22 @@ function SettingsPage() {
           </div>
           <div className="mt-5 flex justify-end">
             <Button onClick={() => save.mutate()} disabled={save.isPending}>
-              {save.isPending ? "Saving…" : "Save changes"}
+              {save.isPending ? t("settings.saving") : t("settings.save")}
             </Button>
           </div>
         </SectionCard>
 
-        <SectionCard title="Notifications" description="Choose what you want to hear about.">
+        <SectionCard title={t("settings.notif")} description={t("settings.notifDesc")}>
           <div className="space-y-3">
             <Row
-              label="Monthly performance digest"
-              description="A quiet summary of cash flow, ROI and occupancy."
+              label={t("settings.notif.digest.t")}
+              description={t("settings.notif.digest.d")}
               checked={emailNotif}
               onChange={setEmailNotif}
             />
             <Row
-              label="Product updates"
-              description="Occasional emails about new features."
+              label={t("settings.notif.product.t")}
+              description={t("settings.notif.product.d")}
               checked={productNotif}
               onChange={setProductNotif}
             />
@@ -212,8 +221,8 @@ function SettingsPage() {
         </SectionCard>
 
         <SectionCard
-          title="Demo portfolio"
-          description="Load realistic sample data to explore Profito, or clear everything to start fresh."
+          title={t("settings.demo")}
+          description={t("settings.demoDesc")}
         >
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>
@@ -222,26 +231,25 @@ function SettingsPage() {
               ) : (
                 <Sparkles className="size-4" />
               )}
-              Load demo portfolio
+              {t("settings.demoLoad")}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" disabled={clearDemo.isPending}>
-                  {clearDemo.isPending ? "Clearing…" : "Clear all data"}
+                  {clearDemo.isPending ? t("settings.demoClearing") : t("settings.demoClear")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Clear all portfolio data?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("settings.clearConfirm")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This removes every property, mortgage, income and expense entry on your account.
-                    This cannot be undone.
+                    {t("settings.clearConfirmDesc")}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => clearDemo.mutate()}>
-                    Clear everything
+                    {t("settings.clearAll")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -249,29 +257,28 @@ function SettingsPage() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Data & privacy" description="Export or delete your data anytime.">
+        <SectionCard title={t("settings.privacy")} description={t("settings.privacyDesc")}>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportData}>
-              Export my data (JSON)
+              {t("settings.export")}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" className="text-destructive hover:text-destructive">
-                  Delete account
+                  {t("settings.delete")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("settings.deleteConfirm")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    You will be signed out immediately. Permanent data removal is handled by support
-                    and may take up to 30 days.
+                    {t("settings.deleteConfirmDesc")}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => deleteAccount.mutate()}>
-                    Delete
+                    {t("common.delete")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
