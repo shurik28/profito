@@ -13,6 +13,15 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    server: {
+      watch: {
+        ignored: [
+          '**/routeTree.gen.ts', // Ігнорувати автогенеровані маршрути TanStack
+          '**/.cache/**',        // Ігнорувати тимчасовий кеш
+          '**/dist/**',          // Ігнорувати папки фінальної збірки
+        ],
+      },
+    },
     optimizeDeps: {
       // Pre-bundle to avoid mid-session re-optimize + reload cycles that briefly
       // null out React and crash radix providers (TooltipProvider useRef error).
