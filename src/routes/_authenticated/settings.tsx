@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useProfile } from "@/hooks/use-profile";
 import { updateProfile } from "@/services/profile";
+import { recalculatePortfolioCurrency } from "@/services/conversion";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { seedDemoData, clearDemoData } from "@/services/demo";
@@ -72,21 +73,53 @@ function SettingsPage() {
     setFormLocale(profile.locale ?? "en");
   }, [profile]);
 
-  const save = useMutation({
-    mutationFn: () =>
-      updateProfile({
+  const [pendingChange, setPendingChange] = useState<{ from: string; to: string } | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isRecalculating, setIsRecalculating] = useState(false);
+
+  const saveMutation = useMutation({
+    mutationFn: async (opts: { recalculate: boolean }) => {
+      if (opts.recalculate && pendingChange) {
+        setIsRecalculating(true);
+        try {
+          await recalculatePortfolioCurrency(pendingChange.from, pendingChange.to);
+        } finally {
+          setIsRecalculating(false);
+        }
+      }
+      return updateProfile({
         full_name: fullName || null,
         currency,
         locale: formLocale,
-      }),
+      });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       setGlobalLocale(formLocale as Locale);
       toast.success(t("settings.saved"));
+      setPendingChange(null);
+      setIsDialogOpen(false);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      setPendingChange(null);
+      setIsDialogOpen(false);
+    },
   });
+
+  const handleSaveClick = () => {
+    const isCurrencyChanged = profile && currency !== profile.currency;
+    if (isCurrencyChanged) {
+      setPendingChange({
+        from: profile.currency ?? "USD",
+        to: currency,
+      });
+      setIsDialogOpen(true);
+    } else {
+      saveMutation.mutate({ recalculate: false });
+    }
+  };
 
   const deleteAccount = useMutation({
     mutationFn: async () => {
@@ -197,8 +230,20 @@ function SettingsPage() {
             </div>
           </div>
           <div className="mt-5 flex justify-end">
-            <Button onClick={() => save.mutate()} disabled={save.isPending}>
-              {save.isPending ? t("settings.saving") : t("settings.save")}
+            <Button
+              onClick={handleSaveClick}
+              disabled={saveMutation.isPending || isRecalculating}
+            >
+              {isRecalculating ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  {t("settings.currency.convert.loading")}
+                </>
+              ) : saveMutation.isPending ? (
+                t("settings.saving")
+              ) : (
+                t("settings.save")
+              )}
             </Button>
           </div>
         </SectionCard>
@@ -286,6 +331,56 @@ function SettingsPage() {
           </div>
         </SectionCard>
       </main>
+
+      <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-semibold text-foreground">
+              {t("settings.currency.convert.title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              {t("settings.currency.convert.desc", {
+                from: pendingChange?.from ?? "",
+                to: pendingChange?.to ?? "",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <AlertDialogCancel
+              onClick={() => {
+                if (profile) setCurrency(profile.currency ?? "USD");
+                setPendingChange(null);
+                setIsDialogOpen(false);
+              }}
+              className="rounded-xl border-border/40 hover:bg-secondary text-sm"
+            >
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              disabled={saveMutation.isPending || isRecalculating}
+              onClick={() => saveMutation.mutate({ recalculate: false })}
+              className="rounded-xl text-sm"
+            >
+              {t("settings.currency.convert.no")}
+            </Button>
+            <Button
+              disabled={saveMutation.isPending || isRecalculating}
+              onClick={() => saveMutation.mutate({ recalculate: true })}
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-sm"
+            >
+              {isRecalculating ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  {t("common.loading")}
+                </>
+              ) : (
+                t("settings.currency.convert.yes")
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
