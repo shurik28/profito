@@ -14,9 +14,15 @@ export async function recalculatePortfolioCurrency(from: string, to: string): Pr
         .from("properties")
         .update({
           purchase_price: (prop.purchase_price ?? 0) * rate,
-          estimated_value: prop.estimated_value ? prop.estimated_value * rate : (prop.purchase_price ?? 0) * rate,
-          current_value: prop.current_value ? prop.current_value * rate : (prop.purchase_price ?? 0) * rate,
-          estimated_monthly_rent: prop.estimated_monthly_rent ? prop.estimated_monthly_rent * rate : null,
+          estimated_value: prop.estimated_value
+            ? prop.estimated_value * rate
+            : (prop.purchase_price ?? 0) * rate,
+          current_value: prop.current_value
+            ? prop.current_value * rate
+            : (prop.purchase_price ?? 0) * rate,
+          estimated_monthly_rent: prop.estimated_monthly_rent
+            ? prop.estimated_monthly_rent * rate
+            : null,
           renovation_cost: (prop.renovation_cost ?? 0) * rate,
         })
         .eq("id", prop.id);

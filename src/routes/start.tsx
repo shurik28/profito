@@ -40,6 +40,14 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { InlineSignup } from "@/components/onboarding/InlineSignup";
+import { EUROPEAN_COUNTRIES } from "@/services/countries";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { updateProfile } from "@/services/profile";
 import { createProperty } from "@/services/properties";
@@ -94,7 +102,7 @@ type State = {
 };
 
 const initialState: State = {
-  currency: "USD",
+  currency: "EUR",
   country: "",
   city: "",
   purchasePrice: 0,
@@ -114,11 +122,11 @@ const initialState: State = {
 };
 
 // Step indices:
-// 0 welcome, 1 currency, 2 goal, 3 info, 4 propertyType, 5 location,
-// 6 ACCOUNT (soft signup), 7 price, 8 rent, 9 expenses, 10 financing,
-// 11 confidence, 12 privacy, 13 analysis (loading + submit)
-const ACCOUNT_STEP = 6;
-const ANALYSIS_STEP = 13;
+// 0 welcome + currency, 1 goal, 2 info, 3 propertyType, 4 location,
+// 5 ACCOUNT (soft signup), 6 price, 7 rent, 8 expenses, 9 financing,
+// 10 privacy, 11 analysis (loading + submit)
+const ACCOUNT_STEP = 5;
+const ANALYSIS_STEP = 11;
 const TOTAL_STEPS = ANALYSIS_STEP; // last interactive step number for progress
 
 const DRAFT_KEY = "profito.onboarding.draft";
@@ -484,31 +492,27 @@ function capitalize(s: string) {
 function stepIsValid(step: number, s: State): boolean {
   switch (step) {
     case 0:
-      return true;
-    case 1:
       return !!s.currency;
-    case 2:
+    case 1:
       return !!s.goal;
+    case 2:
+      return true;
     case 3:
-      return true;
-    case 4:
       return !!s.propertyType;
+    case 4:
+      return !!s.country && !!s.city;
     case 5:
-      return true;
+      return true; // account step
     case 6:
-      return true; // account step has its own CTA
-    case 7:
       return s.purchasePrice > 0;
-    case 8:
+    case 7:
       return !s.rented || s.monthlyRent >= 0;
+    case 8:
+      return true;
     case 9:
-      return true;
-    case 10:
       return !!s.financing;
-    case 11:
-      return !!s.confidence;
-    case 12:
-      return true;
+    case 10:
+      return true; // privacy
     default:
       return true;
   }
@@ -525,29 +529,8 @@ function renderStep(p: {
 
   switch (step) {
     case 0:
-      return <StepWelcome />;
+      return <StepWelcome state={state} set={set} />;
     case 1:
-      return (
-        <>
-          <StepHeader
-            icon={Coins}
-            title="Which currency do you mainly use?"
-            description="We'll use this everywhere in your portfolio. You can change it later."
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(["USD", "EUR", "ISK"] as Currency[]).map((c) => (
-              <ChoiceCard
-                key={c}
-                label={`${c} — ${currencyName(c)}`}
-                hint={currencySymbol(c)}
-                selected={state.currency === c}
-                onClick={() => set({ currency: c })}
-              />
-            ))}
-          </div>
-        </>
-      );
-    case 2:
       return (
         <>
           <StepHeader
@@ -587,7 +570,7 @@ function renderStep(p: {
           </div>
         </>
       );
-    case 3:
+    case 2:
       return (
         <>
           <StepHeader
@@ -609,7 +592,7 @@ function renderStep(p: {
           </div>
         </>
       );
-    case 4:
+    case 3:
       return (
         <>
           <StepHeader icon={Home} title="What type of property is this?" />
@@ -634,45 +617,11 @@ function renderStep(p: {
           </div>
         </>
       );
-    case 5:
-      return (
-        <>
-          <StepHeader
-            icon={MapPin}
-            title="Where is the property located?"
-            description="Just the basics — country and city are enough."
-          />
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="country" className="text-sm">
-                Country
-              </Label>
-              <Input
-                id="country"
-                value={state.country}
-                onChange={(e) => set({ country: e.target.value })}
-                placeholder="e.g. Spain"
-                className="h-12"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="city" className="text-sm">
-                City
-              </Label>
-              <Input
-                id="city"
-                value={state.city}
-                onChange={(e) => set({ city: e.target.value })}
-                placeholder="e.g. Barcelona"
-                className="h-12"
-              />
-            </div>
-          </div>
-        </>
-      );
+    case 4:
+      return <LocationStep state={state} setState={setState} />;
     case ACCOUNT_STEP:
       return <InlineSignup onAuthenticated={onAuthenticated} redirectTo="/start" />;
-    case 7:
+    case 6:
       return (
         <>
           <StepHeader
@@ -688,7 +637,7 @@ function renderStep(p: {
           />
         </>
       );
-    case 8:
+    case 7:
       return (
         <>
           <StepHeader icon={Coins} title="How much rent does this property generate monthly?" />
@@ -707,9 +656,9 @@ function renderStep(p: {
           </div>
         </>
       );
-    case 9:
+    case 8:
       return <ExpensesStep state={state} setState={setState} />;
-    case 10:
+    case 9:
       return (
         <>
           <StepHeader icon={Landmark} title="How was this property financed?" />
@@ -788,34 +737,7 @@ function renderStep(p: {
           </div>
         </>
       );
-    case 11:
-      return (
-        <>
-          <StepHeader
-            icon={Gauge}
-            title="How accurate are these numbers?"
-            description="You can always update your numbers later. We'll mark insights accordingly."
-          />
-          <div className="grid gap-2">
-            {(
-              [
-                { v: "exact", l: "Mostly exact", h: "I have real receipts and statements" },
-                { v: "estimated", l: "Estimated", h: "Reasonable guesses based on memory" },
-                { v: "rough", l: "Rough approximation", h: "Best guess — I'll refine later" },
-              ] as { v: Confidence; l: string; h: string }[]
-            ).map((o) => (
-              <ChoiceCard
-                key={o.v}
-                label={o.l}
-                hint={o.h}
-                selected={state.confidence === o.v}
-                onClick={() => set({ confidence: o.v })}
-              />
-            ))}
-          </div>
-        </>
-      );
-    case 12:
+    case 10:
       return (
         <>
           <StepHeader
@@ -852,7 +774,194 @@ function currencyName(c: Currency): string {
   }[c];
 }
 
-function StepWelcome() {
+function LocationStep({
+  state,
+  setState,
+}: {
+  state: State;
+  setState: React.Dispatch<React.SetStateAction<State>>;
+}) {
+  const [isCustomCountry, setIsCustomCountry] = useState(() => {
+    if (!state.country) return false;
+    return !EUROPEAN_COUNTRIES.some((c) => c.name.toLowerCase() === state.country.toLowerCase());
+  });
+
+  const [isCustomCity, setIsCustomCity] = useState(() => {
+    if (!state.city) return false;
+    if (!state.country) return true;
+    const match = EUROPEAN_COUNTRIES.find(
+      (c) => c.name.toLowerCase() === state.country.toLowerCase(),
+    );
+    if (!match) return true;
+    return !match.cities.some((cit) => cit.toLowerCase() === state.city.toLowerCase());
+  });
+
+  const selectedCountryObj = useMemo(() => {
+    return EUROPEAN_COUNTRIES.find((c) => c.name.toLowerCase() === state.country.toLowerCase());
+  }, [state.country]);
+
+  const setCountry = (c: string) => {
+    setState((s) => ({ ...s, country: c }));
+  };
+
+  const setCity = (c: string) => {
+    setState((s) => ({ ...s, city: c }));
+  };
+
+  return (
+    <>
+      <StepHeader
+        icon={MapPin}
+        title="Where is the property located?"
+        description="Providing the property location helps personalize your analytics and projections."
+      />
+      <div className="space-y-4">
+        {/* Country Selector */}
+        <div className="space-y-2">
+          <Label htmlFor="country" className="text-sm font-medium flex items-center gap-1">
+            <span>Country</span>
+            <span className="text-destructive">*</span>
+          </Label>
+          {isCustomCountry ? (
+            <div className="flex gap-2 animate-fade-in">
+              <Input
+                id="country"
+                value={state.country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="Enter country"
+                className="h-12 rounded-xl"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsCustomCountry(false);
+                  setCountry("");
+                }}
+                className="text-xs shrink-0 px-3 h-12 rounded-xl"
+              >
+                Choose list
+              </Button>
+            </div>
+          ) : (
+            <Select
+              value={state.country || "none"}
+              onValueChange={(val) => {
+                if (val === "custom") {
+                  setIsCustomCountry(true);
+                  setCountry("");
+                  setIsCustomCity(true);
+                  setCity("");
+                } else {
+                  setCountry(val === "none" ? "" : val);
+                  setIsCustomCountry(false);
+                  setCity("");
+                  setIsCustomCity(false);
+                }
+              }}
+            >
+              <SelectTrigger id="country" className="rounded-xl h-12">
+                <SelectValue placeholder="Select country..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="none">Select country...</SelectItem>
+                {EUROPEAN_COUNTRIES.map((c) => (
+                  <SelectItem key={c.code} value={c.name}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+                <SelectItem value="custom" className="text-primary font-medium">
+                  Other (type manually)...
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {/* City Selector */}
+        <div className="space-y-2">
+          <Label htmlFor="city" className="text-sm font-medium flex items-center gap-1">
+            <span>City</span>
+            <span className="text-destructive">*</span>
+          </Label>
+          {isCustomCity || !selectedCountryObj ? (
+            <div className="flex gap-2 animate-fade-in">
+              <Input
+                id="city"
+                value={state.city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Enter city"
+                className="h-12 rounded-xl"
+              />
+              {!isCustomCountry && selectedCountryObj && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsCustomCity(false);
+                    setCity("");
+                  }}
+                  className="text-xs shrink-0 px-3 h-12 rounded-xl"
+                >
+                  Choose list
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Select
+              value={state.city || "none"}
+              onValueChange={(val) => {
+                if (val === "custom") {
+                  setIsCustomCity(true);
+                  setCity("");
+                } else {
+                  setCity(val === "none" ? "" : val);
+                  setIsCustomCity(false);
+                }
+              }}
+            >
+              <SelectTrigger id="city" className="rounded-xl h-12">
+                <SelectValue placeholder="Select city..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="none">Select city...</SelectItem>
+                {selectedCountryObj.cities.map((cit) => (
+                  <SelectItem key={cit} value={cit}>
+                    {cit}
+                  </SelectItem>
+                ))}
+                <SelectItem value="custom" className="text-primary font-medium">
+                  Other (type manually)...
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {/* AI Notice Card */}
+        <div className="rounded-2xl border bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 border-primary/10">
+          <div className="flex items-start gap-3">
+            <Sparkles className="size-5 shrink-0 text-primary animate-pulse" />
+            <div>
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                Why is location required?
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                Specifying the property location helps accurately calculate projections, including
+                local inflation indicators and the average market value of your property using
+                intuitive AI analysis.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function StepWelcome({ state, set }: { state: State; set: (patch: Partial<State>) => void }) {
+  const currencies: Currency[] = ["EUR", "USD", "ISK"];
+
   return (
     <div className="space-y-8">
       <div className="flex gap-2">
@@ -868,6 +977,39 @@ function StepWelcome() {
           to start.
         </p>
       </div>
+
+      <div className="space-y-3.5 pt-2">
+        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Which currency do you mainly use?
+        </Label>
+        <div className="grid grid-cols-3 gap-3">
+          {currencies.map((c) => {
+            const selected = state.currency === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => set({ currency: c })}
+                className={cn(
+                  "group relative flex flex-col items-center justify-center rounded-2xl border bg-card p-4 text-center transition-all hover:border-primary/40 hover:bg-accent/40",
+                  selected && "border-primary bg-primary/5 ring-2 ring-primary/20",
+                )}
+              >
+                <span className="text-lg font-bold tracking-tight text-foreground">{c}</span>
+                <span className="mt-1 block text-[10px] leading-tight text-muted-foreground group-hover:text-foreground font-medium truncate max-w-full">
+                  {currencyName(c)}
+                </span>
+                {selected && (
+                  <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+                    <Check className="size-3" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="rounded-2xl border bg-card p-5">
         <div className="flex items-start gap-3">
           <ShieldCheck className="size-5 shrink-0 text-primary" />
@@ -946,16 +1088,16 @@ function ExpensesStep({
 }
 
 const loadingMessages = [
-  "Analyzing your investment…",
+  "Analyzing your investment data…",
   "Building your portfolio insights…",
   "Calculating long-term performance…",
-  "Preparing your dashboard…",
+  "Preparing your custom dashboard…",
 ];
 
 function AnalysisLoading() {
   const [idx, setIdx] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setIdx((i) => (i + 1) % loadingMessages.length), 1100);
+    const t = setInterval(() => setIdx((i) => (i + 1) % loadingMessages.length), 1200);
     return () => clearInterval(t);
   }, []);
 
@@ -984,11 +1126,16 @@ function AnalysisLoading() {
         ))}
       </div>
 
-      <div className="space-y-2">
-        <p key={idx} className="animate-fade-in text-lg font-medium">
+      <div className="space-y-4 max-w-md">
+        <h2 key={idx} className="animate-fade-in text-xl font-bold tracking-tight text-foreground">
           {loadingMessages[idx]}
-        </p>
-        <p className="text-sm text-muted-foreground">This usually takes just a few seconds.</p>
+        </h2>
+        <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed">
+          <p>Your analytics are based on estimated property data.</p>
+          <p className="font-semibold text-primary">
+            More accurate information helps Profito generate better recommendations.
+          </p>
+        </div>
       </div>
     </div>
   );

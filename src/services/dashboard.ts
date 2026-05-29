@@ -1,5 +1,5 @@
-import { listExpenses } from "./expenses";
-import { listIncome } from "./income";
+import { listExpenses, type Expense } from "./expenses";
+import { listIncome, type Income } from "./income";
 import { listProperties, type Property } from "./properties";
 import { roi as roiFn } from "@/analytics/finance";
 
@@ -25,6 +25,8 @@ export type DashboardData = {
   occupancyPct: number;
   trend: Array<{ month: string; income: number; expenses: number; profit: number }>;
   byProperty: PropertyStat[];
+  recentExpenses?: Expense[];
+  recentIncome?: Income[];
 };
 
 const MONTHS = 12;
@@ -61,16 +63,50 @@ export async function getDashboard(): Promise<DashboardData> {
     buckets.push({ key: monthKey(d), label: monthLabel(d), income: 0, expenses: 0 });
   }
   const idx = new Map(buckets.map((b, i) => [b.key, i] as const));
-  for (const i of income) {
-    const k = monthKey(new Date(i.received_on));
-    const j = idx.get(k);
-    if (j !== undefined) buckets[j].income += Number(i.amount);
-  }
+
+  // Add expenses to buckets as normal
   for (const e of expenses) {
     const k = monthKey(new Date(e.spent_on));
     const j = idx.get(k);
     if (j !== undefined) buckets[j].expenses += Number(e.amount);
   }
+
+  // Calculate income for buckets per property
+  for (const p of properties) {
+    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
+    try {
+      const meta = typeof p.metadata === "string" ? JSON.parse(p.metadata) : p.metadata;
+      if (meta && Array.isArray(meta.rentPeriods)) {
+        rentPeriods = meta.rentPeriods;
+      }
+    } catch {
+      // ignore
+    }
+
+    if (rentPeriods.length > 0) {
+      buckets.forEach((b) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return b.key >= start && (!end || b.key <= end);
+        });
+        if (activePeriod) {
+          b.income += activePeriod.amount;
+        } else if (p.estimated_monthly_rent) {
+          b.income += p.estimated_monthly_rent;
+        }
+      });
+    } else {
+      // fallback to actual records for this property
+      const pIncome = income.filter((inc) => inc.property_id === p.id);
+      for (const i of pIncome) {
+        const k = monthKey(new Date(i.received_on));
+        const j = idx.get(k);
+        if (j !== undefined) buckets[j].income += Number(i.amount);
+      }
+    }
+  }
+
   const trend = buckets.map((b) => ({
     month: b.label,
     income: b.income,
@@ -87,14 +123,52 @@ export async function getDashboard(): Promise<DashboardData> {
   // per-property stats (use last 90 days averaged to monthly)
   const ninetyAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
   const byProperty: PropertyStat[] = properties.map((p) => {
+    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
+    try {
+      const meta = typeof p.metadata === "string" ? JSON.parse(p.metadata) : p.metadata;
+      if (meta && Array.isArray(meta.rentPeriods)) {
+        rentPeriods = meta.rentPeriods;
+      }
+    } catch {
+      // ignore
+    }
+
     const propertyRecentIncome = income.filter(
       (i) => i.property_id === p.id && new Date(i.received_on) >= ninetyAgo,
     );
-    const inc = propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
-    const exp =
-      expenses
-        .filter((e) => e.property_id === p.id && new Date(e.spent_on) >= ninetyAgo)
-        .reduce((s, e) => s + Number(e.amount), 0) / 3;
+    const propertyRecentExpenses = expenses.filter(
+      (e) => e.property_id === p.id && new Date(e.spent_on) >= ninetyAgo,
+    );
+
+    const activeMonths = new Set<string>();
+    propertyRecentIncome.forEach((i) => activeMonths.add(monthKey(new Date(i.received_on))));
+    propertyRecentExpenses.forEach((e) => activeMonths.add(monthKey(new Date(e.spent_on))));
+
+    const divisor = Math.max(1, activeMonths.size);
+
+    let inc = 0;
+    if (rentPeriods.length > 0) {
+      // average over the last 3 months
+      const monthKeys = [0, 1, 2].map((offset) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        return monthKey(d);
+      });
+      let sum = 0;
+      monthKeys.forEach((mKey) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return mKey >= start && (!end || mKey <= end);
+        });
+        sum += activePeriod ? activePeriod.amount : p.estimated_monthly_rent || 0;
+      });
+      inc = sum / 3;
+    } else {
+      inc = propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
+    }
+
+    const exp = propertyRecentExpenses.reduce((s, e) => s + Number(e.amount), 0) / divisor;
+
     const cf = inc - exp;
     const invested = Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0);
     const roi = roiFn({ annualNetCashFlow: cf * 12, totalInvested: invested });
@@ -134,5 +208,7 @@ export async function getDashboard(): Promise<DashboardData> {
     occupancyPct,
     trend,
     byProperty,
+    recentExpenses: expenses.slice(0, 5),
+    recentIncome: income.slice(0, 5),
   };
 }

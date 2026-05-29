@@ -195,17 +195,54 @@ function PropertyDetailPage() {
     const now = new Date();
     const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
 
-    const recentIncome = (incomeQ.data ?? []).filter((i) => new Date(i.received_on) >= ninety);
-    const monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
+    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
+    try {
+      const meta =
+        typeof property?.metadata === "string" ? JSON.parse(property.metadata) : property?.metadata;
+      if (meta && Array.isArray(meta.rentPeriods)) {
+        rentPeriods = meta.rentPeriods;
+      }
+    } catch {
+      // ignore
+    }
 
+    const recentIncome = (incomeQ.data ?? []).filter((i) => new Date(i.received_on) >= ninety);
     const recentExp = (expensesQ.data ?? []).filter((e) => new Date(e.spent_on) >= ninety);
-    const monthlyExpenses = recentExp.reduce((s, e) => s + Number(e.amount), 0) / 3;
+
+    const activeMonths = new Set<string>();
+    const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    recentIncome.forEach((i) => activeMonths.add(monthKey(new Date(i.received_on))));
+    recentExp.forEach((e) => activeMonths.add(monthKey(new Date(e.spent_on))));
+
+    const divisor = Math.max(1, activeMonths.size);
+
+    let monthlyIncome = 0;
+    if (rentPeriods.length > 0) {
+      const monthKeys = [0, 1, 2].map((offset) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        return monthKey(d);
+      });
+      let sum = 0;
+      monthKeys.forEach((mKey) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return mKey >= start && (!end || mKey <= end);
+        });
+        sum += activePeriod ? activePeriod.amount : property?.estimated_monthly_rent || 0;
+      });
+      monthlyIncome = sum / 3;
+    } else {
+      monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
+    }
+
+    const monthlyExpenses = recentExp.reduce((s, e) => s + Number(e.amount), 0) / divisor;
 
     const cashFlow = monthlyIncome - monthlyExpenses;
     const hasRecentIncome = recentIncome.length > 0;
 
     return { monthlyIncome, monthlyExpenses, cashFlow, hasRecentIncome };
-  }, [incomeQ.data, expensesQ.data]);
+  }, [incomeQ.data, expensesQ.data, property]);
 
   const invested = useMemo(() => {
     return Number(property?.purchase_price ?? 0) + Number(property?.renovation_cost ?? 0);

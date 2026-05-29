@@ -230,10 +230,7 @@ function SettingsPage() {
             </div>
           </div>
           <div className="mt-5 flex justify-end">
-            <Button
-              onClick={handleSaveClick}
-              disabled={saveMutation.isPending || isRecalculating}
-            >
+            <Button onClick={handleSaveClick} disabled={saveMutation.isPending || isRecalculating}>
               {isRecalculating ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
@@ -265,10 +262,7 @@ function SettingsPage() {
           </div>
         </SectionCard>
 
-        <SectionCard
-          title={t("settings.demo")}
-          description={t("settings.demoDesc")}
-        >
+        <SectionCard title={t("settings.demo")} description={t("settings.demoDesc")}>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => seedDemo.mutate()} disabled={seedDemo.isPending}>
               {seedDemo.isPending ? (
@@ -287,9 +281,7 @@ function SettingsPage() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t("settings.clearConfirm")}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("settings.clearConfirmDesc")}
-                  </AlertDialogDescription>
+                  <AlertDialogDescription>{t("settings.clearConfirmDesc")}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
@@ -316,9 +308,7 @@ function SettingsPage() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t("settings.deleteConfirm")}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("settings.deleteConfirmDesc")}
-                  </AlertDialogDescription>
+                  <AlertDialogDescription>{t("settings.deleteConfirmDesc")}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>

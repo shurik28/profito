@@ -265,7 +265,8 @@ export const en = {
   "settings.saving": "Saving…",
   "settings.saved": "Preferences saved",
   "settings.currency.convert.title": "Convert portfolio values?",
-  "settings.currency.convert.desc": "You are changing your primary currency from {from} to {to}. Would you like to automatically recalculate all property values, expenses, and incomes using today's exchange rates?",
+  "settings.currency.convert.desc":
+    "You are changing your primary currency from {from} to {to}. Would you like to automatically recalculate all property values, expenses, and incomes using today's exchange rates?",
   "settings.currency.convert.yes": "Recalculate values",
   "settings.currency.convert.no": "Change symbol only",
   "settings.currency.convert.loading": "Recalculating portfolio...",

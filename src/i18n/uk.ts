@@ -267,7 +267,8 @@ export const uk: Record<string, string> = {
   "settings.saving": "Збереження…",
   "settings.saved": "Налаштування збережено",
   "settings.currency.convert.title": "Конвертувати показники портфеля?",
-  "settings.currency.convert.desc": "Ви змінюєте основну валюту з {from} на {to}. Бажаєте автоматично перерахувати всі ціни нерухомості, витрати та доходи за сьогоднішнім курсом валют?",
+  "settings.currency.convert.desc":
+    "Ви змінюєте основну валюту з {from} на {to}. Бажаєте автоматично перерахувати всі ціни нерухомості, витрати та доходи за сьогоднішнім курсом валют?",
   "settings.currency.convert.yes": "Перерахувати за курсом",
   "settings.currency.convert.no": "Тільки змінити знак",
   "settings.currency.convert.loading": "Перераховуємо показники...",

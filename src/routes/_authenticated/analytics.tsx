@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { Lock, Sparkles, Plus } from "lucide-react";
 
 import { TopBar } from "@/components/app/TopBar";
 import { SectionCard } from "@/components/app/SectionCard";
@@ -13,6 +14,7 @@ import { ExpenseBreakdownChart } from "@/components/app/charts/ExpenseBreakdownC
 import { PropertyComparisonChart } from "@/components/app/charts/PropertyComparisonChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { getDashboard } from "@/services/dashboard";
 import { listExpenses } from "@/services/expenses";
 import { formatPercent } from "@/lib/format";
@@ -27,6 +29,8 @@ function AnalyticsPage() {
   const [view, setView] = useState<"monthly" | "yearly">("monthly");
   const dashQ = useQuery({ queryKey: ["dashboard"], queryFn: getDashboard });
   const expQ = useQuery({ queryKey: ["expenses"], queryFn: () => listExpenses() });
+
+  const propertiesCount = dashQ.data?.properties.length ?? 0;
 
   const trend = useMemo(() => {
     const base = dashQ.data?.trend ?? [];
@@ -91,7 +95,7 @@ function AnalyticsPage() {
           </Tabs>
         }
       />
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 relative">
         {empty ? (
           <EmptyState
             title="Not enough data yet"
@@ -115,11 +119,7 @@ function AnalyticsPage() {
                 loading={isLoading}
                 value={formatPercent(dashQ.data?.occupancyPct ?? 0, 0)}
               />
-              <KpiCard
-                label="Properties"
-                loading={isLoading}
-                value={`${dashQ.data?.properties.length ?? 0}`}
-              />
+              <KpiCard label="Properties" loading={isLoading} value={`${propertiesCount}`} />
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -172,6 +172,36 @@ function AnalyticsPage() {
                 />
               )}
             </SectionCard>
+
+            {propertiesCount === 1 && (
+              <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/55 backdrop-blur-[6px] p-6 text-center rounded-3xl">
+                <div className="max-w-md space-y-6 rounded-3xl border bg-card/85 p-8 shadow-2xl backdrop-blur-md">
+                  <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Lock className="size-6" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                      <Sparkles className="size-3" /> Premium Feature
+                    </div>
+                    <h3 className="text-2xl font-bold tracking-tight text-foreground">
+                      Unlock Portfolio Intelligence
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Advanced analytics, multi-property comparison matrices, and inflation-adjusted
+                      ROI tracking are designed for growing portfolios. Add a second property to
+                      unlock these insights automatically.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+                    <Button asChild className="rounded-xl">
+                      <Link to="/properties">
+                        <Plus className="size-4 mr-1.5" /> Add Second Property
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>
