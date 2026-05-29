@@ -56,8 +56,8 @@ function PropertyAnalyticsPage() {
   });
 
   const property = propertyQ.data;
-  const expenses = expensesQ.data ?? [];
-  const income = incomeQ.data ?? [];
+  const expenses = useMemo(() => expensesQ.data ?? [], [expensesQ.data]);
+  const income = useMemo(() => incomeQ.data ?? [], [incomeQ.data]);
 
   const stats = useMemo(() => {
     const now = new Date();

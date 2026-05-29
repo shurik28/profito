@@ -434,6 +434,7 @@ function StartPage() {
     }
     const t = setTimeout(() => submit.mutate(), 3200);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- submit object changes identity on every render; we only want to trigger on step/session changes
   }, [step, hasSession]);
 
   const canNext = useMemo(() => stepIsValid(effectiveStep, state), [effectiveStep, state]);

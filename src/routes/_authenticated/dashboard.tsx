@@ -294,7 +294,7 @@ function UpdateRentDialog({ property, trigger }: { property: Property; trigger: 
       // Update property in database
       await updateProperty(property.id, {
         estimated_monthly_rent: newRent,
-        metadata: meta,
+        metadata: meta as import("@/integrations/supabase/types").Json,
       });
 
       // Also create an income entry in standard DB table for the new rent period start

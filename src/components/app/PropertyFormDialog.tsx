@@ -266,6 +266,7 @@ export function PropertyFormDialog({
     setMRate("");
     setMTerm("");
     setMStart("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally reset only when dialog opens or property id changes
   }, [isOpen, property?.id]);
 
   // Hydrate mortgage fields when existing mortgage loads
