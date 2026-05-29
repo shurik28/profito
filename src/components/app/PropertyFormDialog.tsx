@@ -8,10 +8,8 @@ import {
   ArrowRight,
   Check,
   Home,
-  ImagePlus,
   Sparkles,
   Trash2,
-  Upload,
   Wallet,
 } from "lucide-react";
 
@@ -54,10 +52,8 @@ import { EUROPEAN_COUNTRIES } from "@/services/countries";
 import { useCurrency } from "@/hooks/use-profile";
 
 import {
-  addPhotosToProperty,
   createProperty,
   deleteProperty,
-  MAX_PROPERTY_PHOTO_BYTES,
   updateProperty,
   USAGE_STATUS_LABELS,
   type Property,
@@ -125,12 +121,6 @@ const EDIT_STEPS = [
     title: "Helpful details",
     helper: "Optional context that improves your property intelligence.",
     icon: Sparkles,
-  },
-  {
-    id: "photos",
-    title: "Photos and notes",
-    helper: "Keep the property visual and personal.",
-    icon: ImagePlus,
   },
 ] as const;
 
@@ -204,7 +194,6 @@ export function PropertyFormDialog({
   const [usageStatus, setUsageStatus] = useState<UsageStatus | undefined>(
     (property?.usage_status as UsageStatus | undefined) ?? undefined,
   );
-  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
   // Mortgage (optional progressive section)
   const [hasMortgage, setHasMortgage] = useState(false);
@@ -259,7 +248,6 @@ export function PropertyFormDialog({
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
     setNotes(property?.notes ?? "");
     setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
-    setPhotoFiles([]);
     setShowAdvancedDetails(false);
     setHasMortgage(false);
     setMPrincipal("");
@@ -360,10 +348,6 @@ export function PropertyFormDialog({
         await deleteMortgageForProperty(savedProperty.id);
       }
 
-      if (photoFiles.length > 0) {
-        return addPhotosToProperty(savedProperty.id, photoFiles);
-      }
-
       return savedProperty;
     },
     onSuccess: (savedProperty) => {
@@ -375,7 +359,6 @@ export function PropertyFormDialog({
       toast.success(property ? "Property updated" : "Property added");
       setOpen(false);
       setStep(0);
-      setPhotoFiles([]);
     },
 
     onError: (e: Error) => toast.error(e.message),
@@ -389,33 +372,10 @@ export function PropertyFormDialog({
       toast.success("Property deleted successfully");
       setOpen(false);
       setStep(0);
-      setPhotoFiles([]);
       navigate({ to: "/properties" });
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
-  const handleAddPhotoFiles = (files: FileList | null) => {
-    if (!files) return;
-    const validFiles: File[] = [];
-    const rejected: string[] = [];
-
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith("image/")) continue;
-      if (file.size > MAX_PROPERTY_PHOTO_BYTES) {
-        rejected.push(file.name);
-        continue;
-      }
-      validFiles.push(file);
-    }
-
-    if (rejected.length > 0) {
-      toast.error("Photos must be 1 MB or smaller");
-    }
-    if (validFiles.length > 0) {
-      setPhotoFiles((current) => [...current, ...validFiles]);
-    }
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -846,24 +806,12 @@ export function PropertyFormDialog({
                   </div>
                 </div>
               )}
-            </Section>
-          )}
-
-          {step === 3 && (
-            <Section title="Make it visual">
-              <PhotoStaging
-                files={photoFiles}
-                existingCount={property?.photos?.length ?? 0}
-                onAdd={handleAddPhotoFiles}
-                onRemove={(index) =>
-                  setPhotoFiles((current) => current.filter((_, i) => i !== index))
-                }
-              />
+              {/* Private Notes */}
               <div className="space-y-1.5">
                 <Label htmlFor="notes">Private notes</Label>
                 <Textarea
                   id="notes"
-                  rows={4}
+                  rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Plans, reminders, tenant context..."
@@ -948,85 +896,6 @@ export function PropertyFormDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function PhotoStaging({
-  files,
-  existingCount,
-  onAdd,
-  onRemove,
-}: {
-  files: File[];
-  existingCount: number;
-  onAdd: (files: FileList | null) => void;
-  onRemove: (index: number) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition hover:border-primary hover:bg-primary/5"
-      >
-        <Upload className="size-5 text-muted-foreground" />
-        <span className="font-medium">Add photos before saving</span>
-        <span className="text-xs text-muted-foreground">
-          JPG, PNG or WebP · up to 1 MB each
-          {existingCount > 0 ? ` · ${existingCount} already saved` : ""}
-        </span>
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          onAdd(e.target.files);
-          e.target.value = "";
-        }}
-      />
-
-      {files.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {files.map((file, index) => (
-            <StagedPhoto
-              key={`${file.name}-${file.lastModified}-${index}`}
-              file={file}
-              onRemove={() => onRemove(index)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StagedPhoto({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const previewUrl = useMemo(() => URL.createObjectURL(file), [file]);
-
-  useEffect(() => {
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
-
-  return (
-    <div className="group relative aspect-square overflow-hidden rounded-lg bg-muted">
-      <img src={previewUrl} alt="" className="size-full object-cover" />
-      <Button
-        type="button"
-        size="icon"
-        variant="destructive"
-        className="absolute right-1.5 top-1.5 size-7 opacity-0 transition group-hover:opacity-100"
-        onClick={onRemove}
-      >
-        <Trash2 className="size-3.5" />
-      </Button>
-      <div className="absolute inset-x-0 bottom-0 bg-background/85 px-2 py-1 text-[10px] backdrop-blur">
-        <p className="truncate">{file.name}</p>
-      </div>
-    </div>
   );
 }
 

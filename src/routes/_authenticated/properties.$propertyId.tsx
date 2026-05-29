@@ -22,10 +22,11 @@ import {
   Percent,
   Compass,
   Camera,
+  ImagePlus,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
 
 import { TopBar } from "@/components/app/TopBar";
 import { SectionCard } from "@/components/app/SectionCard";
@@ -42,6 +43,12 @@ import { MarketRentHelper } from "@/components/app/MarketRentHelper";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,7 +67,7 @@ import {
   getProperty,
   USAGE_STATUS_LABELS,
   type UsageStatus,
-  uploadPropertyPhoto,
+  addPhotosToProperty,
   updateProperty,
 } from "@/services/properties";
 import { listExpenses } from "@/services/expenses";
@@ -83,12 +90,155 @@ export const Route = createFileRoute("/_authenticated/properties/$propertyId")({
   component: PropertyDetailPage,
 });
 
+function QuickPhotoDialog({
+  property,
+  open,
+  onOpenChange,
+}: {
+  property: NonNullable<Awaited<ReturnType<typeof import("@/services/properties").getProperty>>>;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const qc = useQueryClient();
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+
+  const handleFiles = (fileList: FileList | null) => {
+    if (!fileList) return;
+    const valid = Array.from(fileList).filter(
+      (f) => f.type.startsWith("image/") && f.size <= 1024 * 1024,
+    );
+    const rejected = Array.from(fileList).filter(
+      (f) => !f.type.startsWith("image/") || f.size > 1024 * 1024,
+    );
+    if (rejected.length) toast.error("Photos must be images ≤ 1 MB");
+    if (!valid.length) return;
+    setFiles((prev) => [...prev, ...valid]);
+    const urls = valid.map((f) => URL.createObjectURL(f));
+    setPreviews((prev) => [...prev, ...urls]);
+  };
+
+  const removeFile = (idx: number) => {
+    URL.revokeObjectURL(previews[idx]);
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setPreviews((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!files.length) throw new Error("Select at least one photo");
+      return addPhotosToProperty(property.id, files);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["property", property.id] });
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      toast.success("Photos uploaded");
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setFiles([]);
+      setPreviews([]);
+      onOpenChange(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleClose = (v: boolean) => {
+    if (uploadMutation.isPending) return;
+    if (!v) {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setFiles([]);
+      setPreviews([]);
+    }
+    onOpenChange(v);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ImagePlus className="size-4 text-primary" />
+            Add Photos
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <label className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border/60 bg-muted/30 p-8 cursor-pointer hover:bg-muted/50 hover:border-primary/40 transition">
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+            <ImagePlus className="size-8 text-muted-foreground/50" />
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">Click to select photos</p>
+              <p className="text-xs text-muted-foreground mt-0.5">JPEG, PNG, WebP · max 1 MB each</p>
+            </div>
+          </label>
+
+          {previews.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {previews.map((url, idx) => (
+                <div key={url} className="relative group aspect-square overflow-hidden rounded-xl border bg-muted">
+                  <img src={url} alt="" className="size-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeFile(idx)}
+                    className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition text-white text-xs font-semibold"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {files.length > 0 && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ImagePlus className="size-3.5 text-primary" />
+              <span>
+                <span className="font-semibold text-foreground">{files.length}</span>{" "}
+                {files.length === 1 ? "photo" : "photos"} ready to upload
+              </span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={() => handleClose(false)} disabled={uploadMutation.isPending}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => uploadMutation.mutate()}
+            disabled={!files.length || uploadMutation.isPending}
+          >
+            {uploadMutation.isPending ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Uploading…
+              </>
+            ) : (
+              <>
+                <ImagePlus className="size-3.5" />
+                Save {files.length > 0 ? `${files.length} ` : ""}Photo{files.length !== 1 ? "s" : ""}
+              </>
+            )}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function PropertyDetailPage() {
   const { propertyId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
   const [editOpen, setEditOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [rentAmount, setRentAmount] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -148,47 +298,6 @@ function PropertyDetailPage() {
 
   const property = propertyQ.data;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
-
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleUploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !property) return;
-
-    if (file.size > 1024 * 1024) {
-      toast.error("Photo must be 1 MB or smaller");
-      return;
-    }
-
-    try {
-      setIsUploadingPhoto(true);
-      const uploadedPath = await uploadPropertyPhoto(file);
-      const currentPhotos = property.photos ?? [];
-      const updatedPhotos = currentPhotos.includes(uploadedPath)
-        ? currentPhotos
-        : [...currentPhotos, uploadedPath];
-
-      await updateProperty(property.id, {
-        photo_url: uploadedPath,
-        photos: updatedPhotos,
-      });
-
-      qc.invalidateQueries({ queryKey: ["property", property.id] });
-      qc.invalidateQueries({ queryKey: ["properties"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-
-      toast.success("Cover photo updated successfully");
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to upload photo";
-      toast.error(message);
-    } finally {
-      setIsUploadingPhoto(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    }
-  };
 
   // Statistics calculation (last 90 days averaged to monthly)
   const stats = useMemo(() => {
@@ -515,23 +624,11 @@ function PropertyDetailPage() {
                     variant="secondary"
                     size="icon"
                     className="size-9 rounded-full bg-background/85 shadow-sm backdrop-blur transition hover:scale-105 active:scale-95"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploadingPhoto}
+                    onClick={() => setPhotoOpen(true)}
                     title={photoUrl ? "Change cover photo" : "Add cover photo"}
                   >
-                    {isUploadingPhoto ? (
-                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                    ) : (
-                      <Camera className="size-4 text-foreground" />
-                    )}
+                    <Camera className="size-4 text-foreground" />
                   </Button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleUploadPhoto}
-                  />
                 </div>
 
                 {/* Overlaid Badges */}
@@ -1098,6 +1195,7 @@ function PropertyDetailPage() {
 
             {/* Edit Modal Component */}
             <PropertyFormDialog property={property} open={editOpen} onOpenChange={setEditOpen} />
+            <QuickPhotoDialog property={property} open={photoOpen} onOpenChange={setPhotoOpen} />
           </>
         )}
       </main>
