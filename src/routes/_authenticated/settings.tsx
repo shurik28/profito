@@ -333,7 +333,7 @@ function SettingsPage() {
       </main>
 
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
+        <AlertDialogContent className="rounded-2xl border-border/60 bg-card sm:max-w-[540px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-semibold text-foreground">
               {t("settings.currency.convert.title")}
