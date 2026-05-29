@@ -298,21 +298,21 @@ export function PropertyFormDialog({
     mutationFn: async () => {
       const parsed = schema.safeParse({
         name,
-        address: address || undefined,
+        address: address.trim() || undefined,
         property_type: propertyType,
-        country: country || undefined,
-        city: city || undefined,
-        area_sqm: areaSqm || undefined,
-        rooms: rooms || undefined,
+        country: country.trim() || undefined,
+        city: city.trim() || undefined,
+        area_sqm: areaSqm.trim() ? Number(areaSqm) : undefined,
+        rooms: rooms.trim() ? Number(rooms) : undefined,
         furnished,
         renovation_level: renovationLevel,
         usage_status: usageStatus,
         purchase_date: purchaseDate || undefined,
-        purchase_price: purchasePrice || 0,
-        renovation_cost: renovationCost || 0,
-        estimated_value: estimatedValue || undefined,
-        estimated_monthly_rent: estimatedRent || undefined,
-        notes: notes || undefined,
+        purchase_price: purchasePrice.trim() ? Number(purchasePrice) : 0,
+        renovation_cost: renovationCost.trim() ? Number(renovationCost) : 0,
+        estimated_value: estimatedValue.trim() ? Number(estimatedValue) : undefined,
+        estimated_monthly_rent: estimatedRent.trim() ? Number(estimatedRent) : undefined,
+        notes: notes.trim() || undefined,
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
       const d = parsed.data;

@@ -207,6 +207,152 @@ function StoryCard({
   );
 }
 
+function QuickPhotoDialog({
+  property,
+  open,
+  onOpenChange,
+}: {
+  property: Property;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const qc = useQueryClient();
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+
+  // Generate object-URL previews whenever files change
+  const handleFiles = (fileList: FileList | null) => {
+    if (!fileList) return;
+    const valid = Array.from(fileList).filter(
+      (f) => f.type.startsWith("image/") && f.size <= 1024 * 1024,
+    );
+    const rejected = Array.from(fileList).filter(
+      (f) => !f.type.startsWith("image/") || f.size > 1024 * 1024,
+    );
+    if (rejected.length) toast.error("Photos must be images ≤ 1 MB");
+    if (!valid.length) return;
+    setFiles((prev) => [...prev, ...valid]);
+    const urls = valid.map((f) => URL.createObjectURL(f));
+    setPreviews((prev) => [...prev, ...urls]);
+  };
+
+  const removeFile = (idx: number) => {
+    URL.revokeObjectURL(previews[idx]);
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setPreviews((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!files.length) throw new Error("Select at least one photo");
+      const { addPhotosToProperty } = await import("@/services/properties");
+      return addPhotosToProperty(property.id, files);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["property", property.id] });
+      toast.success("Photos uploaded");
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setFiles([]);
+      setPreviews([]);
+      onOpenChange(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleClose = (v: boolean) => {
+    if (uploadMutation.isPending) return;
+    if (!v) {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setFiles([]);
+      setPreviews([]);
+    }
+    onOpenChange(v);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ImagePlus className="size-4 text-primary" />
+            Add Photos
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Drop zone */}
+          <label className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border/60 bg-muted/30 p-8 cursor-pointer hover:bg-muted/50 hover:border-primary/40 transition">
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+            <ImagePlus className="size-8 text-muted-foreground/50" />
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">Click to select photos</p>
+              <p className="text-xs text-muted-foreground mt-0.5">JPEG, PNG, WebP · max 1 MB each</p>
+            </div>
+          </label>
+
+          {/* Previews grid */}
+          {previews.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {previews.map((url, idx) => (
+                <div key={url} className="relative group aspect-square overflow-hidden rounded-xl border bg-muted">
+                  <img src={url} alt="" className="size-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeFile(idx)}
+                    className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition text-white text-xs font-semibold"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* File count badge */}
+          {files.length > 0 && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ImagePlus className="size-3.5 text-primary" />
+              <span>
+                <span className="font-semibold text-foreground">{files.length}</span>{" "}
+                {files.length === 1 ? "photo" : "photos"} ready to upload
+              </span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={() => handleClose(false)} disabled={uploadMutation.isPending}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => uploadMutation.mutate()}
+            disabled={!files.length || uploadMutation.isPending}
+          >
+            {uploadMutation.isPending ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Uploading…
+              </>
+            ) : (
+              <>
+                <ImagePlus className="size-3.5" />
+                Save {files.length > 0 ? `${files.length} ` : ""}Photo{files.length !== 1 ? "s" : ""}
+              </>
+            )}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function UpdateRentDialog({ property, trigger }: { property: Property; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(property?.estimated_monthly_rent?.toString() ?? "");
@@ -490,6 +636,7 @@ function SinglePropertyRecentActivity({
 
 function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   const [editOpen, setEditOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const singleStat = data.byProperty[0];
   const p = singleStat?.property;
   const currency = useCurrency();
@@ -608,14 +755,6 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           className="absolute inset-0 z-10"
         />
 
-        {/* Subtle premium hover overlay */}
-        <div className="absolute inset-0 bg-primary/[0.01] opacity-0 group-hover:opacity-100 transition duration-200 pointer-events-none z-0 flex items-center justify-center">
-          <div className="bg-background/90 text-foreground text-xs font-semibold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 border border-border/50 transition duration-300 transform translate-y-2 group-hover:translate-y-0">
-            <Eye className="size-3.5 text-muted-foreground" />
-            <span>View Details</span>
-          </div>
-        </div>
-
         {/* Actions inside the card (top-right) */}
         <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
           <Button
@@ -638,7 +777,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setEditOpen(true);
+              setPhotoOpen(true);
             }}
           >
             <ImagePlus className="size-3.5 text-muted-foreground" />
@@ -646,7 +785,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           </Button>
         </div>
 
-        {/* Photo with occupancy status overlay */}
+        {/* Photo with occupancy status overlay + View Details centered */}
         <div className="relative aspect-[16/10] w-full md:w-64 shrink-0 overflow-hidden rounded-2xl bg-muted border z-0">
           {photoUrl ? (
             <img
@@ -659,6 +798,13 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
               <Building2 className="size-10" />
             </div>
           )}
+          {/* View Details centered on hover */}
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+            <div className="bg-background/90 text-foreground text-xs font-semibold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 border border-border/50 translate-y-1 group-hover:translate-y-0 transition-transform duration-200">
+              <Eye className="size-3.5 text-muted-foreground" />
+              <span>View Details</span>
+            </div>
+          </div>
           <span
             className={cn(
               "absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-semibold backdrop-blur shadow-sm",
@@ -858,6 +1004,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
       />
 
       <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
+      <QuickPhotoDialog property={p} open={photoOpen} onOpenChange={setPhotoOpen} />
     </div>
   );
 }
