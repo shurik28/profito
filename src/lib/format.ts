@@ -8,6 +8,7 @@ export function formatMoney(
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
+      currencyDisplay: "narrowSymbol",
       maximumFractionDigits: 0,
       ...opts,
     }).format(value);
