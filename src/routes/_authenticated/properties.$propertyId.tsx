@@ -1196,7 +1196,18 @@ function PropertyDetailPage() {
                                 {deltaText}
                               </div>
                               <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
-                                {formatMonth(period.startDate)} — {period.endDate ? formatMonth(period.endDate) : <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">Active</span>}
+                                {formatMonth(period.startDate)} — {period.endDate ? formatMonth(period.endDate) : (() => {
+                                  if (!property?.usage_status || property.usage_status === "rented") {
+                                    return <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">Active</span>;
+                                  }
+                                  if (property.usage_status === "renovating" || property.usage_status === "not_ready") {
+                                    return <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">Expected</span>;
+                                  }
+                                  if (property.usage_status === "vacant") {
+                                    return <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">Vacant</span>;
+                                  }
+                                  return <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">Personal</span>;
+                                })()}
                               </div>
                             </div>
                           </div>
