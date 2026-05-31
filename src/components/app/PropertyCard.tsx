@@ -99,7 +99,7 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
         type="button"
         variant="secondary"
         size="icon"
-        className="absolute left-3 top-3 size-9 rounded-full bg-background/85 shadow-sm backdrop-blur"
+        className="absolute right-3 bottom-3 size-9 rounded-full bg-background/85 shadow-sm backdrop-blur"
         onClick={() => setEditOpen(true)}
         title="Edit property"
       >
@@ -125,7 +125,7 @@ function UsageStatusBadge({ status }: { status: UsageStatus | null }) {
   return (
     <span
       className={cn(
-        "absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
+        "absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium backdrop-blur",
         isRented ? "text-success" : isUnset ? "text-muted-foreground" : "text-foreground",
       )}
     >
