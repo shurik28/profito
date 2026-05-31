@@ -9,16 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-
-const schema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(8, "Use at least 8 characters").max(72),
-});
+import { useTranslation } from "@/i18n";
 
 export function InlineSignup({
   onAuthenticated,
-  title = "Create your secure account to save your investment insights",
-  description = "Takes a few seconds. You can finish onboarding right after.",
+  title,
+  description,
   redirectTo,
 }: {
   onAuthenticated: () => void;
@@ -26,10 +22,14 @@ export function InlineSignup({
   description?: string;
   redirectTo?: string;
 }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const displayTitle = title || t("ob.inline.title");
+  const displayDescription = description || t("ob.inline.desc");
 
   const onGoogle = async () => {
     setLoading(true);
@@ -46,6 +46,11 @@ export function InlineSignup({
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const schema = z.object({
+      email: z.string().email(t("auth.invalidEmail")),
+      password: z.string().min(8, t("auth.passwordMin")).max(72),
+    });
+
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
@@ -63,7 +68,7 @@ export function InlineSignup({
         toast.error(error.message);
         return;
       }
-      toast.success("Account ready — let's continue.");
+      toast.success(t("ob.inline.accountReady"));
       onAuthenticated();
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -72,7 +77,7 @@ export function InlineSignup({
         toast.error(error.message);
         return;
       }
-      toast.success("Welcome back.");
+      toast.success(t("ob.inline.welcomeBack"));
       onAuthenticated();
     }
   };
@@ -83,8 +88,8 @@ export function InlineSignup({
         <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <ShieldCheck className="size-6" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{displayTitle}</h1>
+        <p className="text-sm text-muted-foreground">{displayDescription}</p>
       </div>
 
       <div className="space-y-4 rounded-2xl border bg-card p-5">
@@ -101,34 +106,34 @@ export function InlineSignup({
               d="M12 11v3.4h4.8c-.2 1.3-1.6 3.7-4.8 3.7-2.9 0-5.2-2.4-5.2-5.3S9.1 7.5 12 7.5c1.6 0 2.7.7 3.3 1.3l2.3-2.2C16.1 5.2 14.2 4.3 12 4.3 7.7 4.3 4.3 7.8 4.3 12s3.4 7.7 7.7 7.7c4.5 0 7.4-3.2 7.4-7.6 0-.5 0-.8-.1-1.1H12z"
             />
           </svg>
-          Continue with Google
+          {t("auth.continueWithGoogle")}
         </Button>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <Separator className="flex-1" /> or with email
+          <Separator className="flex-1" /> {t("auth.or")}
           <Separator className="flex-1" />
         </div>
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="signup-email">Email</Label>
+            <Label htmlFor="signup-email">{t("auth.email")}</Label>
             <Input
               id="signup-email"
               type="email"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t("auth.emailPlaceholder")}
               className="h-12"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="signup-password">Password</Label>
+            <Label htmlFor="signup-password">{t("auth.password")}</Label>
             <Input
               id="signup-password"
               type="password"
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "signup" ? "At least 8 characters" : "••••••••"}
+              placeholder={mode === "signup" ? t("auth.passwordPlaceholder") : "••••••••"}
               className="h-12"
             />
           </div>
@@ -136,26 +141,26 @@ export function InlineSignup({
             {loading ? (
               <Loader2 className="size-4 animate-spin" />
             ) : mode === "signup" ? (
-              "Save my progress"
+              t("ob.inline.saveProgress")
             ) : (
-              "Sign in & continue"
+              t("ob.inline.signInContinue")
             )}
           </Button>
         </form>
         <p className="text-center text-xs text-muted-foreground">
-          {mode === "signup" ? "Already have an account?" : "New to Profito?"}{" "}
+          {mode === "signup" ? t("auth.haveAccount") : t("ob.inline.newToProfito")}{" "}
           <button
             type="button"
             className="font-medium text-foreground underline-offset-4 hover:underline"
             onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
           >
-            {mode === "signup" ? "Sign in instead" : "Create one"}
+            {mode === "signup" ? t("ob.inline.signInInstead") : t("auth.createOne")}
           </button>
         </p>
       </div>
 
       <p className="text-center text-xs text-muted-foreground">
-        Encrypted &middot; Private &middot; Only visible to you
+        {t("ob.inline.privacyFooter")}
       </p>
     </div>
   );

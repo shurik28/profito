@@ -25,10 +25,12 @@ import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { simulate, type CalculatorInputs } from "@/analytics/finance";
-import { formatPercent } from "@/lib/format";
+import { formatPercent, formatMoney } from "@/lib/format";
+import { useTranslation, t, type TranslationKey } from "@/i18n";
+import { useCurrency } from "@/hooks/use-profile";
 
 export const Route = createFileRoute("/_authenticated/calculator")({
-  head: () => ({ meta: [{ title: "Calculator — Profito" }] }),
+  head: () => ({ meta: [{ title: t("calc.pageTitle") }] }),
   component: CalculatorPage,
 });
 
@@ -76,6 +78,7 @@ type StepDef = {
 };
 
 function CalculatorPage() {
+  const { t } = useTranslation();
   const [simple, setSimple] = useState<SimpleInputs>(defaultSimple);
   const [advanced, setAdvanced] = useState<AdvancedInputs>(defaultAdvanced);
   const [step, setStep] = useState(0);
@@ -86,38 +89,38 @@ function CalculatorPage() {
       {
         id: "price",
         icon: Building2,
-        title: "How much does the property cost?",
-        hint: "The total price you'd pay for it today.",
+        title: t("calc.q.price.t"),
+        hint: t("calc.q.price.h"),
       },
       {
         id: "rent",
         icon: Wallet,
-        title: "How much rent could it bring in each month?",
-        hint: "A realistic monthly rent — not the best case.",
+        title: t("calc.q.rent.t"),
+        hint: t("calc.q.rent.h"),
       },
       {
         id: "expenses",
         icon: Receipt,
-        title: "Roughly how much will it cost to run each month?",
-        hint: "Utilities, maintenance, taxes, insurance — anything except the mortgage.",
+        title: t("calc.q.expenses.t"),
+        hint: t("calc.q.expenses.h"),
       },
       {
         id: "mortgage",
         icon: Landmark,
-        title: "Will you take a mortgage?",
-        hint: "We'll estimate the loan based on a typical rate.",
+        title: t("calc.q.mortgage.t"),
+        hint: t("calc.q.mortgage.h"),
       },
     ];
     if (simple.hasMortgage) {
       base.push({
         id: "down",
         icon: PiggyBank,
-        title: "How much will you put down?",
-        hint: "Your own money — the rest is the loan.",
+        title: t("calc.q.down.t"),
+        hint: t("calc.q.down.h"),
       });
     }
     return base;
-  }, [simple.hasMortgage]);
+  }, [simple.hasMortgage, t]);
 
   const progress = ((step + (done ? 1 : 0)) / steps.length) * 100;
 
@@ -158,8 +161,8 @@ function CalculatorPage() {
   return (
     <>
       <TopBar
-        title="Investment Calculator"
-        description="A few quick questions — we'll handle the math."
+        title={t("calc.title")}
+        description={t("calc.desc")}
       />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-10">
         {!done ? (
@@ -171,6 +174,7 @@ function CalculatorPage() {
             setSimple={setSimple}
             onNext={next}
             onBack={back}
+            t={t}
           />
         ) : (
           <ResultsView
@@ -180,6 +184,7 @@ function CalculatorPage() {
             setAdvanced={setAdvanced}
             onBack={back}
             onRestart={restart}
+            t={t}
           />
         )}
       </main>
@@ -197,6 +202,7 @@ function WizardView({
   setSimple,
   onNext,
   onBack,
+  t,
 }: {
   steps: StepDef[];
   step: number;
@@ -205,9 +211,12 @@ function WizardView({
   setSimple: (s: SimpleInputs) => void;
   onNext: () => void;
   onBack: () => void;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }) {
   const current = steps[step];
   const Icon = current.icon;
+  const currency = useCurrency();
+  const { bcp47 } = useTranslation();
 
   const canContinue = (() => {
     switch (current.id) {
@@ -225,6 +234,9 @@ function WizardView({
         return true;
     }
   })();
+
+  const formattedDown = formatMoney(simple.purchasePrice * (simple.downPaymentPct / 100), currency, bcp47);
+  const formattedLoan = formatMoney(simple.purchasePrice * (1 - simple.downPaymentPct / 100), currency, bcp47);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -255,7 +267,7 @@ function WizardView({
               value={simple.monthlyRent}
               onChange={(v) => setSimple({ ...simple, monthlyRent: v })}
               suggestions={[800, 1500, 2200, 3000]}
-              suffix="/ month"
+              suffix={t("calc.suffix.month")}
             />
           )}
           {current.id === "expenses" && (
@@ -263,21 +275,21 @@ function WizardView({
               value={simple.monthlyExpenses}
               onChange={(v) => setSimple({ ...simple, monthlyExpenses: v })}
               suggestions={[150, 300, 500, 800]}
-              suffix="/ month"
+              suffix={t("calc.suffix.month")}
             />
           )}
           {current.id === "mortgage" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <ChoiceCard
                 selected={simple.hasMortgage}
-                title="Yes, with a mortgage"
-                description="I'll borrow part of the price."
+                title={t("calc.mortgage.yes")}
+                description={t("calc.mortgage.yesDesc")}
                 onClick={() => setSimple({ ...simple, hasMortgage: true })}
               />
               <ChoiceCard
                 selected={!simple.hasMortgage}
-                title="No, all cash"
-                description="I'll pay the full amount upfront."
+                title={t("calc.mortgage.no")}
+                description={t("calc.mortgage.noDesc")}
                 onClick={() => setSimple({ ...simple, hasMortgage: false })}
               />
             </div>
@@ -285,7 +297,7 @@ function WizardView({
           {current.id === "down" && (
             <div className="space-y-6">
               <div className="flex items-end justify-between">
-                <span className="text-sm text-muted-foreground">Down payment</span>
+                <span className="text-sm text-muted-foreground">{t("calc.down.label")}</span>
                 <span className="text-3xl font-semibold tabular-nums">
                   {simple.downPaymentPct}%
                 </span>
@@ -297,16 +309,8 @@ function WizardView({
                 step={1}
                 onValueChange={(v) => setSimple({ ...simple, downPaymentPct: v[0] })}
               />
-              <div className="rounded-xl bg-muted/50 px-4 py-3 text-sm">
-                You'll put down{" "}
-                <span className="font-semibold">
-                  <Money value={simple.purchasePrice * (simple.downPaymentPct / 100)} />
-                </span>{" "}
-                and borrow{" "}
-                <span className="font-semibold">
-                  <Money value={simple.purchasePrice * (1 - simple.downPaymentPct / 100)} />
-                </span>
-                .
+              <div className="rounded-xl bg-muted/50 px-4 py-3 text-sm font-medium">
+                {t("calc.down.summary", { down: formattedDown, loan: formattedLoan })}
               </div>
             </div>
           )}
@@ -315,7 +319,7 @@ function WizardView({
         <div className="mt-10 flex items-center justify-between gap-3">
           <Button type="button" variant="ghost" onClick={onBack} disabled={step === 0}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {t("calc.back")}
           </Button>
           <Button
             type="button"
@@ -324,7 +328,7 @@ function WizardView({
             disabled={!canContinue}
             className="min-w-[140px]"
           >
-            {step === steps.length - 1 ? "See results" : "Continue"}
+            {step === steps.length - 1 ? t("calc.seeResults") : t("calc.continue")}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
@@ -419,6 +423,7 @@ function ResultsView({
   setAdvanced,
   onBack,
   onRestart,
+  t,
 }: {
   result: ReturnType<typeof simulate>;
   simple: SimpleInputs;
@@ -426,16 +431,17 @@ function ResultsView({
   setAdvanced: (a: AdvancedInputs) => void;
   onBack: () => void;
   onRestart: () => void;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }) {
   const score = scoreFromVerdict(result.verdict, result.roi);
-  const verdictMeta = verdictCopy(result.verdict);
+  const verdictMeta = verdictCopy(result.verdict, t);
 
   return (
     <div className="space-y-6">
       <div className={cn("rounded-3xl border p-6 sm:p-8", verdictMeta.bg)}>
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5" />
-          Your investment summary
+          {t("calc.summary")}
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
           {verdictMeta.headline}
@@ -446,7 +452,7 @@ function ResultsView({
 
         <div className="mt-6 flex items-end gap-3">
           <div className="text-5xl font-semibold tabular-nums sm:text-6xl">{score}</div>
-          <div className="pb-2 text-sm text-muted-foreground">/ 100</div>
+          <div className="pb-2 text-sm text-muted-foreground">{t("calc.score")}</div>
         </div>
         <Progress value={score} className="mt-3 h-2" />
       </div>
@@ -454,63 +460,63 @@ function ResultsView({
       <div className="grid gap-3 sm:grid-cols-2">
         <ResultCard
           icon={Wallet}
-          label="Monthly profit"
+          label={t("calc.monthly")}
           value={<Money value={result.monthlyCashFlow} signed />}
-          hint="What's left after expenses & mortgage each month."
+          hint={t("calc.monthlyHint")}
         />
         <ResultCard
           icon={TrendingUp}
-          label="Yearly profit"
+          label={t("calc.yearly")}
           value={<Money value={result.annualCashFlow} signed />}
-          hint="Monthly profit × 12."
+          hint={t("calc.yearlyHint")}
         />
         <ResultCard
           icon={CalendarClock}
-          label="Estimated payback"
-          value={result.paybackYears ? `${result.paybackYears.toFixed(1)} years` : "Not yet"}
-          hint="Time to earn back your initial investment."
+          label={t("calc.payback")}
+          value={result.paybackYears ? t("calc.payback.years", { n: result.paybackYears.toFixed(1) }) : t("calc.payback.none")}
+          hint={t("calc.paybackHint")}
         />
         <ResultCard
           icon={Building2}
-          label="Long-term growth"
+          label={t("calc.growth")}
           value={
             <Money
               value={result.yearly[result.yearly.length - 1]?.propertyValue ?? simple.purchasePrice}
             />
           }
-          hint={`Estimated property value in ${advanced.holdingYears} years.`}
+          hint={t("calc.growthHint", { years: advanced.holdingYears })}
         />
       </div>
 
       <div className="rounded-2xl border bg-card p-5 ring-1 ring-black/[0.02] dark:ring-white/[0.04]">
-        <div className="text-sm font-semibold">Quick recap</div>
+        <div className="text-sm font-semibold">{t("calc.recap.title")}</div>
         <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
           <li>
-            • Property price:{" "}
+            • {t("calc.recap.price")}{" "}
             <span className="text-foreground">
               <Money value={simple.purchasePrice} />
             </span>
           </li>
           <li>
-            • Expected rent:{" "}
+            • {t("calc.recap.rent")}{" "}
             <span className="text-foreground">
-              <Money value={simple.monthlyRent} /> / mo
+              <Money value={simple.monthlyRent} />{t("calc.recap.rentSuffix")}
             </span>
           </li>
           <li>
-            • Monthly costs:{" "}
+            • {t("calc.recap.expenses")}{" "}
             <span className="text-foreground">
-              <Money value={simple.monthlyExpenses} /> / mo
+              <Money value={simple.monthlyExpenses} />{t("calc.recap.rentSuffix")}
             </span>
           </li>
           <li>
-            • Financing:{" "}
+            • {t("calc.recap.financing")}{" "}
             <span className="text-foreground">
-              {simple.hasMortgage ? `Mortgage, ${simple.downPaymentPct}% down` : "All cash"}
+              {simple.hasMortgage ? t("calc.recap.mortgageText", { down: simple.downPaymentPct }) : t("calc.recap.cashText")}
             </span>
           </li>
           <li>
-            • Your investment:{" "}
+            • {t("calc.recap.invested")}{" "}
             <span className="text-foreground">
               <Money value={result.totalInvested} />
             </span>
@@ -523,16 +529,17 @@ function ResultsView({
         advanced={advanced}
         setAdvanced={setAdvanced}
         hasMortgage={simple.hasMortgage}
+        t={t}
       />
 
       <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
         <Button variant="ghost" onClick={onBack}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Edit answers
+          {t("calc.edit")}
         </Button>
         <Button variant="outline" onClick={onRestart}>
           <RotateCcw className="mr-2 h-4 w-4" />
-          Start over
+          {t("calc.restart")}
         </Button>
       </div>
     </div>
@@ -567,11 +574,13 @@ function AdvancedPanel({
   advanced,
   setAdvanced,
   hasMortgage,
+  t,
 }: {
   result: ReturnType<typeof simulate>;
   advanced: AdvancedInputs;
   setAdvanced: (a: AdvancedInputs) => void;
   hasMortgage: boolean;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }) {
   const [open, setOpen] = useState(false);
   const update = <K extends keyof AdvancedInputs>(key: K, value: AdvancedInputs[K]) =>
@@ -586,9 +595,9 @@ function AdvancedPanel({
             className="flex w-full items-center justify-between px-5 py-4 text-left"
           >
             <div>
-              <div className="text-sm font-semibold">Advanced analysis</div>
+              <div className="text-sm font-semibold">{t("calc.adv.title")}</div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                For experienced investors — IRR, cap rate, assumptions.
+                {t("calc.adv.desc")}
               </div>
             </div>
             <ChevronDown
@@ -602,25 +611,25 @@ function AdvancedPanel({
         <CollapsibleContent>
           <div className="space-y-6 border-t px-5 py-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <MiniMetric label="ROI" value={formatPercent(result.roi, 1)} />
-              <MiniMetric label="Cap rate" value={formatPercent(result.capRate, 1)} />
+              <MiniMetric label={t("calc.adv.roi")} value={formatPercent(result.roi, 1)} />
+              <MiniMetric label={t("calc.adv.capRate")} value={formatPercent(result.capRate, 1)} />
               <MiniMetric
-                label="IRR (w/ sale)"
+                label={t("calc.adv.irr")}
                 value={result.irr !== null ? formatPercent(result.irr, 1) : "—"}
               />
               <MiniMetric
-                label="Inflation-adj. yr 1"
+                label={t("calc.adv.realCashflow")}
                 value={<Money value={result.yearly[0]?.realCashFlow ?? 0} signed />}
               />
-              <MiniMetric label="Mortgage / mo" value={<Money value={result.monthlyMortgage} />} />
-              <MiniMetric label="Total invested" value={<Money value={result.totalInvested} />} />
+              <MiniMetric label={t("calc.adv.mortgage")} value={<Money value={result.monthlyMortgage} />} />
+              <MiniMetric label={t("calc.adv.invested")} value={<Money value={result.totalInvested} />} />
             </div>
 
             <div className="space-y-5">
               {hasMortgage && (
                 <>
                   <SliderRow
-                    label="Interest rate"
+                    label={t("calc.adv.interestRate")}
                     value={advanced.interestRate}
                     min={0}
                     max={15}
@@ -629,7 +638,7 @@ function AdvancedPanel({
                     onChange={(v) => update("interestRate", v)}
                   />
                   <SliderRow
-                    label="Loan term"
+                    label={t("calc.adv.loanTerm")}
                     value={advanced.termYears}
                     min={5}
                     max={40}
@@ -640,7 +649,7 @@ function AdvancedPanel({
                 </>
               )}
               <SliderRow
-                label="Yearly appreciation"
+                label={t("calc.adv.appreciation")}
                 value={advanced.appreciationPct}
                 min={-5}
                 max={10}
@@ -649,7 +658,7 @@ function AdvancedPanel({
                 onChange={(v) => update("appreciationPct", v)}
               />
               <SliderRow
-                label="Yearly rent growth"
+                label={t("calc.adv.rentGrowth")}
                 value={advanced.rentGrowthPct}
                 min={0}
                 max={10}
@@ -658,7 +667,7 @@ function AdvancedPanel({
                 onChange={(v) => update("rentGrowthPct", v)}
               />
               <SliderRow
-                label="Inflation"
+                label={t("calc.adv.inflation")}
                 value={advanced.inflationPct}
                 min={0}
                 max={10}
@@ -667,7 +676,7 @@ function AdvancedPanel({
                 onChange={(v) => update("inflationPct", v)}
               />
               <SliderRow
-                label="Holding period"
+                label={t("calc.adv.holding")}
                 value={advanced.holdingYears}
                 min={1}
                 max={30}
@@ -676,7 +685,7 @@ function AdvancedPanel({
                 onChange={(v) => update("holdingYears", v)}
               />
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Renovation budget</Label>
+                <Label className="text-xs text-muted-foreground">{t("calc.adv.renovation")}</Label>
                 <Input
                   inputMode="decimal"
                   value={advanced.renovationCost || ""}
@@ -693,10 +702,10 @@ function AdvancedPanel({
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Year</th>
-                      <th className="px-3 py-2 text-right">Cash flow</th>
-                      <th className="px-3 py-2 text-right">Cumulative</th>
-                      <th className="px-3 py-2 text-right">Value</th>
+                      <th className="px-3 py-2 text-left">{t("calc.table.year")}</th>
+                      <th className="px-3 py-2 text-right">{t("calc.table.cashflow")}</th>
+                      <th className="px-3 py-2 text-right">{t("calc.table.cumulative")}</th>
+                      <th className="px-3 py-2 text-right">{t("calc.table.value")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -781,31 +790,31 @@ function scoreFromVerdict(verdict: "excellent" | "good" | "fair" | "poor", roi: 
   return Math.max(5, Math.min(99, Math.round(base + bonus)));
 }
 
-function verdictCopy(verdict: "excellent" | "good" | "fair" | "poor") {
+function verdictCopy(verdict: "excellent" | "good" | "fair" | "poor", t: any) {
   switch (verdict) {
     case "excellent":
       return {
-        headline: "This looks like a strong investment.",
-        body: "The numbers are clearly in your favour. Worth a closer look.",
+        headline: t("calc.verdict.excellent.headline"),
+        body: t("calc.verdict.excellent.body"),
         bg: "bg-success/10 border-success/30",
       };
     case "good":
       return {
-        headline: "A solid, reasonable investment.",
-        body: "It should generate steady returns. No red flags.",
+        headline: t("calc.verdict.good.headline"),
+        body: t("calc.verdict.good.body"),
         bg: "bg-primary/10 border-primary/30",
       };
     case "fair":
       return {
-        headline: "It works, but the margin is thin.",
-        body: "Try lowering the price or raising the rent to improve returns.",
+        headline: t("calc.verdict.fair.headline"),
+        body: t("calc.verdict.fair.body"),
         bg: "bg-warning/10 border-warning/30",
       };
     case "poor":
     default:
       return {
-        headline: "These numbers don't quite add up.",
-        body: "The costs outweigh the income. Adjust your inputs or keep looking.",
+        headline: t("calc.verdict.poor.headline"),
+        body: t("calc.verdict.poor.body"),
         bg: "bg-destructive/10 border-destructive/30",
       };
   }
