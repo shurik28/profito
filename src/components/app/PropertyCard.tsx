@@ -33,8 +33,12 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
 
   return (
     <div className="group relative overflow-hidden rounded-2xl border bg-card ring-1 ring-black/[0.02] transition hover:shadow-sm dark:ring-white/[0.04]">
-      <Link to="/properties/$propertyId" params={{ propertyId: p.id }} className="block">
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+        <Link
+          to="/properties/$propertyId"
+          params={{ propertyId: p.id }}
+          className="block size-full"
+        >
           {photoUrl ? (
             <img
               src={photoUrl}
@@ -47,13 +51,25 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
               <Building2 className="size-8" />
             </div>
           )}
-          <UsageStatusBadge status={p.usage_status as UsageStatus | null} />
-          {completeness >= 50 && (
-            <div className="absolute left-3 bottom-3 shadow-sm rounded-full overflow-hidden bg-background/90 backdrop-blur ring-1 ring-black/[0.05]">
-              <HealthScoreBadge label={health.label} score={health.score} size="sm" />
-            </div>
-          )}
-        </div>
+        </Link>
+        <UsageStatusBadge status={p.usage_status as UsageStatus | null} />
+        {completeness >= 50 && (
+          <div className="absolute left-3 bottom-3 shadow-sm rounded-full overflow-hidden bg-background/90 backdrop-blur ring-1 ring-black/[0.05]">
+            <HealthScoreBadge label={health.label} score={health.score} size="sm" />
+          </div>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          className="absolute right-3 bottom-3 size-9 rounded-full bg-background/85 shadow-sm backdrop-blur transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          onClick={() => setEditOpen(true)}
+          title="Edit property"
+        >
+          <Pencil className="size-4" />
+        </Button>
+      </div>
+      <Link to="/properties/$propertyId" params={{ propertyId: p.id }} className="block">
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -95,16 +111,6 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
           </div>
         </div>
       </Link>
-      <Button
-        type="button"
-        variant="secondary"
-        size="icon"
-        className="absolute right-3 bottom-3 size-9 rounded-full bg-background/85 shadow-sm backdrop-blur"
-        onClick={() => setEditOpen(true)}
-        title="Edit property"
-      >
-        <Pencil className="size-4" />
-      </Button>
       <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
