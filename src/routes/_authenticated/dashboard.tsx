@@ -855,6 +855,26 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   );
 }
 
+function PreviewCard({ title, description, list }: { title: string, description: string, list: string[] }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 relative overflow-hidden group">
+      <div className="absolute top-3 right-3">
+        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary uppercase tracking-wider">Coming Soon</span>
+      </div>
+      <h4 className="font-semibold text-foreground pr-20">{title}</h4>
+      <p className="text-xs text-muted-foreground mt-1 mb-4">{description}</p>
+      <ul className="space-y-1.5">
+        {list.map(item => (
+          <li key={item} className="text-xs text-muted-foreground flex items-center gap-1.5">
+            <div className="size-1 shrink-0 bg-primary/40 rounded-full" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function DashboardPage() {
   const [advanced, setAdvanced] = useState(false);
   const { data, isLoading } = useQuery({
@@ -864,7 +884,7 @@ function DashboardPage() {
 
   const propertiesCount = data?.properties.length ?? 0;
   const health = getHealth(data);
-  const topProperties = (data?.byProperty ?? []).slice(0, 3);
+  const allProperties = data?.byProperty ?? [];
 
   const cf = data?.netCashFlow ?? 0;
   const inc = data?.monthlyIncome ?? 0;
@@ -907,190 +927,95 @@ function DashboardPage() {
           <SinglePropertyDashboard data={data!} />
         ) : (
           <>
-            {/* Hero: health summary */}
-            <HealthCard health={health} loading={isLoading} />
-
-            {/* Plain-language story cards */}
-            <section className="grid gap-3 sm:gap-4 md:grid-cols-3">
-              <StoryCard
-                icon={<PiggyBank className="size-3.5" />}
-                title="Monthly profit"
-                value={<Money value={cf} signed />}
-                trend={cf > 0 ? "up" : cf < 0 ? "down" : "flat"}
-                story={
-                  cf > 0
-                    ? `You keep about ${formatPercent(inc ? (cf / inc) * 100 : 0, 0)} of what comes in.`
-                    : cf < 0
-                      ? "Your costs are higher than your income this month."
-                      : "Income and expenses are roughly equal."
-                }
-              />
-              <StoryCard
-                icon={<TrendingUp className="size-3.5" />}
-                title="Yearly outlook"
-                value={<Money value={yearlyProfit} signed />}
-                story={
-                  yearlyProfit > 0
-                    ? "If this month repeats, that's your year-end profit."
-                    : "Projection based on this month's pace."
-                }
-              />
-              <StoryCard
-                icon={<Wallet className="size-3.5" />}
-                title="What you own"
+            {/* Hero: KPI summary */}
+            <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+              <KpiCard
+                label="Portfolio Value"
                 value={<Money value={data?.totalValue ?? 0} />}
-                story={`${propertiesCount} ${
-                  propertiesCount === 1 ? "property" : "properties"
-                } in your portfolio.`}
+                hint={`${propertiesCount} properties`}
+              />
+              <KpiCard
+                label="Monthly Income"
+                value={<Money value={inc} />}
+                hint="Total portfolio income"
+              />
+              <KpiCard
+                label="Monthly Expenses"
+                value={<Money value={exp} />}
+                hint="Total portfolio expenses"
+              />
+              <KpiCard
+                label="Net Cash Flow"
+                value={<Money value={cf} signed />}
+                hint="Net portfolio cash flow"
               />
             </section>
 
-            {/* Where money goes — simple split */}
-            {(inc > 0 || exp > 0) && (
-              <SectionCard title="Where your money goes" description="A quick look at this month.">
-                <div className="space-y-4">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Money coming in</span>
-                      <Money value={inc} className="font-medium" />
-                    </div>
-                    <div className="h-2 rounded-full bg-muted">
-                      <div
-                        className="h-2 rounded-full bg-emerald-500 transition-all"
-                        style={{ width: `${Math.min(100, (inc / Math.max(inc, exp, 1)) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Money going out</span>
-                      <Money value={exp} className="font-medium" />
-                    </div>
-                    <div className="h-2 rounded-full bg-muted">
-                      <div
-                        className="h-2 rounded-full bg-rose-500 transition-all"
-                        style={{ width: `${Math.min(100, (exp / Math.max(inc, exp, 1)) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between border-t pt-3 text-sm">
-                    <span className="font-medium">You keep</span>
-                    <Money value={cf} signed className="font-semibold" />
-                  </div>
-                </div>
-              </SectionCard>
-            )}
+            <HealthCard health={health} loading={isLoading} />
+
 
             {/* Properties */}
             <SectionCard
               title="Your properties"
-              description={propertiesCount ? "Top ones from your portfolio." : undefined}
-              action={
-                propertiesCount ? (
-                  <Button asChild variant="ghost" size="sm">
-                    <Link to="/properties">
-                      See all <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                ) : null
-              }
+              description="Primary navigation layer."
             >
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {topProperties.map((stat) => (
+                {allProperties.map((stat) => (
                   <PropertyCard key={stat.property.id} stat={stat} />
                 ))}
               </div>
             </SectionCard>
 
-            {/* Advanced toggle */}
+            {/* Advanced Investment Analytics CTA */}
             <div className="flex items-center justify-between rounded-2xl border bg-muted/30 p-4">
               <div className="flex items-start gap-3">
-                <Settings2 className="mt-0.5 size-4 text-muted-foreground" />
+                <Sparkles className="mt-0.5 size-4 text-primary" />
                 <div>
-                  <Label htmlFor="advanced-mode" className="text-sm font-medium">
-                    Advanced analytics
-                  </Label>
+                  <h3 className="text-sm font-medium">Advanced Investment Analytics</h3>
                   <p className="text-xs text-muted-foreground">
-                    Show charts, ROI, cap rate and detailed numbers.
+                    Understand not only what your properties earn today, but how your investments grow over time.
                   </p>
                 </div>
               </div>
-              <Switch id="advanced-mode" checked={advanced} onCheckedChange={setAdvanced} />
+              <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
+                {advanced ? "Hide Preview" : "See What's Coming"}
+              </Button>
             </div>
 
-            {/* Advanced section (hidden by default) */}
+            {/* Advanced features preview (hidden by default) */}
             {advanced && (
-              <>
-                <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
-                  <KpiCard
-                    label="Portfolio Value"
-                    loading={isLoading}
-                    value={<Money value={data?.totalValue ?? 0} />}
-                    hint={`${propertiesCount} properties`}
-                    className="col-span-2"
-                  />
-                  <KpiCard
-                    label="Monthly Income"
-                    loading={isLoading}
-                    value={<Money value={data?.monthlyIncome ?? 0} />}
-                  />
-                  <KpiCard
-                    label="Monthly Expenses"
-                    loading={isLoading}
-                    value={<Money value={data?.monthlyExpenses ?? 0} />}
-                  />
-                  <KpiCard
-                    label="Net Cash Flow"
-                    loading={isLoading}
-                    value={<Money value={data?.netCashFlow ?? 0} signed />}
-                  />
-                  <KpiCard
-                    label="Portfolio ROI"
-                    loading={isLoading}
-                    value={formatPercent(data?.roi ?? 0, 1)}
-                    hint={`Occupancy ${formatPercent(data?.occupancyPct ?? 0, 0)}`}
-                  />
-                </section>
-
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <SectionCard
-                    title="Profit Performance"
-                    description="Net profit across the last 12 months."
-                    className="lg:col-span-2"
-                  >
-                    <ProfitTrendChart data={data?.trend ?? []} />
-                  </SectionCard>
-
-                  <SectionCard title="Income vs Expenses" description="Monthly comparison.">
-                    <IncomeVsExpenseChart data={data?.trend ?? []} />
-                  </SectionCard>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <SectionCard title="Total Invested">
-                    <div className="flex items-end justify-between">
-                      <Money value={data?.totalInvested ?? 0} className="text-2xl font-semibold" />
-                      <Wallet className="size-5 text-muted-foreground" />
-                    </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Combined purchase price and renovation across the portfolio.
-                    </p>
-                  </SectionCard>
-                  <SectionCard title="Annualised Cash Flow">
-                    <div className="flex items-end justify-between">
-                      <Money
-                        value={(data?.netCashFlow ?? 0) * 12}
-                        signed
-                        className="text-2xl font-semibold"
-                      />
-                      <Sparkles className="size-5 text-muted-foreground" />
-                    </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Projection based on the current month's net cash flow.
-                    </p>
-                  </SectionCard>
-                </div>
-              </>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <PreviewCard 
+                  title="Rental Growth" 
+                  description="Track how rental income changes over time." 
+                  list={["Rent increase history", "Rental growth trends", "Yield improvements"]} 
+                />
+                <PreviewCard 
+                  title="Property Appreciation" 
+                  description="Monitor how your property's value changes." 
+                  list={["Value history", "Appreciation trends", "Capital growth"]} 
+                />
+                <PreviewCard 
+                  title="Total Return" 
+                  description="Combine rental income and property appreciation." 
+                  list={["Rental Income +", "Property Value Growth =", "Total Return"]} 
+                />
+                <PreviewCard 
+                  title="Payback Progress" 
+                  description="Understand how much of your investment has been recovered." 
+                  list={["Recovered Capital", "Remaining Capital", "Payback Progress"]} 
+                />
+                <PreviewCard 
+                  title="Market Intelligence" 
+                  description="Track market trends in your region." 
+                  list={["Regional growth", "Market benchmarks", "Property performance vs market"]} 
+                />
+                <PreviewCard 
+                  title="Inflation-Adjusted Returns" 
+                  description="Understand real investment performance." 
+                  list={["Nominal Return", "Real Return", "Inflation Impact"]} 
+                />
+              </div>
             )}
           </>
         )}

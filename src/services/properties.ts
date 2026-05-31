@@ -25,6 +25,22 @@ export type RentalPeriod = {
   endDate: string | null;
 };
 
+export type InvestmentStrategy = "rental_income" | "capital_growth" | "both";
+
+export type PropertyValueRecord = {
+  id: string;
+  value: number;
+  effectiveDate: string;
+  source?: string;
+  notes?: string;
+};
+
+export type RegionData = {
+  country?: string;
+  region?: string;
+  city?: string;
+};
+
 export type PropertyExtras = {
   property_type: PropertyType | null;
   country: string | null;
@@ -40,6 +56,9 @@ export type PropertyExtras = {
   photos: string[];
   rental_start_date: string | null;
   rental_periods: RentalPeriod[];
+  investment_strategy: InvestmentStrategy;
+  property_value_history: PropertyValueRecord[];
+  region_data: RegionData | null;
 };
 
 export type Property = BaseProperty & PropertyExtras;
@@ -50,19 +69,36 @@ export function mapProperty(row: any): Property {
   if (!row) return row;
   let rental_start_date: string | null = null;
   let rental_periods: RentalPeriod[] = [];
+  let investment_strategy: InvestmentStrategy = "rental_income";
+  let property_value_history: PropertyValueRecord[] = [];
+  let region_data: RegionData | null = null;
+
   try {
     const meta = typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
     if (meta && typeof meta === "object") {
       rental_start_date = meta.rental_start_date ?? null;
       rental_periods = meta.rentPeriods ?? meta.rental_periods ?? [];
+      investment_strategy = meta.investment_strategy ?? "rental_income";
+      property_value_history = meta.property_value_history ?? [];
+      region_data = meta.region_data ?? null;
     }
   } catch {
     // ignore
   }
+
+  // Display only the latest value if history exists
+  if (property_value_history.length > 0) {
+    const sorted = [...property_value_history].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
+    row.estimated_value = sorted[0].value;
+  }
+
   return {
     ...row,
     rental_start_date,
     rental_periods,
+    investment_strategy,
+    property_value_history,
+    region_data,
   };
 }
 
@@ -92,8 +128,15 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
     payload.estimated_value = payload.purchase_price;
   }
 
-  // Extract rental history fields to save in metadata
-  const { rental_start_date, rental_periods, ...rest } = payload;
+  // Extract metadata fields
+  const {
+    rental_start_date,
+    rental_periods,
+    investment_strategy,
+    property_value_history,
+    region_data,
+    ...rest
+  } = payload;
   
   let meta: Record<string, any> = {};
   try {
@@ -106,6 +149,23 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
 
   if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
   if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
+  if (investment_strategy !== undefined) meta.investment_strategy = investment_strategy;
+  if (region_data !== undefined) meta.region_data = region_data;
+
+  let history = property_value_history ?? meta.property_value_history ?? [];
+  if (payload.estimated_value != null && (!property_value_history || property_value_history.length === 0)) {
+    // Auto-generate value record if estimated_value is provided but no history exists
+    history = [
+      ...history,
+      {
+        id: generateUUID(),
+        value: payload.estimated_value,
+        effectiveDate: new Date().toISOString().slice(0, 10),
+        source: "auto_initial",
+      },
+    ];
+  }
+  meta.property_value_history = history;
   
   rest.metadata = meta;
 
@@ -121,11 +181,24 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
 export async function updateProperty(id: string, patch: Partial<PropertyInsert>) {
   const payload: Record<string, any> = { ...patch };
 
-  // Extract rental history fields to save in metadata
-  const { rental_start_date, rental_periods, ...rest } = payload;
+  // Extract metadata fields
+  const {
+    rental_start_date,
+    rental_periods,
+    investment_strategy,
+    property_value_history,
+    region_data,
+    ...rest
+  } = payload;
 
-  if (rental_start_date !== undefined || rental_periods !== undefined) {
-    // We need to fetch the existing property metadata first to merge it
+  if (
+    rental_start_date !== undefined ||
+    rental_periods !== undefined ||
+    investment_strategy !== undefined ||
+    property_value_history !== undefined ||
+    region_data !== undefined ||
+    patch.estimated_value !== undefined
+  ) {
     const existing = await getProperty(id);
     let meta: Record<string, any> = {};
     if (existing) {
@@ -140,6 +213,31 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     
     if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
     if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
+    if (investment_strategy !== undefined) meta.investment_strategy = investment_strategy;
+    if (region_data !== undefined) meta.region_data = region_data;
+
+    let history = property_value_history ?? meta.property_value_history ?? [];
+    if (patch.estimated_value !== undefined && property_value_history === undefined) {
+      // Auto-generate a value record if the user is updating estimated_value directly
+      const latestValue = history.length > 0 
+        ? [...history].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0].value 
+        : existing?.estimated_value;
+        
+      if (patch.estimated_value !== latestValue) {
+        history = [
+          ...history,
+          {
+            id: generateUUID(),
+            value: patch.estimated_value,
+            effectiveDate: new Date().toISOString().slice(0, 10),
+            source: "auto_update",
+          },
+        ];
+      }
+    }
+    if (history.length > 0) {
+      meta.property_value_history = history;
+    }
     
     rest.metadata = meta;
   }
