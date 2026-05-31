@@ -300,21 +300,31 @@ function PropertyDetailPage() {
   const property = propertyQ.data;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
 
+  const rentPeriods = useMemo(() => {
+    let rp: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
+    if (!property) return rp;
+    try {
+      const meta = typeof property.metadata === "string" ? JSON.parse(property.metadata) : property.metadata;
+      if (meta && Array.isArray(meta.rentPeriods)) rp = meta.rentPeriods;
+    } catch {
+      // ignore
+    }
+    const shouldEstimate = !property.usage_status || property.usage_status === "rented";
+    if (rp.length === 0 && property.estimated_monthly_rent && shouldEstimate) {
+      const startDate = property.rental_start_date || property.purchase_date || new Date(property.created_at).toISOString().slice(0, 10);
+      rp = [{
+        amount: property.estimated_monthly_rent,
+        startDate: startDate,
+        endDate: null
+      }];
+    }
+    return rp;
+  }, [property]);
+
   // Statistics calculation (last 90 days averaged to monthly)
   const stats = useMemo(() => {
     const now = new Date();
     const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
-
-    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
-    try {
-      const meta =
-        typeof property?.metadata === "string" ? JSON.parse(property.metadata) : property?.metadata;
-      if (meta && Array.isArray(meta.rentPeriods)) {
-        rentPeriods = meta.rentPeriods;
-      }
-    } catch {
-      // ignore
-    }
 
     const recentIncome = (incomeQ.data ?? []).filter((i) => new Date(i.received_on) >= ninety);
     const recentExp = (expensesQ.data ?? []).filter((e) => new Date(e.spent_on) >= ninety);
@@ -339,7 +349,7 @@ function PropertyDetailPage() {
           const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
           return mKey >= start && (!end || mKey <= end);
         });
-        sum += activePeriod ? activePeriod.amount : property?.estimated_monthly_rent || 0;
+        sum += activePeriod ? activePeriod.amount : 0;
       });
       monthlyIncome = sum / 3;
     } else {
@@ -425,11 +435,25 @@ function PropertyDetailPage() {
       });
     }
     const idx = new Map(months.map((m, i) => [m.key, i] as const));
-    for (const i of incomeQ.data ?? []) {
-      const d = new Date(i.received_on);
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const j = idx.get(k);
-      if (j !== undefined) months[j].income += Number(i.amount);
+    
+    if (rentPeriods.length > 0) {
+      months.forEach((b) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return b.key >= start && (!end || b.key <= end);
+        });
+        if (activePeriod) {
+          b.income += activePeriod.amount;
+        }
+      });
+    } else {
+      for (const i of incomeQ.data ?? []) {
+        const d = new Date(i.received_on);
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const j = idx.get(k);
+        if (j !== undefined) months[j].income += Number(i.amount);
+      }
     }
     for (const e of expensesQ.data ?? []) {
       const d = new Date(e.spent_on);

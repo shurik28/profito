@@ -59,13 +59,61 @@ function PropertyAnalyticsPage() {
   const expenses = useMemo(() => expensesQ.data ?? [], [expensesQ.data]);
   const income = useMemo(() => incomeQ.data ?? [], [incomeQ.data]);
 
+  const rentPeriods = useMemo(() => {
+    let rp: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
+    if (!property) return rp;
+    try {
+      const meta = typeof property.metadata === "string" ? JSON.parse(property.metadata) : property.metadata;
+      if (meta && Array.isArray(meta.rentPeriods)) rp = meta.rentPeriods;
+    } catch {
+      // ignore
+    }
+    const shouldEstimate = !property.usage_status || property.usage_status === "rented";
+    if (rp.length === 0 && property.estimated_monthly_rent && shouldEstimate) {
+      const startDate = property.rental_start_date || property.purchase_date || new Date(property.created_at).toISOString().slice(0, 10);
+      rp = [{
+        amount: property.estimated_monthly_rent,
+        startDate: startDate,
+        endDate: null
+      }];
+    }
+    return rp;
+  }, [property]);
+
   const stats = useMemo(() => {
     const now = new Date();
     const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+    
+    const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const recentIncome = income.filter((i) => new Date(i.received_on) >= ninety);
-    const monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / 3;
     const recentExp = expenses.filter((e) => new Date(e.spent_on) >= ninety);
-    const monthlyExpenses = recentExp.reduce((s, e) => s + Number(e.amount), 0) / 3;
+    
+    let monthlyIncome = 0;
+    if (rentPeriods.length > 0) {
+      const monthKeys = [0, 1, 2].map((offset) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        return monthKey(d);
+      });
+      let sum = 0;
+      monthKeys.forEach((mKey) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return mKey >= start && (!end || mKey <= end);
+        });
+        sum += activePeriod ? activePeriod.amount : 0;
+      });
+      monthlyIncome = sum / 3;
+    } else {
+      const activeMonths = new Set<string>();
+      recentIncome.forEach((i) => activeMonths.add(monthKey(new Date(i.received_on))));
+      recentExp.forEach((e) => activeMonths.add(monthKey(new Date(e.spent_on))));
+      const divisor = Math.max(1, activeMonths.size);
+      monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
+    }
+
+    const expDivisor = Math.max(1, new Set(recentExp.map(e => monthKey(new Date(e.spent_on)))).size);
+    const monthlyExpenses = recentExp.reduce((s, e) => s + Number(e.amount), 0) / expDivisor;
     const cashFlow = monthlyIncome - monthlyExpenses;
     return {
       monthlyIncome,
@@ -73,7 +121,7 @@ function PropertyAnalyticsPage() {
       cashFlow,
       hasRecentIncome: recentIncome.length > 0,
     };
-  }, [income, expenses]);
+  }, [income, expenses, rentPeriods]);
 
   const trend = useMemo(() => {
     const months: { key: string; label: string; income: number; expenses: number }[] = [];
@@ -88,11 +136,25 @@ function PropertyAnalyticsPage() {
       });
     }
     const idx = new Map(months.map((m, i) => [m.key, i] as const));
-    for (const i of income) {
-      const d = new Date(i.received_on);
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const j = idx.get(k);
-      if (j !== undefined) months[j].income += Number(i.amount);
+    
+    if (rentPeriods.length > 0) {
+      months.forEach((b) => {
+        const activePeriod = rentPeriods.find((rp) => {
+          const start = rp.startDate.slice(0, 7);
+          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+          return b.key >= start && (!end || b.key <= end);
+        });
+        if (activePeriod) {
+          b.income += activePeriod.amount;
+        }
+      });
+    } else {
+      for (const i of income) {
+        const d = new Date(i.received_on);
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const j = idx.get(k);
+        if (j !== undefined) months[j].income += Number(i.amount);
+      }
     }
     for (const e of expenses) {
       const d = new Date(e.spent_on);
@@ -101,7 +163,7 @@ function PropertyAnalyticsPage() {
       if (j !== undefined) months[j].expenses += Number(e.amount);
     }
     return months.map((m) => ({ month: m.label, income: m.income, expenses: m.expenses }));
-  }, [income, expenses]);
+  }, [income, expenses, rentPeriods]);
 
   const expenseBreakdown = useMemo(() => {
     const map = new Map<string, number>();
@@ -113,12 +175,38 @@ function PropertyAnalyticsPage() {
 
   const yearlyPerformance = useMemo(() => {
     const map = new Map<number, { income: number; expenses: number }>();
-    for (const i of income) {
-      const y = new Date(i.received_on).getFullYear();
-      const e = map.get(y) ?? { income: 0, expenses: 0 };
-      e.income += Number(i.amount);
-      map.set(y, e);
+    
+    if (rentPeriods.length > 0) {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const startYear = currentYear - 5;
+      
+      for (let y = startYear; y <= currentYear; y++) {
+        let yearlyIncome = 0;
+        for (let m = 1; m <= 12; m++) {
+          const mKey = `${y}-${String(m).padStart(2, "0")}`;
+          const activePeriod = rentPeriods.find((rp) => {
+            const start = rp.startDate.slice(0, 7);
+            const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
+            return mKey >= start && (!end || mKey <= end);
+          });
+          if (activePeriod) yearlyIncome += activePeriod.amount;
+        }
+        if (yearlyIncome > 0) {
+          const e = map.get(y) ?? { income: 0, expenses: 0 };
+          e.income += yearlyIncome;
+          map.set(y, e);
+        }
+      }
+    } else {
+      for (const i of income) {
+        const y = new Date(i.received_on).getFullYear();
+        const e = map.get(y) ?? { income: 0, expenses: 0 };
+        e.income += Number(i.amount);
+        map.set(y, e);
+      }
     }
+
     for (const ex of expenses) {
       const y = new Date(ex.spent_on).getFullYear();
       const e = map.get(y) ?? { income: 0, expenses: 0 };
@@ -128,7 +216,7 @@ function PropertyAnalyticsPage() {
     return Array.from(map.entries())
       .sort((a, b) => a[0] - b[0])
       .map(([y, v]) => ({ month: String(y), income: v.income, expenses: v.expenses }));
-  }, [income, expenses]);
+  }, [income, expenses, rentPeriods]);
 
   if (propertyQ.isLoading || !property) {
     return (

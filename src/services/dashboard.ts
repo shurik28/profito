@@ -102,8 +102,6 @@ export async function getDashboard(): Promise<DashboardData> {
         });
         if (activePeriod) {
           b.income += activePeriod.amount;
-        } else if (p.estimated_monthly_rent && shouldEstimate) {
-          b.income += p.estimated_monthly_rent;
         }
       });
     } else {
@@ -180,7 +178,7 @@ export async function getDashboard(): Promise<DashboardData> {
           const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
           return mKey >= start && (!end || mKey <= end);
         });
-        sum += activePeriod ? activePeriod.amount : (shouldEstimate ? (p.estimated_monthly_rent || 0) : 0);
+        sum += activePeriod ? activePeriod.amount : 0;
       });
       inc = sum / 3;
     } else {
