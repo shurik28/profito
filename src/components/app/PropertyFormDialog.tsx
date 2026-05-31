@@ -405,7 +405,7 @@ export function PropertyFormDialog({
                   Answer a few simple prompts. Profito keeps the investment logic behind the scenes.
                 </DialogDescription>
               </div>
-              <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary mx-0">
+              <div className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary mx-0">
                 {step + 1} of {EDIT_STEPS.length}
               </div>
             </div>
