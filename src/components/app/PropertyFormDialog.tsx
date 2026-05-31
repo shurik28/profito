@@ -84,6 +84,7 @@ const schema = z.object({
   renovation_cost: z.coerce.number().min(0),
   estimated_value: z.coerce.number().min(0).optional(),
   estimated_monthly_rent: z.coerce.number().min(0).optional(),
+  rental_start_date: z.string().optional(),
   notes: z.string().trim().max(2000).optional(),
 });
 
@@ -190,6 +191,7 @@ export function PropertyFormDialog({
   const [estimatedRent, setEstimatedRent] = useState(
     property?.estimated_monthly_rent?.toString() ?? "",
   );
+  const [rentalStartDate, setRentalStartDate] = useState(property?.rental_start_date ?? "");
   const [notes, setNotes] = useState(property?.notes ?? "");
   const [usageStatus, setUsageStatus] = useState<UsageStatus | undefined>(
     (property?.usage_status as UsageStatus | undefined) ?? undefined,
@@ -246,6 +248,7 @@ export function PropertyFormDialog({
       property?.estimated_value?.toString() ?? property?.current_value?.toString() ?? "",
     );
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
+    setRentalStartDate(property?.rental_start_date ?? "");
     setNotes(property?.notes ?? "");
     setUsageStatus((property?.usage_status as UsageStatus | undefined) ?? undefined);
     setShowAdvancedDetails(false);
@@ -300,12 +303,13 @@ export function PropertyFormDialog({
         renovation_cost: renovationCost.trim() ? Number(renovationCost) : 0,
         estimated_value: estimatedValue.trim() ? Number(estimatedValue) : undefined,
         estimated_monthly_rent: estimatedRent.trim() ? Number(estimatedRent) : undefined,
+        rental_start_date: rentalStartDate || undefined,
         notes: notes.trim() || undefined,
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
       const d = parsed.data;
 
-      const payload = {
+      const payload: Record<string, any> = {
         name: d.name,
         address: d.address ?? null,
         property_type: d.property_type ?? null,
@@ -322,12 +326,23 @@ export function PropertyFormDialog({
         current_value: d.estimated_value ?? d.purchase_price,
         estimated_value: d.estimated_value ?? d.purchase_price,
         estimated_monthly_rent: d.estimated_monthly_rent ?? null,
+        rental_start_date: rentalStartDate || null,
         notes: d.notes ?? null,
       };
 
+      if (!property && d.estimated_monthly_rent && d.estimated_monthly_rent > 0) {
+        const initialStart = rentalStartDate || d.purchase_date || new Date().toISOString().slice(0, 10);
+        payload.rental_periods = [{
+          id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "rp-" + Math.random().toString(36).substring(2, 9),
+          amount: d.estimated_monthly_rent,
+          startDate: initialStart,
+          endDate: null
+        }];
+      }
+
       const savedProperty = property
-        ? await updateProperty(property.id, payload)
-        : await createProperty(payload);
+        ? await updateProperty(property.id, payload as any)
+        : await createProperty(payload as any);
 
       // Mortgage upsert / delete (optional, progressive disclosure)
       if (hasMortgage) {
@@ -624,12 +639,32 @@ export function PropertyFormDialog({
                     value={estimatedRent}
                     onChange={(e) => setEstimatedRent(e.target.value)}
                     placeholder="e.g. 1500"
+                    disabled={!!property}
                     className="pl-7"
                   />
                 </div>
+                {property ? (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-500 font-medium mt-1">
+                    To change rent, use the "Update Rent" flow in the Rental History tab of the property details view.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Use your current rent or your best estimate. This helps Profito explain monthly profit.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="rsd">Rental Start Date</Label>
+                <Input
+                  id="rsd"
+                  type="date"
+                  value={rentalStartDate}
+                  onChange={(e) => setRentalStartDate(e.target.value)}
+                  className="rounded-xl border-border/60"
+                />
                 <p className="text-xs text-muted-foreground">
-                  Use your current rent or your best estimate. This helps Profito explain monthly
-                  profit.
+                  When did the property start generating rental income? (Can be before joining Profito)
                 </p>
               </div>
               <div className="rounded-2xl border bg-muted/30 p-3 text-xs text-muted-foreground">

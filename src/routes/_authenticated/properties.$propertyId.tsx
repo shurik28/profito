@@ -34,6 +34,7 @@ import { KpiCard } from "@/components/app/KpiCard";
 import { Money } from "@/components/app/Money";
 import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
 import { PropertyPhotoGallery } from "@/components/app/PropertyPhotoGallery";
+import { UpdateRentDialog } from "@/components/app/UpdateRentDialog";
 import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
 import { CompletenessBanner } from "@/components/app/CompletenessBanner";
 import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
@@ -1110,6 +1111,103 @@ function PropertyDetailPage() {
                 </p>
               </SectionCard>
             </div>
+
+            {/* Rental History & Timeline */}
+            <SectionCard
+              title="Rental History & Timeline"
+              description="Chronological log of monthly rent revisions and active periods."
+              className="rounded-3xl border border-border/50 shadow-sm"
+              action={
+                <UpdateRentDialog
+                  property={property}
+                  trigger={
+                    <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
+                      <Plus className="size-3.5 mr-1" /> Update Rent
+                    </Button>
+                  }
+                />
+              }
+            >
+              {(() => {
+                let periods = property.rental_periods || [];
+                if (periods.length === 0) {
+                  const startDate = property.rental_start_date || property.purchase_date || new Date(property.created_at).toISOString().slice(0, 10);
+                  periods = [{
+                    id: "initial",
+                    amount: property.estimated_monthly_rent || 0,
+                    startDate: startDate,
+                    endDate: null
+                  }];
+                }
+
+                const formatMonth = (dateStr: string) => {
+                  if (!dateStr) return "";
+                  const d = new Date(dateStr);
+                  if (isNaN(d.getTime())) return dateStr;
+                  return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+                };
+
+                return (
+                  <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
+                    {periods.slice().reverse().map((period, idx, arr) => {
+                      const prevPeriod = arr[idx + 1];
+                      const isFirst = !prevPeriod;
+
+                      let label = "Rent started";
+                      let deltaText = null;
+
+                      if (!isFirst) {
+                        const diff = period.amount - prevPeriod.amount;
+                        if (diff > 0) {
+                          label = "Rent increased";
+                        } else if (diff < 0) {
+                          label = "Rent decreased";
+                        } else {
+                          label = "Rent updated";
+                        }
+                        deltaText = (
+                          <span className="flex items-center gap-1.5 font-bold text-foreground">
+                            <span className="text-muted-foreground line-through font-normal"><Money value={prevPeriod.amount} /></span>
+                            <span>→</span>
+                            <span className="text-primary font-bold"><Money value={period.amount} /></span>
+                          </span>
+                        );
+                      } else {
+                        deltaText = <span className="text-primary font-bold"><Money value={period.amount} /></span>;
+                      }
+
+                      return (
+                        <div key={period.id || idx} className="relative">
+                          {/* Dot indicator */}
+                          <div className={cn(
+                            "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
+                            period.endDate === null ? "border-primary" : "border-border"
+                          )}>
+                            <div className={cn(
+                              "size-1.5 rounded-full",
+                              period.endDate === null ? "bg-primary" : "bg-muted-foreground/30"
+                            )} />
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                            <div>
+                              <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
+                                <span>{label}</span>
+                                {deltaText}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
+                                {formatMonth(period.startDate)} — {period.endDate ? formatMonth(period.endDate) : <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">Active</span>}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </SectionCard>
+
 
             {/* 5. PHOTOS GALLERY */}
             <SectionCard

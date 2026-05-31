@@ -83,6 +83,15 @@ export async function getDashboard(): Promise<DashboardData> {
       // ignore
     }
 
+    if (rentPeriods.length === 0 && p.estimated_monthly_rent) {
+      const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
+      rentPeriods = [{
+        amount: p.estimated_monthly_rent,
+        startDate: startDate,
+        endDate: null
+      }];
+    }
+
     if (rentPeriods.length > 0) {
       buckets.forEach((b) => {
         const activePeriod = rentPeriods.find((rp) => {
@@ -131,6 +140,15 @@ export async function getDashboard(): Promise<DashboardData> {
       }
     } catch {
       // ignore
+    }
+
+    if (rentPeriods.length === 0 && p.estimated_monthly_rent) {
+      const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
+      rentPeriods = [{
+        amount: p.estimated_monthly_rent,
+        startDate: startDate,
+        endDate: null
+      }];
     }
 
     const propertyRecentIncome = income.filter(

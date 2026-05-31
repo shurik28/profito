@@ -18,6 +18,13 @@ export const USAGE_STATUS_LABELS: Record<UsageStatus, string> = {
   not_ready: "Not ready yet",
 };
 
+export type RentalPeriod = {
+  id: string;
+  amount: number;
+  startDate: string;
+  endDate: string | null;
+};
+
 export type PropertyExtras = {
   property_type: PropertyType | null;
   country: string | null;
@@ -31,11 +38,33 @@ export type PropertyExtras = {
   estimated_monthly_rent: number | null;
   usage_status: UsageStatus | null;
   photos: string[];
+  rental_start_date: string | null;
+  rental_periods: RentalPeriod[];
 };
 
 export type Property = BaseProperty & PropertyExtras;
 export type PropertyInsert = BaseInsert & Partial<PropertyExtras>;
 export const MAX_PROPERTY_PHOTO_BYTES = 1024 * 1024;
+
+export function mapProperty(row: any): Property {
+  if (!row) return row;
+  let rental_start_date: string | null = null;
+  let rental_periods: RentalPeriod[] = [];
+  try {
+    const meta = typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
+    if (meta && typeof meta === "object") {
+      rental_start_date = meta.rental_start_date ?? null;
+      rental_periods = meta.rentPeriods ?? meta.rental_periods ?? [];
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    ...row,
+    rental_start_date,
+    rental_periods,
+  };
+}
 
 export async function listProperties(): Promise<Property[]> {
   const { data, error } = await supabase
@@ -43,42 +72,88 @@ export async function listProperties(): Promise<Property[]> {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as unknown as Property[];
+  return (data ?? []).map(mapProperty);
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
   const { data, error } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
-  return (data ?? null) as unknown as Property | null;
+  return data ? mapProperty(data) : null;
 }
 
 export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
+  
+  const payload: Record<string, any> = { ...input, user_id: u.user.id };
+  
   // Default estimated_value to purchase_price when not provided.
-  const payload: Record<string, unknown> = { ...input, user_id: u.user.id };
   if (payload.estimated_value == null && typeof payload.purchase_price === "number") {
     payload.estimated_value = payload.purchase_price;
   }
+
+  // Extract rental history fields to save in metadata
+  const { rental_start_date, rental_periods, ...rest } = payload;
+  
+  let meta: Record<string, any> = {};
+  try {
+    meta = typeof rest.metadata === "string" 
+      ? JSON.parse(rest.metadata || "{}") 
+      : (rest.metadata || {});
+  } catch {
+    meta = {};
+  }
+
+  if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
+  if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
+  
+  rest.metadata = meta;
+
   const { data, error } = await supabase
     .from("properties")
-    .insert(payload as never)
+    .insert(rest as never)
     .select()
     .single();
   if (error) throw error;
-  return data as unknown as Property;
+  return mapProperty(data);
 }
 
 export async function updateProperty(id: string, patch: Partial<PropertyInsert>) {
+  const payload: Record<string, any> = { ...patch };
+
+  // Extract rental history fields to save in metadata
+  const { rental_start_date, rental_periods, ...rest } = payload;
+
+  if (rental_start_date !== undefined || rental_periods !== undefined) {
+    // We need to fetch the existing property metadata first to merge it
+    const existing = await getProperty(id);
+    let meta: Record<string, any> = {};
+    if (existing) {
+      try {
+        meta = typeof existing.metadata === "string" 
+          ? JSON.parse(existing.metadata || "{}") 
+          : (existing.metadata || {});
+      } catch {
+        meta = {};
+      }
+    }
+    
+    if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
+    if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
+    
+    rest.metadata = meta;
+  }
+
   const { data, error } = await supabase
     .from("properties")
-    .update(patch as never)
+    .update(rest as never)
     .eq("id", id)
     .select()
     .single();
   if (error) throw error;
-  return data as unknown as Property;
+  return mapProperty(data);
 }
+
 
 export async function deleteProperty(id: string) {
   const { error } = await supabase.from("properties").delete().eq("id", id);
