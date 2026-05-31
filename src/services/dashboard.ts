@@ -83,7 +83,8 @@ export async function getDashboard(): Promise<DashboardData> {
       // ignore
     }
 
-    if (rentPeriods.length === 0 && p.estimated_monthly_rent) {
+    const shouldEstimate = !p.usage_status || p.usage_status === "rented";
+    if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
       const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
       rentPeriods = [{
         amount: p.estimated_monthly_rent,
@@ -101,7 +102,7 @@ export async function getDashboard(): Promise<DashboardData> {
         });
         if (activePeriod) {
           b.income += activePeriod.amount;
-        } else if (p.estimated_monthly_rent) {
+        } else if (p.estimated_monthly_rent && shouldEstimate) {
           b.income += p.estimated_monthly_rent;
         }
       });
@@ -142,7 +143,8 @@ export async function getDashboard(): Promise<DashboardData> {
       // ignore
     }
 
-    if (rentPeriods.length === 0 && p.estimated_monthly_rent) {
+    const shouldEstimate = !p.usage_status || p.usage_status === "rented";
+    if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
       const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
       rentPeriods = [{
         amount: p.estimated_monthly_rent,
@@ -178,7 +180,7 @@ export async function getDashboard(): Promise<DashboardData> {
           const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
           return mKey >= start && (!end || mKey <= end);
         });
-        sum += activePeriod ? activePeriod.amount : p.estimated_monthly_rent || 0;
+        sum += activePeriod ? activePeriod.amount : (shouldEstimate ? (p.estimated_monthly_rent || 0) : 0);
       });
       inc = sum / 3;
     } else {
