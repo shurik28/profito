@@ -76,30 +76,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Track portfolio value, cash flow, ROI and expenses across every property. Premium investment intelligence for private investors.",
+          "Profito helps property investors track portfolio value, cash flow, ROI and expenses across every property — calm, premium investment intelligence for everyday owners.",
       },
+      { property: "og:site_name", content: "Profito" },
       { property: "og:title", content: "Profito — Real estate investment intelligence" },
       {
         property: "og:description",
-        content: "Portfolio, cash flow, ROI and analytics for property investors.",
+        content:
+          "Track portfolio value, cash flow, ROI and expenses across every property with Profito's premium investment intelligence.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Profito — Real estate investment intelligence" },
-      {
-        name: "description",
-        content:
-          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
-      },
-      {
-        property: "og:description",
-        content:
-          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
-      },
       {
         name: "twitter:description",
         content:
-          "Rentiva is a SaaS web app for property investors to track profitability, expenses, cash flow, and ROI.",
+          "Track portfolio value, cash flow, ROI and expenses across every property with Profito.",
       },
       {
         property: "og:image",
