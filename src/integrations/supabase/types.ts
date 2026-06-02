@@ -265,7 +265,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      process_recurring_expenses: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       expense_category:
