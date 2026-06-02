@@ -8,6 +8,42 @@ export type Database = {
   };
   public: {
     Tables: {
+      country_inflation: {
+        Row: {
+          id: string;
+          country_code: string;
+          country_name: string;
+          year: number;
+          month: number;
+          inflation_rate: number;
+          source: string;
+          is_manual_override: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          country_code: string;
+          country_name: string;
+          year: number;
+          month: number;
+          inflation_rate: number;
+          source: string;
+          is_manual_override?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          country_code?: string;
+          country_name?: string;
+          year?: number;
+          month?: number;
+          inflation_rate?: number;
+          source?: string;
+          is_manual_override?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       expenses: {
         Row: {
           amount: number;

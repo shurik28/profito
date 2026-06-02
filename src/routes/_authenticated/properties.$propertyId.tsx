@@ -253,8 +253,8 @@ function PropertyDetailPage() {
   const [updateValueOpen, setUpdateValueOpen] = useState(false);
   const [editingRentPeriod, setEditingRentPeriod] = useState<RentPeriod | null>(null);
   const [isRentHistoryExpanded, setIsRentHistoryExpanded] = useState(false);
-  const [rentAmount, setRentAmount] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [expensesModalOpen, setExpensesModalOpen] = useState(false);
 
   // Queries
   const propertyQ = useQuery({
@@ -284,27 +284,6 @@ function PropertyDetailPage() {
   const eventsQ = useQuery({
     queryKey: ["events", propertyId],
     queryFn: () => listEvents({ propertyId, important_only: true }),
-  });
-
-  // Mutations
-  const recordIncome = useMutation({
-    mutationFn: async () => {
-      const n = Number(rentAmount);
-      if (!Number.isFinite(n) || n <= 0) throw new Error("Enter a valid amount");
-      return createIncome({
-        property_id: propertyId,
-        amount: n,
-        source: "rent",
-        received_on: new Date().toISOString().slice(0, 10),
-      });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["income"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Rent income recorded successfully");
-      setRentAmount("");
-    },
-    onError: (e: Error) => toast.error(e.message),
   });
 
   const remove = useMutation({
@@ -491,6 +470,41 @@ function PropertyDetailPage() {
     return months.map((m) => ({ month: m.label, income: m.income, expenses: m.expenses }));
   }, [incomeQ.data, expensesQ.data, rentPeriods]);
 
+  const rentalMetrics = useMemo(() => {
+    let startingRent = 0;
+    let currentRent = 0;
+    if (rentPeriods.length > 0) {
+      const sorted = [...rentPeriods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      startingRent = sorted[0].amount;
+      currentRent = sorted[sorted.length - 1].amount;
+    }
+    const diff = currentRent - startingRent;
+    const growthPct = startingRent > 0 ? (diff / startingRent) * 100 : 0;
+    return { startingRent, currentRent, diff, growthPct };
+  }, [rentPeriods]);
+
+  const expenseMetrics = useMemo(() => {
+    const now = new Date();
+    const twelveMonthsAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+    
+    const last12m = (expensesQ.data ?? []).filter(e => new Date(e.spent_on) >= twelveMonthsAgo);
+    const totalLast12m = last12m.reduce((sum, e) => sum + Number(e.amount), 0);
+    
+    const categories = new Map<string, number>();
+    last12m.forEach(e => {
+      const cat = e.category || 'other';
+      categories.set(cat, (categories.get(cat) || 0) + Number(e.amount));
+    });
+    
+    const categoryList = Array.from(categories.entries())
+      .map(([name, amount]) => ({ name, amount, pct: totalLast12m > 0 ? (amount / totalLast12m) * 100 : 0 }))
+      .sort((a, b) => b.amount - a.amount);
+      
+    const recentExpenses = (expensesQ.data ?? []).slice(0, 5);
+    
+    return { totalLast12m, categoryList, recentExpenses };
+  }, [expensesQ.data]);
+
   // Computes premium conversational insights comparing property to portfolio averages and historical months
   const intelligenceInsights = useMemo(() => {
     if (!property) return [];
@@ -570,10 +584,10 @@ function PropertyDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 border-primary/20 bg-background/50 hover:bg-accent text-xs"
+                className="rounded-xl h-8 text-xs bg-background/50 backdrop-blur border-primary/20 hover:bg-accent"
                 onClick={() => setEditOpen(true)}
               >
-                <Pencil className="mr-1.5 size-3.5" /> Edit Asset
+                <Pencil className="size-3.5 mr-1" /> Edit Property
               </Button>
 
               <AlertDialog>
@@ -679,13 +693,13 @@ function PropertyDetailPage() {
                 <div className="absolute bottom-3 right-3 z-10">
                   <Button
                     type="button"
-                    variant="secondary"
-                    size="icon"
-                    className="size-9 rounded-full bg-background/85 shadow-sm backdrop-blur transition hover:scale-105 active:scale-95"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl h-8 text-xs bg-background/85 shadow-sm backdrop-blur border-border"
                     onClick={() => setPhotoOpen(true)}
                     title={photoUrl ? "Change cover photo" : "Add cover photo"}
                   >
-                    <Camera className="size-4 text-foreground" />
+                    <Camera className="size-3.5 mr-1 text-foreground" /> Add Photo
                   </Button>
                 </div>
 
@@ -972,65 +986,30 @@ function PropertyDetailPage() {
               </div>
             </div>
 
-            {/* 4. EMBEDDED PROPERTY ANALYTICS */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">
-                  Property Analytics
-                </h2>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 text-xs text-primary hover:text-primary/80"
-                >
-                  <Link to="/properties/$propertyId/analytics" params={{ propertyId }}>
-                    View full analytics →
-                  </Link>
-                </Button>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-3">
-                {/* Trend Chart Card */}
-                <div className="rounded-3xl border border-border/50 bg-card p-5 lg:col-span-2 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                        Income vs Expenses
-                      </h3>
-                      <p className="text-xs text-muted-foreground font-light mt-0.5">
-                        Performance over the past 12 months
-                      </p>
-                    </div>
-                  </div>
-                  <IncomeVsExpenseChart data={trend} />
-                </div>
-
-                {/* Capital Growth */}
-                <div className="rounded-3xl border border-border/50 bg-card p-5 flex flex-col shadow-sm space-y-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                        Capital Growth
-                      </h3>
-                      <p className="text-xs text-muted-foreground font-light mt-0.5">
-                        Property value evolution and appreciation
-                      </p>
-                    </div>
+            {/* 2. CAPITAL GROWTH */}
+            <div className="space-y-4 mt-8">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">Capital Growth</h2>
+              
+              <div className="grid gap-6 lg:grid-cols-2">
+                <SectionCard 
+                  title="Asset Appreciation" 
+                  description="Property value evolution" 
+                  className="rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between h-full"
+                  action={
                     <UpdatePropertyValueDialog
                       property={property}
                       open={updateValueOpen}
                       onOpenChange={setUpdateValueOpen}
                       trigger={
-                        <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-xl text-xs whitespace-nowrap bg-background hover:bg-muted shrink-0">
-                          <TrendingUp className="size-3.5" /> Update Value
+                        <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
+                          <TrendingUp className="size-3.5 mr-1" /> Update Value
                         </Button>
                       }
                     />
-                  </div>
-
-                  <div className="space-y-4 flex-1 flex flex-col justify-center">
-                    <div className="grid grid-cols-2 gap-4 border-b border-border/30 pb-3">
+                  }
+                >
+                  <div className="space-y-4 flex-1 flex flex-col justify-center py-2">
+                    <div className="grid grid-cols-2 gap-4 border-b border-border/30 pb-4">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
                           Purchase Price
@@ -1041,7 +1020,7 @@ function PropertyDetailPage() {
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          Current Estimated Value
+                          Current Value
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
                           <Money value={currentValue} />
@@ -1049,13 +1028,13 @@ function PropertyDetailPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                        Growth
+                    <div className="flex flex-col gap-1 mt-2">
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider flex items-center justify-between">
+                        <span>Growth</span>
                       </div>
                       <div
                         className={cn(
-                          "text-lg font-bold tabular-nums",
+                          "text-xl font-bold tabular-nums",
                           appreciation > 0
                             ? "text-success"
                             : appreciation < 0
@@ -1069,390 +1048,408 @@ function PropertyDetailPage() {
                       </div>
                     </div>
                   </div>
+                </SectionCard>
 
-                  <p className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5 border-t border-border/30 pt-4 font-light">
-                    <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
-                    Coming soon: market-based property valuation using comparable sales and regional market data.
-                  </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <KpiCard
+                    label="ROI"
+                    value={formatPercent(roi, 1)}
+                    hint="Averages net annual cash return"
+                  />
+                  <KpiCard
+                    label="Cap Rate"
+                    value={formatPercent(capRate, 1)}
+                    hint="Annual NOI / current value"
+                  />
+                  <KpiCard
+                    label="IRR (10-yr)"
+                    value={irrValue == null ? "—" : formatPercent(irrValue, 1)}
+                    hint="Internal Rate of Return estimate"
+                  />
+                  <KpiCard
+                    label="Payback"
+                    value={payback ? `${payback.toFixed(1)} yrs` : "—"}
+                    hint="Time to recover capital"
+                  />
                 </div>
               </div>
-
-              {/* Advanced Analytics Accordion */}
-              <div className="rounded-3xl border border-border/50 bg-card overflow-hidden shadow-sm">
-                <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-                  <CollapsibleTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="w-full flex items-center justify-between p-5 hover:bg-muted/40 h-auto rounded-none text-foreground font-semibold text-sm"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Percent className="size-4 text-primary" />
-                        <span>Advanced Investment Analytics</span>
-                      </div>
-                      {advancedOpen ? (
-                        <ChevronUp className="size-4 text-muted-foreground" />
-                      ) : (
-                        <ChevronDown className="size-4 text-muted-foreground" />
-                      )}
-                    </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="border-t border-border/30 bg-muted/20 p-5">
-                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                      <KpiCard
-                        label="Return on Investment (ROI)"
-                        value={formatPercent(roi, 1)}
-                        className="bg-card shadow-sm border border-border/40"
-                        hint="Averages net annual cash return on capital"
-                      />
-                      <KpiCard
-                        label="Capitalization Rate"
-                        value={formatPercent(capRate, 1)}
-                        className="bg-card shadow-sm border border-border/40"
-                        hint="Annual NOI divided by today's property estimate"
-                      />
-                      <KpiCard
-                        label="Internal Rate of Return (IRR)"
-                        value={irrValue == null ? "—" : formatPercent(irrValue, 1)}
-                        className="bg-card shadow-sm border border-border/40"
-                        hint="Estimated IRR computed on a standard 10-yr holding cycle"
-                      />
-                      <KpiCard
-                        label="Estimated Payback Cycle"
-                        value={payback ? `${payback.toFixed(1)} yrs` : "—"}
-                        className="bg-card shadow-sm border border-border/40"
-                        hint="Timeline required to recover total initial capital"
-                      />
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
             </div>
-
-            {/* Quick Actions (Record Rent & Expenses) */}
-            <div className="grid gap-6 md:grid-cols-2">
-              <SectionCard
-                title="Record rent income"
-                description="Instantly log a rental income payment."
-                className="rounded-3xl border border-border/50 shadow-sm"
-              >
-                <form
-                  className="flex gap-2 mt-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    recordIncome.mutate();
-                  }}
-                >
-                  <Input
-                    inputMode="decimal"
-                    placeholder="Rent payment amount"
-                    value={rentAmount}
-                    onChange={(e) => setRentAmount(e.target.value)}
-                    className="rounded-xl border-border/60"
-                  />
-                  <Button
-                    type="submit"
-                    disabled={recordIncome.isPending}
-                    className="rounded-xl px-5"
+            {/* 2. RENTAL SECTION */}
+            <div className="space-y-4 mt-8">
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Left: Rental Performance */}
+                <div className="flex flex-col h-full">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Rental Performance</h2>
+                  <SectionCard 
+                    title="Rental Performance" 
+                    description="Based on active lease agreements and market trends." 
+                    className="flex-1 rounded-3xl shadow-sm border border-border/50"
+                    action={
+                      <UpdateRentDialog
+                        property={property}
+                        open={updateRentOpen}
+                        onOpenChange={setUpdateRentOpen}
+                        trigger={
+                          <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
+                            <Plus className="size-3.5 mr-1" /> Update Rent
+                          </Button>
+                        }
+                      />
+                    }
                   >
-                    <Plus className="size-4 mr-1.5" /> Log Rent
-                  </Button>
-                </form>
-                <div className="mt-4">
-                  <MarketRentHelper
-                    actualMonthlyRent={stats.monthlyIncome}
-                    estimatedMonthlyRent={property.estimated_monthly_rent}
-                  />
-                </div>
-              </SectionCard>
-
-              <SectionCard
-                title="Log Property Expense"
-                description="Deduct operational, maintenance or tax costs."
-                className="rounded-3xl border border-border/50 shadow-sm"
-                action={
-                  <ExpenseFormDialog
-                    trigger={
-                      <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                        <Plus className="size-3.5 mr-1" /> New Expense
-                      </Button>
-                    }
-                  />
-                }
-              >
-                <p className="text-xs text-muted-foreground leading-normal mt-2">
-                  Total recorded outlays:{" "}
-                  <span className="font-semibold text-foreground">
-                    <Money
-                      value={(expensesQ.data ?? []).reduce((s, e) => s + Number(e.amount), 0)}
-                    />
-                  </span>
-                  {" · "}
-                  <span className="font-medium text-foreground">
-                    {expensesQ.data?.length ?? 0} transactions
-                  </span>
-                </p>
-              </SectionCard>
-            </div>
-
-            {/* Property Value History List */}
-            {property.property_value_history && property.property_value_history.length > 0 && (
-              <div className="rounded-3xl border border-border/50 bg-card shadow-sm overflow-hidden mt-6">
-                <div className="px-5 py-4 bg-muted/20 border-b border-border/50">
-                  <h4 className="text-sm font-semibold text-foreground">Property Value History</h4>
-                  <p className="text-xs text-muted-foreground mt-1">Foundation for future investment analytics.</p>
-                </div>
-                <div className="divide-y divide-border/50">
-                  {[...property.property_value_history]
-                    .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
-                    .map((record) => (
-                      <div key={record.id} className="p-5 flex items-center justify-between hover:bg-muted/10 transition-colors">
-                        <div>
-                          <div className="font-semibold text-sm text-foreground">
-                            <Money value={record.value} />
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-1">
-                            {record.source || "Owner Estimate"}
-                          </div>
-                          {record.notes && (
-                            <div className="text-[11px] text-muted-foreground/80 mt-1.5 max-w-lg">
-                              {record.notes}
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-xs font-medium text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-lg shrink-0">
-                          {new Date(record.effectiveDate).toLocaleDateString(undefined, { month: "short", year: "numeric", day: "numeric" })}
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Current Rent</div>
+                        <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
+                          <Money value={rentalMetrics.currentRent} />
                         </div>
                       </div>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {/* Rental History */}
-            <SectionCard
-              title="Rental History"
-              description="Chronological log of monthly rent revisions and active periods."
-              className="rounded-3xl border border-border/50 shadow-sm"
-              action={
-                <UpdateRentDialog
-                  property={property}
-                  open={updateRentOpen}
-                  onOpenChange={setUpdateRentOpen}
-                  trigger={
-                    <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                      <Plus className="size-3.5 mr-1" /> Update Rent
-                    </Button>
-                  }
-                />
-              }
-            >
-              {(() => {
-                let periods = property.rental_periods || [];
-                
-                // 1. Sort & Filter duplicate/overlapping same-amount periods
-                if (periods.length > 0) {
-                  const sorted = [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
-                  const filtered: typeof periods = [];
-                  for (let i = 0; i < sorted.length; i++) {
-                    const current = sorted[i];
-                    const prev = filtered[filtered.length - 1];
-                    if (prev && Number(current.amount) === Number(prev.amount)) {
-                      prev.endDate = current.endDate;
-                      continue;
-                    }
-                    filtered.push({ ...current });
-                  }
-                  periods = filtered;
-                }
-
-                if (periods.length === 0) {
-                  const startDate =
-                    property.rental_start_date ||
-                    property.purchase_date ||
-                    new Date(property.created_at).toISOString().slice(0, 10);
-                  periods = [
-                    {
-                      id: "initial",
-                      amount: property.estimated_monthly_rent || 0,
-                      startDate: startDate,
-                      endDate: null,
-                    },
-                  ];
-                }
-
-                const formatMonth = (dateStr: string) => {
-                  if (!dateStr) return "";
-                  const d = new Date(dateStr);
-                  if (isNaN(d.getTime())) return dateStr;
-                  return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
-                };
-
-                // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
-                // but order them newest-first for presentation.
-                const reversedPeriods = periods.slice().reverse();
-                const items = reversedPeriods.map((period, idx) => {
-                  const prevPeriod = reversedPeriods[idx + 1];
-                  const isFirst = !prevPeriod;
-
-                  let label = "Rent started";
-                  let deltaText = null;
-
-                  if (!isFirst) {
-                    const diff = period.amount - prevPeriod.amount;
-                    if (diff > 0) {
-                      label = "Rent increased";
-                    } else if (diff < 0) {
-                      label = "Rent decreased";
-                    } else {
-                      label = "Rent updated";
-                    }
-                    if (diff !== 0) {
-                      deltaText = (
-                        <span className="flex items-center gap-1.5 font-bold text-foreground">
-                          <span className="text-muted-foreground line-through font-normal">
-                            <Money value={prevPeriod.amount} />
+                      <div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Starting Rent</div>
+                        <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
+                          <Money value={rentalMetrics.startingRent} />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Rent Growth</div>
+                        <div className={cn("text-xl font-bold tabular-nums", rentalMetrics.diff >= 0 ? "text-success" : "text-destructive")}>
+                          {rentalMetrics.diff >= 0 ? "+" : ""}<Money value={rentalMetrics.diff} />
+                          <span className="text-xs font-normal ml-1">
+                            ({rentalMetrics.growthPct >= 0 ? "+" : ""}{rentalMetrics.growthPct.toFixed(1)}%)
                           </span>
-                          <span>→</span>
-                          <span className="text-primary font-bold">
-                            <Money value={period.amount} />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Status</div>
+                        <div className="mt-1">
+                          <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider", property.usage_status === "rented" ? "bg-success/20 text-success" : "bg-muted/50 text-muted-foreground")}>
+                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : "Unset"}
                           </span>
-                        </span>
-                      );
-                    } else {
-                      deltaText = (
-                        <span className="text-primary font-bold">
-                          <Money value={period.amount} />
-                        </span>
-                      );
-                    }
-                  } else {
-                    deltaText = (
-                      <span className="text-primary font-bold">
-                        <Money value={period.amount} />
-                      </span>
-                    );
-                  }
-
-                  return {
-                    period,
-                    label,
-                    deltaText,
-                  };
-                });
-
-                const initialCutoff = 4;
-                const shouldTruncate = items.length > initialCutoff + 1;
-                const displayItems = (!isRentHistoryExpanded && shouldTruncate)
-                  ? items.slice(0, initialCutoff)
-                  : items;
-
-                return (
-                  <div className="relative">
-                    <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
-                      {displayItems.map(({ period, label, deltaText }, idx) => {
-                        return (
-                          <div key={period.id || idx} className="relative group/period">
-                            {/* Dot indicator */}
-                            <div
-                              className={cn(
-                                "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
-                                period.endDate === null ? "border-primary" : "border-border",
-                              )}
-                            >
-                              <div
-                                className={cn(
-                                  "size-1.5 rounded-full",
-                                  period.endDate === null ? "bg-primary" : "bg-muted-foreground/30",
-                                )}
-                              />
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
-                              <div>
-                                <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
-                                  <span>{label}</span>
-                                  {deltaText}
-                                </div>
-                                <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
-                                  {formatMonth(period.startDate)} —{" "}
-                                  {period.endDate
-                                    ? formatMonth(period.endDate)
-                                    : (() => {
-                                        if (
-                                          !property?.usage_status ||
-                                          property.usage_status === "rented"
-                                        ) {
-                                          return (
-                                            <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
-                                              Active
-                                            </span>
-                                          );
-                                        }
-                                        if (
-                                          property.usage_status === "renovating" ||
-                                          property.usage_status === "not_ready"
-                                        ) {
-                                          return (
-                                            <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
-                                              Expected
-                                            </span>
-                                          );
-                                        }
-                                        if (property.usage_status === "vacant") {
-                                          return (
-                                            <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
-                                              Vacant
-                                            </span>
-                                          );
-                                        }
-                                        return (
-                                          <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
-                                            Personal
-                                          </span>
-                                        );
-                                      })()}
-                                </div>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
-                                onClick={() => setEditingRentPeriod(period)}
-                              >
-                                <Pencil className="size-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
+                        </div>
+                      </div>
                     </div>
 
-                    {!isRentHistoryExpanded && shouldTruncate && (
-                      <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => setIsRentHistoryExpanded(true)} 
-                          className="rounded-full bg-card shadow-sm border-border text-xs h-8"
-                        >
-                          <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
-                          Show full history
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
+                    <div className="mt-6 pt-5 border-t border-border/40">
+                      <MarketRentHelper
+                        actualMonthlyRent={rentalMetrics.currentRent}
+                        estimatedMonthlyRent={property.estimated_monthly_rent}
+                      />
+                    </div>
+                  </SectionCard>
+                </div>
+
+                {/* Right: Rental History */}
+                <div className="flex flex-col h-full">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Rental History</h2>
+                  <SectionCard
+                    title="Rental History"
+                    description="Chronological rental events and updates."
+                    className="flex-1 rounded-3xl border border-border/50 shadow-sm"
+                  >
+
+                            {(() => {
+                              let periods = property.rental_periods || [];
+                              
+                              // 1. Sort & Filter duplicate/overlapping same-amount periods
+                              if (periods.length > 0) {
+                                const sorted = [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+                                const filtered: typeof periods = [];
+                                for (let i = 0; i < sorted.length; i++) {
+                                  const current = sorted[i];
+                                  const prev = filtered[filtered.length - 1];
+                                  if (prev && Number(current.amount) === Number(prev.amount)) {
+                                    prev.endDate = current.endDate;
+                                    continue;
+                                  }
+                                  filtered.push({ ...current });
+                                }
+                                periods = filtered;
+                              }
               
-              {editingRentPeriod && (
-                <UpdateRentDialog
-                  property={property}
-                  open={!!editingRentPeriod}
-                  onOpenChange={(open) => !open && setEditingRentPeriod(null)}
-                  editingPeriod={editingRentPeriod}
-                />
-              )}
-            </SectionCard>
+                              if (periods.length === 0) {
+                                const startDate =
+                                  property.rental_start_date ||
+                                  property.purchase_date ||
+                                  new Date(property.created_at).toISOString().slice(0, 10);
+                                periods = [
+                                  {
+                                    id: "initial",
+                                    amount: property.estimated_monthly_rent || 0,
+                                    startDate: startDate,
+                                    endDate: null,
+                                  },
+                                ];
+                              }
+              
+                              const formatMonth = (dateStr: string) => {
+                                if (!dateStr) return "";
+                                const d = new Date(dateStr);
+                                if (isNaN(d.getTime())) return dateStr;
+                                return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+                              };
+              
+                              // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
+                              // but order them newest-first for presentation.
+                              const reversedPeriods = periods.slice().reverse();
+                              const items = reversedPeriods.map((period, idx) => {
+                                const prevPeriod = reversedPeriods[idx + 1];
+                                const isFirst = !prevPeriod;
+              
+                                let label = "Lease Started";
+                                let deltaText = null;
+              
+                                if (!isFirst) {
+                                  const diff = period.amount - prevPeriod.amount;
+                                  if (diff > 0) {
+                                    label = "Rent Updated (Increase)";
+                                  } else if (diff < 0) {
+                                    label = "Rent Updated (Decrease)";
+                                  } else {
+                                    label = "Lease Renewed";
+                                  }
+                                  if (diff !== 0) {
+                                    deltaText = (
+                                      <span className="flex items-center gap-1.5 font-bold text-foreground">
+                                        <span className="text-muted-foreground line-through font-normal">
+                                          <Money value={prevPeriod.amount} />
+                                        </span>
+                                        <span>→</span>
+                                        <span className="text-primary font-bold">
+                                          <Money value={period.amount} />
+                                        </span>
+                                      </span>
+                                    );
+                                  } else {
+                                    deltaText = (
+                                      <span className="text-primary font-bold">
+                                        <Money value={period.amount} />
+                                      </span>
+                                    );
+                                  }
+                                } else {
+                                  deltaText = (
+                                    <span className="text-primary font-bold">
+                                      <Money value={period.amount} />
+                                    </span>
+                                  );
+                                }
+              
+                                return {
+                                  period,
+                                  label,
+                                  deltaText,
+                                };
+                              });
+              
+                              const initialCutoff = 4;
+                              const shouldTruncate = items.length > initialCutoff + 1;
+                              const displayItems = (!isRentHistoryExpanded && shouldTruncate)
+                                ? items.slice(0, initialCutoff)
+                                : items;
+              
+                              return (
+                                <div className="relative">
+                                  <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
+                                    {displayItems.map(({ period, label, deltaText }, idx) => {
+                                      return (
+                                        <div key={period.id || idx} className="relative group/period">
+                                          {/* Dot indicator */}
+                                          <div
+                                            className={cn(
+                                              "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
+                                              period.endDate === null ? "border-primary" : "border-border",
+                                            )}
+                                          >
+                                            <div
+                                              className={cn(
+                                                "size-1.5 rounded-full",
+                                                period.endDate === null ? "bg-primary" : "bg-muted-foreground/30",
+                                              )}
+                                            />
+                                          </div>
+              
+                                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
+                                            <div>
+                                              <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
+                                                <span>{label}</span>
+                                                {deltaText}
+                                              </div>
+                                              <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
+                                                {formatMonth(period.startDate)} —{" "}
+                                                {period.endDate
+                                                  ? formatMonth(period.endDate)
+                                                  : (() => {
+                                                      if (
+                                                        !property?.usage_status ||
+                                                        property.usage_status === "rented"
+                                                      ) {
+                                                        return (
+                                                          <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
+                                                            Active
+                                                          </span>
+                                                        );
+                                                      }
+                                                      if (
+                                                        property.usage_status === "renovating" ||
+                                                        property.usage_status === "not_ready"
+                                                      ) {
+                                                        return (
+                                                          <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
+                                                            Expected
+                                                          </span>
+                                                        );
+                                                      }
+                                                      if (property.usage_status === "vacant") {
+                                                        return (
+                                                          <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
+                                                            Vacant
+                                                          </span>
+                                                        );
+                                                      }
+                                                      return (
+                                                        <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
+                                                          Personal
+                                                        </span>
+                                                      );
+                                                    })()}
+                                              </div>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
+                                              onClick={() => setEditingRentPeriod(period)}
+                                            >
+                                              <Pencil className="size-3" />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+              
+                                  {!isRentHistoryExpanded && shouldTruncate && (
+                                    <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={() => setIsRentHistoryExpanded(true)} 
+                                        className="rounded-full bg-card shadow-sm border-border text-xs h-8"
+                                      >
+                                        <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
+                                        Show full history
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                            
+                            {editingRentPeriod && (
+                              <UpdateRentDialog
+                                property={property}
+                                open={!!editingRentPeriod}
+                                onOpenChange={(open) => !open && setEditingRentPeriod(null)}
+                                editingPeriod={editingRentPeriod}
+                              />
+                            )}
+                  </SectionCard>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. EXPENSE SECTION */}
+            <div className="space-y-4 mt-8">
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Left: Expense Overview */}
+                <div className="flex flex-col h-full">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Expense Overview</h2>
+                  <SectionCard title="Expense Categories" description="Where your money went (Last 12 Months)" className="flex-1 rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between">
+                    <div className="mt-2 space-y-4">
+                      <div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Total Expenses</div>
+                        <div className="text-2xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
+                          <Money value={expenseMetrics.totalLast12m} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        {expenseMetrics.categoryList.length > 0 ? (
+                          expenseMetrics.categoryList.map(cat => (
+                            <div key={cat.name} className="flex items-center justify-between text-sm">
+                              <span className="capitalize text-muted-foreground">{cat.name.replace('_', ' ')}</span>
+                              <span className="font-medium text-foreground">
+                                <Money value={cat.amount} /> <span className="text-xs text-muted-foreground w-10 inline-block text-right ml-1">{Math.round(cat.pct)}%</span>
+                              </span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">No expenses recorded</div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="mt-6 pt-5 border-t border-border/40">
+                      <Button variant="outline" size="sm" className="w-full rounded-xl h-8 text-xs font-semibold" onClick={() => setExpensesModalOpen(true)}>
+                        <Briefcase className="size-3.5 mr-1" /> View All Expenses
+                      </Button>
+                    </div>
+                  </SectionCard>
+                </div>
+
+                {/* Right: Income vs Expenses Trend */}
+                <div className="flex flex-col h-full">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Financial Trend</h2>
+                  <div className="flex-1 rounded-3xl border border-border/50 bg-card p-5 shadow-sm flex flex-col">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-sm font-semibold tracking-tight text-foreground">Income vs Expenses Trend</h3>
+                        <p className="text-xs text-muted-foreground font-light mt-0.5">Performance over the past 12 months</p>
+                      </div>
+                      <ExpenseFormDialog
+                        trigger={
+                          <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
+                            <Plus className="size-3.5 mr-1" /> Add Expense
+                          </Button>
+                        }
+                      />
+                    </div>
+                    <div className="flex-1 min-h-[250px]">
+                      <IncomeVsExpenseChart data={trend} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Expenses Dialog Modal */}
+            <Dialog open={expensesModalOpen} onOpenChange={setExpensesModalOpen}>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle>Recent Expenses</DialogTitle>
+                </DialogHeader>
+                <div className="mt-2 space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+                    {expenseMetrics.recentExpenses.length > 0 ? (
+                      expenseMetrics.recentExpenses.map(e => (
+                        <div key={e.id} className="flex justify-between items-center py-2 border-b border-border/30 last:border-0">
+                          <div>
+                            <div className="font-medium text-sm text-foreground capitalize">{e.category.replace('_', ' ')}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {new Date(e.spent_on).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </div>
+                            {e.notes && <div className="text-[10px] text-muted-foreground/80 mt-0.5">{e.notes}</div>}
+                          </div>
+                          <div className="font-semibold text-sm tabular-nums">
+                            <Money value={Number(e.amount)} />
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">No expenses recorded</div>
+                    )}
+                </div>
+              </DialogContent>
+            </Dialog>
+
 
             {/* 5. PHOTOS GALLERY */}
             <SectionCard

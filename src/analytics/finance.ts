@@ -116,6 +116,78 @@ export function inflationAdjusted(nominal: number, inflationPct: number, years: 
   return nominal / Math.pow(1 + inflationPct / 100, years);
 }
 
+// ──────────────────────────────────────────────────────────────
+// Real Return Analytics
+//
+// IMPORTANT: These functions compute analytical CONTEXT only.
+// They do NOT modify property values, estimated values, portfolio
+// values, or capital growth figures.
+//
+// Nominal values (Capital Growth, Total Return) are always computed
+// from actual property data and remain completely unchanged.
+// Inflation provides a lens to understand purchasing-power performance.
+// ──────────────────────────────────────────────────────────────
+
+/**
+ * Real Capital Growth — nominal growth adjusted for inflation context.
+ * Uses Fisher equation approximation (nominal − inflation).
+ *
+ * Example:
+ *   Capital Growth: +20%
+ *   Inflation:       12%
+ *   Real Capital Growth: +8%
+ *
+ * The original Capital Growth (+20%) is NEVER changed by this function.
+ */
+export function realCapitalGrowthPct(
+  nominalGrowthPct: number,
+  inflationPct: number,
+): number {
+  return nominalGrowthPct - inflationPct;
+}
+
+/**
+ * Real Total Return — nominal total return adjusted for inflation context.
+ *
+ * Example:
+ *   Total Return:  +18%
+ *   Inflation:      5%
+ *   Real Return:  +13%
+ *
+ * The original Total Return (+18%) is NEVER changed by this function.
+ */
+export function realTotalReturnPct(
+  nominalReturnPct: number,
+  inflationPct: number,
+): number {
+  return nominalReturnPct - inflationPct;
+}
+
+/**
+ * Weighted average inflation across multiple properties by invested capital.
+ * Used for portfolio-level real return calculation.
+ *
+ * @param properties - Array of { inflationRate: number | null; investedCapital: number }
+ * @returns Weighted average inflation rate, or null if no inflation data available
+ */
+export function weightedPortfolioInflation(
+  properties: Array<{ inflationRate: number | null; investedCapital: number }>,
+): number | null {
+  const eligible = properties.filter(
+    (p) => p.inflationRate !== null && p.investedCapital > 0,
+  );
+  if (eligible.length === 0) return null;
+
+  const totalCapital = eligible.reduce((sum, p) => sum + p.investedCapital, 0);
+  if (totalCapital === 0) return null;
+
+  const weighted = eligible.reduce(
+    (sum, p) => sum + (p.inflationRate! * p.investedCapital) / totalCapital,
+    0,
+  );
+  return weighted;
+}
+
 export function simulate(inputs: CalculatorInputs): CalculatorResult {
   const {
     purchasePrice,

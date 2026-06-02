@@ -23,8 +23,13 @@ import {
   capRate as capRateFn,
   paybackPeriod,
   irr as irrFn,
+  realCapitalGrowthPct,
+  realTotalReturnPct,
 } from "@/analytics/finance";
 import { formatPercent } from "@/lib/format";
+import { useInflation } from "@/hooks/useInflation";
+import { inflationMonthLabel } from "@/services/inflation";
+
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId/analytics")({
   head: () => ({ meta: [{ title: "Property analytics — Profito" }] }),
@@ -269,6 +274,16 @@ function PropertyAnalyticsPage() {
   irrCashFlows[10] += currentValue;
   const irrValue = irrFn({ cashFlows: irrCashFlows });
 
+  // Inflation — fetched for this property's country (analytics context only)
+  // Does NOT affect nominal Capital Growth or Total Return values
+  const inflationQ = useInflation(property.country);
+  const inflationRecord = inflationQ.data ?? null;
+  const inflationRate = inflationRecord?.inflation_rate ?? null;
+
+  // Real returns — shown alongside nominals, nominals are UNCHANGED
+  const realCapGrowth = inflationRate !== null ? realCapitalGrowthPct(appreciation, inflationRate) : null;
+  const realRoi = inflationRate !== null ? realTotalReturnPct(roi, inflationRate) : null;
+
   return (
     <>
       <TopBar
@@ -294,7 +309,20 @@ function PropertyAnalyticsPage() {
             value={stats.hasRecentIncome ? "Occupied" : "Vacant"}
             hint="Based on recent income"
           />
-          <KpiCard label="Estimated payback" value={payback ? `${payback.toFixed(1)} yrs` : "—"} />
+          <KpiCard
+            label="Estimated payback"
+            value={payback ? `${payback.toFixed(1)} yrs` : "—"}
+            hint={
+              inflationRecord ? (
+                <span className="flex flex-col gap-0.5">
+                  <span>Based on current cash flow</span>
+                  <span className="text-muted-foreground">
+                    {property.country} inflation: {inflationRecord.inflation_rate.toFixed(1)}% · {inflationMonthLabel(inflationRecord.month, inflationRecord.year)}
+                  </span>
+                </span>
+              ) : "Based on current cash flow"
+            }
+          />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
