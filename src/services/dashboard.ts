@@ -1,6 +1,7 @@
-import { listExpenses, type Expense } from "./expenses";
+import { listExpenses, getUpcomingExpenses, type Expense, type RecurringExpense } from "./expenses";
 import { listIncome, type Income } from "./income";
 import { listProperties, type Property } from "./properties";
+import { listEvents, type InvestmentEvent } from "./events";
 import { roi as roiFn } from "@/analytics/finance";
 
 export type PropertyStat = {
@@ -26,7 +27,9 @@ export type DashboardData = {
   trend: Array<{ month: string; income: number; expenses: number; profit: number }>;
   byProperty: PropertyStat[];
   recentExpenses?: Expense[];
+  upcomingExpenses?: (RecurringExpense & { next_date: string })[];
   recentIncome?: Income[];
+  recentEvents?: InvestmentEvent[];
 };
 
 const MONTHS = 12;
@@ -40,10 +43,12 @@ function monthLabel(d: Date) {
 }
 
 export async function getDashboard(): Promise<DashboardData> {
-  const [properties, expenses, income] = await Promise.all([
+  const [properties, expenses, income, upcomingExpenses, recentEvents] = await Promise.all([
     listProperties(),
     listExpenses(),
     listIncome(),
+    getUpcomingExpenses(),
+    listEvents().then((e) => e.slice(0, 5)),
   ]);
 
   const totalValue = properties.reduce(
@@ -73,24 +78,20 @@ export async function getDashboard(): Promise<DashboardData> {
 
   // Calculate income for buckets per property
   for (const p of properties) {
-    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
-    try {
-      const meta = typeof p.metadata === "string" ? JSON.parse(p.metadata) : p.metadata;
-      if (meta && Array.isArray(meta.rentPeriods)) {
-        rentPeriods = meta.rentPeriods;
-      }
-    } catch {
-      // ignore
-    }
+    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> =
+      p.rental_periods || [];
 
     const shouldEstimate = !p.usage_status || p.usage_status === "rented";
     if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
-      const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
-      rentPeriods = [{
-        amount: p.estimated_monthly_rent,
-        startDate: startDate,
-        endDate: null
-      }];
+      const startDate =
+        p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
+      rentPeriods = [
+        {
+          amount: p.estimated_monthly_rent,
+          startDate: startDate,
+          endDate: null,
+        },
+      ];
     }
 
     if (rentPeriods.length > 0) {
@@ -131,24 +132,20 @@ export async function getDashboard(): Promise<DashboardData> {
   // per-property stats (use last 90 days averaged to monthly)
   const ninetyAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
   const byProperty: PropertyStat[] = properties.map((p) => {
-    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
-    try {
-      const meta = typeof p.metadata === "string" ? JSON.parse(p.metadata) : p.metadata;
-      if (meta && Array.isArray(meta.rentPeriods)) {
-        rentPeriods = meta.rentPeriods;
-      }
-    } catch {
-      // ignore
-    }
+    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> =
+      p.rental_periods || [];
 
     const shouldEstimate = !p.usage_status || p.usage_status === "rented";
     if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
-      const startDate = p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
-      rentPeriods = [{
-        amount: p.estimated_monthly_rent,
-        startDate: startDate,
-        endDate: null
-      }];
+      const startDate =
+        p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
+      rentPeriods = [
+        {
+          amount: p.estimated_monthly_rent,
+          startDate: startDate,
+          endDate: null,
+        },
+      ];
     }
 
     const propertyRecentIncome = income.filter(
@@ -227,6 +224,8 @@ export async function getDashboard(): Promise<DashboardData> {
     trend,
     byProperty,
     recentExpenses: expenses.slice(0, 5),
+    upcomingExpenses: upcomingExpenses.slice(0, 5),
     recentIncome: income.slice(0, 5),
+    recentEvents,
   };
 }

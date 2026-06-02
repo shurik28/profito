@@ -40,6 +40,8 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { InlineSignup } from "@/components/onboarding/InlineSignup";
+import { ChoiceCard } from "@/components/app/ChoiceCard";
+import { StepHeader, IconBadge } from "@/components/app/StepHeader";
 import { EUROPEAN_COUNTRIES } from "@/services/countries";
 import {
   Select,
@@ -144,92 +146,6 @@ const expCategoryMap: Record<ExpKey, ExpenseCategory> = {
 };
 
 // ---------- shared UI ----------
-function IconBadge({
-  icon: Icon,
-  tone = "primary",
-}: {
-  icon: any;
-  tone?: "primary" | "emerald" | "amber";
-}) {
-  const tones = {
-    primary: "bg-primary/10 text-primary",
-    emerald: "bg-emerald-500/10 text-emerald-500",
-    amber: "bg-amber-500/10 text-amber-500",
-  };
-  return (
-    <div className={cn("flex size-14 items-center justify-center rounded-2xl", tones[tone])}>
-      <Icon className="size-7" />
-    </div>
-  );
-}
-
-function StepHeader({
-  icon,
-  eyebrow,
-  title,
-  description,
-}: {
-  icon: any;
-  eyebrow?: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="space-y-4">
-      <IconBadge icon={icon} />
-      {eyebrow && (
-        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {eyebrow}
-        </div>
-      )}
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-      {description && (
-        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{description}</p>
-      )}
-    </div>
-  );
-}
-
-function ChoiceCard({
-  icon: Icon,
-  label,
-  hint,
-  selected,
-  onClick,
-}: {
-  icon?: any;
-  label: string;
-  hint?: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "group flex w-full items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all hover:border-primary/40 hover:bg-accent/40",
-        selected && "border-primary bg-primary/5 ring-2 ring-primary/20",
-      )}
-    >
-      {Icon && (
-        <span
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg",
-            selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-          )}
-        >
-          <Icon className="size-5" />
-        </span>
-      )}
-      <span className="flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-      </span>
-      {selected && <Check className="size-4 text-primary" />}
-    </button>
-  );
-}
 
 function MoneyField({
   value,
@@ -536,11 +452,7 @@ function renderStep(p: {
     case 1:
       return (
         <>
-          <StepHeader
-            icon={Target}
-            title={t("ob.goal.t")}
-            description={t("ob.goal.d")}
-          />
+          <StepHeader icon={Target} title={t("ob.goal.t")} description={t("ob.goal.d")} />
           <div className="grid gap-2">
             {(
               [
@@ -566,19 +478,13 @@ function renderStep(p: {
     case 2:
       return (
         <>
-          <StepHeader
-            icon={Layers}
-            title={t("ob.scale.t")}
-            description={t("ob.scale.d")}
-          />
+          <StepHeader icon={Layers} title={t("ob.scale.t")} description={t("ob.scale.d")} />
           <div className="rounded-2xl border bg-card p-5">
             <div className="flex items-start gap-3">
               <HousePlus className="size-5 text-primary" />
               <div>
                 <p className="text-sm font-medium">{t("ob.scale.cardT")}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("ob.scale.cardB")}
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{t("ob.scale.cardB")}</p>
               </div>
             </div>
           </div>
@@ -623,11 +529,7 @@ function renderStep(p: {
     case 6:
       return (
         <>
-          <StepHeader
-            icon={Tag}
-            title={t("ob.price.t")}
-            description={t("ob.price.d")}
-          />
+          <StepHeader icon={Tag} title={t("ob.price.t")} description={t("ob.price.d")} />
           <MoneyField
             value={state.purchasePrice}
             onChange={(v) => set({ purchasePrice: v })}
@@ -739,11 +641,7 @@ function renderStep(p: {
     case 10:
       return (
         <>
-          <StepHeader
-            icon={ShieldCheck}
-            title={t("ob.priv.t")}
-            description={t("ob.priv.d")}
-          />
+          <StepHeader icon={ShieldCheck} title={t("ob.priv.t")} description={t("ob.priv.d")} />
           <ul className="grid gap-2 sm:grid-cols-3">
             {[
               { i: Lock, t: t("ob.priv.encrypted") },
@@ -803,11 +701,7 @@ function LocationStep({
 
   return (
     <>
-      <StepHeader
-        icon={MapPin}
-        title={t("ob.loc.t")}
-        description={t("ob.loc.d")}
-      />
+      <StepHeader icon={MapPin} title={t("ob.loc.t")} description={t("ob.loc.d")} />
       <div className="space-y-4">
         {/* Country Selector */}
         <div className="space-y-2">
@@ -976,12 +870,8 @@ function StepWelcome({
         <IconBadge icon={TrendingUp} tone="emerald" />
       </div>
       <div className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("ob.welcome.t")}
-        </h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {t("ob.welcome.b")}
-        </p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("ob.welcome.t")}</h1>
+        <p className="text-base leading-relaxed text-muted-foreground">{t("ob.welcome.b")}</p>
       </div>
 
       <div className="space-y-3.5 pt-2">
@@ -1021,9 +911,7 @@ function StepWelcome({
           <ShieldCheck className="size-5 shrink-0 text-primary" />
           <div>
             <p className="text-sm font-medium">{t("ob.welcome.privacyT")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("ob.welcome.privacyB")}
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("ob.welcome.privacyB")}</p>
           </div>
         </div>
       </div>
@@ -1031,7 +919,9 @@ function StepWelcome({
   );
 }
 
-const expenseFields = (t: (key: TranslationKey) => string): { key: ExpKey; label: string; icon: any; hint?: string }[] => [
+const expenseFields = (
+  t: (key: TranslationKey) => string,
+): { key: ExpKey; label: string; icon: any; hint?: string }[] => [
   { key: "utilities", label: t("ob.exp.utilities"), icon: Flame, hint: t("ob.exp.utilitiesH") },
   { key: "repairs", label: t("ob.exp.repairs"), icon: Wrench },
   { key: "taxes", label: t("ob.exp.taxes"), icon: Receipt },
@@ -1057,11 +947,7 @@ function ExpensesStep({
   const fields = expenseFields(t);
   return (
     <>
-      <StepHeader
-        icon={Wallet}
-        title={t("ob.exp.t")}
-        description={t("ob.exp.d")}
-      />
+      <StepHeader icon={Wallet} title={t("ob.exp.t")} description={t("ob.exp.d")} />
       <div className="grid gap-2">
         {fields.map((f) => (
           <div key={f.key} className="flex items-center gap-3 rounded-xl border bg-card p-3">
@@ -1089,9 +975,7 @@ function ExpensesStep({
           </div>
         ))}
       </div>
-      <p className="text-center text-xs text-muted-foreground">
-        {t("ob.exp.note")}
-      </p>
+      <p className="text-center text-xs text-muted-foreground">{t("ob.exp.note")}</p>
     </>
   );
 }
@@ -1143,9 +1027,7 @@ function AnalysisLoading({ t }: { t: (key: TranslationKey) => string }) {
         </h2>
         <div className="space-y-1.5 text-sm text-muted-foreground leading-relaxed">
           <p>{t("ob.loading.estimated")}</p>
-          <p className="font-semibold text-primary">
-            {t("ob.loading.moreAccurate")}
-          </p>
+          <p className="font-semibold text-primary">{t("ob.loading.moreAccurate")}</p>
         </div>
       </div>
     </div>

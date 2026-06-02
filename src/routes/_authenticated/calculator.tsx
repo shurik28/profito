@@ -28,6 +28,7 @@ import { simulate, type CalculatorInputs } from "@/analytics/finance";
 import { formatPercent, formatMoney } from "@/lib/format";
 import { useTranslation, t, type TranslationKey } from "@/i18n";
 import { useCurrency } from "@/hooks/use-profile";
+import { ChoiceCard } from "@/components/app/ChoiceCard";
 
 export const Route = createFileRoute("/_authenticated/calculator")({
   head: () => ({ meta: [{ title: t("calc.pageTitle") }] }),
@@ -160,10 +161,7 @@ function CalculatorPage() {
 
   return (
     <>
-      <TopBar
-        title={t("calc.title")}
-        description={t("calc.desc")}
-      />
+      <TopBar title={t("calc.title")} description={t("calc.desc")} />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-10">
         {!done ? (
           <WizardView
@@ -235,8 +233,16 @@ function WizardView({
     }
   })();
 
-  const formattedDown = formatMoney(simple.purchasePrice * (simple.downPaymentPct / 100), currency, bcp47);
-  const formattedLoan = formatMoney(simple.purchasePrice * (1 - simple.downPaymentPct / 100), currency, bcp47);
+  const formattedDown = formatMoney(
+    simple.purchasePrice * (simple.downPaymentPct / 100),
+    currency,
+    bcp47,
+  );
+  const formattedLoan = formatMoney(
+    simple.purchasePrice * (1 - simple.downPaymentPct / 100),
+    currency,
+    bcp47,
+  );
 
   return (
     <div className="flex flex-1 flex-col">
@@ -388,32 +394,6 @@ function MoneyInput({
   );
 }
 
-function ChoiceCard({
-  selected,
-  title,
-  description,
-  onClick,
-}: {
-  selected: boolean;
-  title: string;
-  description: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-2xl border p-5 text-left transition hover:border-primary/60",
-        selected ? "border-primary bg-primary/5 ring-2 ring-primary/40" : "border-border",
-      )}
-    >
-      <div className="font-semibold">{title}</div>
-      <div className="mt-1 text-sm text-muted-foreground">{description}</div>
-    </button>
-  );
-}
-
 /* ---------------- Results ---------------- */
 
 function ResultsView({
@@ -473,7 +453,11 @@ function ResultsView({
         <ResultCard
           icon={CalendarClock}
           label={t("calc.payback")}
-          value={result.paybackYears ? t("calc.payback.years", { n: result.paybackYears.toFixed(1) }) : t("calc.payback.none")}
+          value={
+            result.paybackYears
+              ? t("calc.payback.years", { n: result.paybackYears.toFixed(1) })
+              : t("calc.payback.none")
+          }
           hint={t("calc.paybackHint")}
         />
         <ResultCard
@@ -500,19 +484,23 @@ function ResultsView({
           <li>
             • {t("calc.recap.rent")}{" "}
             <span className="text-foreground">
-              <Money value={simple.monthlyRent} />{t("calc.recap.rentSuffix")}
+              <Money value={simple.monthlyRent} />
+              {t("calc.recap.rentSuffix")}
             </span>
           </li>
           <li>
             • {t("calc.recap.expenses")}{" "}
             <span className="text-foreground">
-              <Money value={simple.monthlyExpenses} />{t("calc.recap.rentSuffix")}
+              <Money value={simple.monthlyExpenses} />
+              {t("calc.recap.rentSuffix")}
             </span>
           </li>
           <li>
             • {t("calc.recap.financing")}{" "}
             <span className="text-foreground">
-              {simple.hasMortgage ? t("calc.recap.mortgageText", { down: simple.downPaymentPct }) : t("calc.recap.cashText")}
+              {simple.hasMortgage
+                ? t("calc.recap.mortgageText", { down: simple.downPaymentPct })
+                : t("calc.recap.cashText")}
             </span>
           </li>
           <li>
@@ -596,9 +584,7 @@ function AdvancedPanel({
           >
             <div>
               <div className="text-sm font-semibold">{t("calc.adv.title")}</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                {t("calc.adv.desc")}
-              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">{t("calc.adv.desc")}</div>
             </div>
             <ChevronDown
               className={cn(
@@ -621,8 +607,14 @@ function AdvancedPanel({
                 label={t("calc.adv.realCashflow")}
                 value={<Money value={result.yearly[0]?.realCashFlow ?? 0} signed />}
               />
-              <MiniMetric label={t("calc.adv.mortgage")} value={<Money value={result.monthlyMortgage} />} />
-              <MiniMetric label={t("calc.adv.invested")} value={<Money value={result.totalInvested} />} />
+              <MiniMetric
+                label={t("calc.adv.mortgage")}
+                value={<Money value={result.monthlyMortgage} />}
+              />
+              <MiniMetric
+                label={t("calc.adv.invested")}
+                value={<Money value={result.totalInvested} />}
+              />
             </div>
 
             <div className="space-y-5">
@@ -790,6 +782,7 @@ function scoreFromVerdict(verdict: "excellent" | "good" | "fair" | "poor", roi: 
   return Math.max(5, Math.min(99, Math.round(base + bonus)));
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function verdictCopy(verdict: "excellent" | "good" | "fair" | "poor", t: any) {
   switch (verdict) {
     case "excellent":

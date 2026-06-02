@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { createEvent } from "./events";
 
 // Base row from generated types (may not yet include new columns until the
 // types regenerate). Extend locally so the rest of the app gets the full shape.
@@ -65,6 +66,7 @@ export type Property = BaseProperty & PropertyExtras;
 export type PropertyInsert = BaseInsert & Partial<PropertyExtras>;
 export const MAX_PROPERTY_PHOTO_BYTES = 1024 * 1024;
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapProperty(row: any): Property {
   if (!row) return row;
   let rental_start_date: string | null = null;
@@ -88,7 +90,9 @@ export function mapProperty(row: any): Property {
 
   // Display only the latest value if history exists
   if (property_value_history.length > 0) {
-    const sorted = [...property_value_history].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
+    const sorted = [...property_value_history].sort((a, b) =>
+      b.effectiveDate.localeCompare(a.effectiveDate),
+    );
     row.estimated_value = sorted[0].value;
   }
 
@@ -120,9 +124,10 @@ export async function getProperty(id: string): Promise<Property | null> {
 export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
-  
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payload: Record<string, any> = { ...input, user_id: u.user.id };
-  
+
   // Default estimated_value to purchase_price when not provided.
   if (payload.estimated_value == null && typeof payload.purchase_price === "number") {
     payload.estimated_value = payload.purchase_price;
@@ -137,15 +142,8 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
     region_data,
     ...rest
   } = payload;
-  
-  let meta: Record<string, any> = {};
-  try {
-    meta = typeof rest.metadata === "string" 
-      ? JSON.parse(rest.metadata || "{}") 
-      : (rest.metadata || {});
-  } catch {
-    meta = {};
-  }
+
+  const meta = parseMetadata(rest.metadata);
 
   if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
   if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
@@ -153,7 +151,10 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
   if (region_data !== undefined) meta.region_data = region_data;
 
   let history = property_value_history ?? meta.property_value_history ?? [];
-  if (payload.estimated_value != null && (!property_value_history || property_value_history.length === 0)) {
+  if (
+    payload.estimated_value != null &&
+    (!property_value_history || property_value_history.length === 0)
+  ) {
     // Auto-generate value record if estimated_value is provided but no history exists
     history = [
       ...history,
@@ -166,7 +167,7 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
     ];
   }
   meta.property_value_history = history;
-  
+
   rest.metadata = meta;
 
   const { data, error } = await supabase
@@ -175,10 +176,22 @@ export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
     .select()
     .single();
   if (error) throw error;
-  return mapProperty(data);
+  const created = mapProperty(data);
+
+  createEvent({
+    property_id: created.id,
+    event_type: "property_created",
+    title: "Property Created",
+    description: `Added "${created.name}" to your portfolio.`,
+    amount: created.purchase_price,
+    metadata: {},
+  }).catch(console.error);
+
+  return created;
 }
 
 export async function updateProperty(id: string, patch: Partial<PropertyInsert>) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payload: Record<string, any> = { ...patch };
 
   // Extract metadata fields
@@ -191,6 +204,8 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     ...rest
   } = payload;
 
+  const existing = await getProperty(id);
+
   if (
     rental_start_date !== undefined ||
     rental_periods !== undefined ||
@@ -199,18 +214,8 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     region_data !== undefined ||
     patch.estimated_value !== undefined
   ) {
-    const existing = await getProperty(id);
-    let meta: Record<string, any> = {};
-    if (existing) {
-      try {
-        meta = typeof existing.metadata === "string" 
-          ? JSON.parse(existing.metadata || "{}") 
-          : (existing.metadata || {});
-      } catch {
-        meta = {};
-      }
-    }
-    
+    const meta = existing ? parseMetadata(existing.metadata) : {};
+
     if (rental_start_date !== undefined) meta.rental_start_date = rental_start_date;
     if (rental_periods !== undefined) meta.rentPeriods = rental_periods;
     if (investment_strategy !== undefined) meta.investment_strategy = investment_strategy;
@@ -219,10 +224,11 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     let history = property_value_history ?? meta.property_value_history ?? [];
     if (patch.estimated_value !== undefined && property_value_history === undefined) {
       // Auto-generate a value record if the user is updating estimated_value directly
-      const latestValue = history.length > 0 
-        ? [...history].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0].value 
-        : existing?.estimated_value;
-        
+      const latestValue =
+        history.length > 0
+          ? [...history].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0].value
+          : existing?.estimated_value;
+
       if (patch.estimated_value !== latestValue) {
         history = [
           ...history,
@@ -238,7 +244,7 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     if (history.length > 0) {
       meta.property_value_history = history;
     }
-    
+
     rest.metadata = meta;
   }
 
@@ -249,9 +255,45 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     .select()
     .single();
   if (error) throw error;
-  return mapProperty(data);
-}
 
+  const updated = mapProperty(data);
+
+  // Track events if we have existing data to compare against
+  if (existing) {
+    if (
+      existing.estimated_monthly_rent !== updated.estimated_monthly_rent &&
+      updated.estimated_monthly_rent
+    ) {
+      const oldRent = existing.estimated_monthly_rent || 0;
+      const newRent = updated.estimated_monthly_rent;
+      createEvent({
+        property_id: id,
+        event_type: newRent > oldRent ? "rent_increased" : "rent_decreased",
+        title: newRent > oldRent ? "Rent Increased" : "Rent Decreased",
+        description: `Rent changed from $${oldRent} to $${newRent}.`,
+        amount: newRent,
+        old_amount: oldRent,
+        metadata: {},
+      }).catch(console.error);
+    }
+
+    if (existing.estimated_value !== updated.estimated_value && updated.estimated_value) {
+      const oldVal = existing.estimated_value || 0;
+      const newVal = updated.estimated_value;
+      createEvent({
+        property_id: id,
+        event_type: "property_value_updated",
+        title: "Property Value Updated",
+        description: `Estimated value changed from $${oldVal} to $${newVal}.`,
+        amount: newVal,
+        old_amount: oldVal,
+        metadata: {},
+      }).catch(console.error);
+    }
+  }
+
+  return updated;
+}
 
 export async function deleteProperty(id: string) {
   const { error } = await supabase.from("properties").delete().eq("id", id);
@@ -268,6 +310,19 @@ function generateUUID(): string {
     const v = c === "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseMetadata(metadata: any): Record<string, any> {
+  if (!metadata) return {};
+  if (typeof metadata === "string") {
+    try {
+      return JSON.parse(metadata) || {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof metadata === "object" ? { ...metadata } : {};
 }
 
 export async function uploadPropertyPhoto(file: File): Promise<string> {
@@ -296,6 +351,15 @@ export async function addPhotosToProperty(propertyId: string, files: File[]): Pr
   const photos = [...(current.photos ?? []), ...uploaded];
   const patch: Partial<PropertyInsert> = { photos };
   if (!current.photo_url && uploaded[0]) patch.photo_url = uploaded[0];
+
+  createEvent({
+    property_id: propertyId,
+    event_type: "property_photo_added",
+    title: "Photos Added",
+    description: `Added ${uploaded.length} photo(s).`,
+    metadata: {},
+  }).catch(console.error);
+
   return updateProperty(propertyId, patch);
 }
 
@@ -318,6 +382,24 @@ export async function removePhotoFromProperty(
       .catch(() => {});
   }
   return updateProperty(propertyId, patch);
+}
+
+export async function setPropertyCoverPhoto(
+  propertyId: string,
+  photoPath: string,
+): Promise<Property> {
+  const current = await getProperty(propertyId);
+  if (!current) throw new Error("Property not found");
+
+  createEvent({
+    property_id: propertyId,
+    event_type: "property_updated",
+    title: "Cover Photo Updated",
+    description: "Changed property cover photo.",
+    metadata: {},
+  }).catch(console.error);
+
+  return updateProperty(propertyId, { photo_url: photoPath });
 }
 
 /**

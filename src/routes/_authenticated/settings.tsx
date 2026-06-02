@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ChangeEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -150,15 +150,38 @@ function SettingsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [isImporting, setIsImporting] = useState(false);
+
   const exportData = async () => {
-    const [{ data: properties }, { data: expenses }, { data: income }] = await Promise.all([
+    const [
+      { data: properties },
+      { data: expenses },
+      { data: income },
+      { data: mortgages },
+      { data: recurringExpenses },
+    ] = await Promise.all([
       supabase.from("properties").select("*"),
       supabase.from("expenses").select("*"),
       supabase.from("income").select("*"),
+      supabase.from("mortgages").select("*"),
+      supabase.from("recurring_expenses").select("*"),
     ]);
-    const blob = new Blob([JSON.stringify({ properties, expenses, income }, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            properties,
+            expenses,
+            income,
+            mortgages,
+            recurring_expenses: recurringExpenses,
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -166,6 +189,103 @@ function SettingsPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success(t("settings.exported"));
+  };
+
+  const importData = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsImporting(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const text = event.target?.result as string;
+        const backup = JSON.parse(text);
+
+        // Fetch current user
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) {
+          toast.error("User not authenticated");
+          setIsImporting(false);
+          return;
+        }
+        const userId = user.id;
+
+        // Sequential import using upsert to avoid duplicate keys and keep relationships intact
+
+        // 1. Properties
+        if (backup.properties && backup.properties.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mapped = backup.properties.map((p: any) => ({
+            ...p,
+            user_id: userId,
+          }));
+          const { error } = await supabase.from("properties").upsert(mapped);
+          if (error) throw error;
+        }
+
+        // 2. Mortgages
+        if (backup.mortgages && backup.mortgages.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mapped = backup.mortgages.map((m: any) => ({
+            ...m,
+            user_id: userId,
+          }));
+          const { error } = await supabase.from("mortgages").upsert(mapped);
+          if (error) throw error;
+        }
+
+        // 3. Income
+        if (backup.income && backup.income.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mapped = backup.income.map((i: any) => ({
+            ...i,
+            user_id: userId,
+          }));
+          const { error } = await supabase.from("income").upsert(mapped);
+          if (error) throw error;
+        }
+
+        // 4. Expenses
+        if (backup.expenses && backup.expenses.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mapped = backup.expenses.map((ex: any) => ({
+            ...ex,
+            user_id: userId,
+          }));
+          const { error } = await supabase.from("expenses").upsert(mapped);
+          if (error) throw error;
+        }
+
+        // 5. Recurring Expenses
+        const recExKey = backup.recurring_expenses ? "recurring_expenses" : "recurringExpenses";
+        const recurringList = backup[recExKey] || [];
+        if (recurringList.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mapped = recurringList.map((r: any) => ({
+            ...r,
+            user_id: userId,
+          }));
+          const { error } = await supabase.from("recurring_expenses").upsert(mapped);
+          if (error) throw error;
+        }
+
+        qc.invalidateQueries();
+        toast.success(
+          formLocale === "uk" ? "Дані успішно імпортовано!" : "Data imported successfully!",
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (err: any) {
+        console.error("Import error:", err);
+        toast.error((formLocale === "uk" ? "Помилка імпорту: " : "Import error: ") + err.message);
+      } finally {
+        setIsImporting(false);
+        e.target.value = "";
+      }
+    };
+    reader.readAsText(file);
   };
 
   return (
@@ -295,10 +415,34 @@ function SettingsPage() {
         </SectionCard>
 
         <SectionCard title={t("settings.privacy")} description={t("settings.privacyDesc")}>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={exportData}>
               {t("settings.export")}
             </Button>
+            <div className="relative">
+              <input
+                type="file"
+                accept=".json"
+                onChange={importData}
+                disabled={isImporting}
+                id="import-backup-file"
+                className="sr-only"
+              />
+              <Button variant="outline" asChild disabled={isImporting}>
+                <label htmlFor="import-backup-file" className="cursor-pointer flex items-center">
+                  {isImporting ? (
+                    <>
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                      {formLocale === "uk" ? "Імпортування..." : "Importing..."}
+                    </>
+                  ) : formLocale === "uk" ? (
+                    "Імпортувати дані (JSON)"
+                  ) : (
+                    "Import my data (JSON)"
+                  )}
+                </label>
+              </Button>
+            </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" className="text-destructive hover:text-destructive">

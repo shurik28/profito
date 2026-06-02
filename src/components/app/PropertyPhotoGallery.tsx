@@ -8,14 +8,18 @@ import {
   addPhotosToProperty,
   removePhotoFromProperty,
   resolvePhotoUrl,
+  setPropertyCoverPhoto,
 } from "@/services/properties";
+import { getLocale } from "@/i18n";
 
 export function PropertyPhotoGallery({
   propertyId,
   photos,
+  currentCover,
 }: {
   propertyId: string;
   photos: string[];
+  currentCover?: string | null;
 }) {
   const qc = useQueryClient();
   const [urls, setUrls] = useState<Record<string, string | null>>({});
@@ -49,6 +53,17 @@ export function PropertyPhotoGallery({
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success("Photo removed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const setCover = useMutation({
+    mutationFn: (path: string) => setPropertyCoverPhoto(propertyId, path),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["property", propertyId] });
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      toast.success(getLocale() === "uk" ? "Обкладинку оновлено" : "Cover photo updated");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -126,13 +141,31 @@ export function PropertyPhotoGallery({
               ) : (
                 <div className="size-full animate-pulse bg-muted" />
               )}
+
+              {p === currentCover ? (
+                <span className="absolute left-1.5 top-1.5 rounded bg-primary/95 px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground shadow-sm backdrop-blur-sm">
+                  {getLocale() === "uk" ? "Обкладинка" : "Cover"}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="absolute left-1.5 top-1.5 h-6 rounded bg-background/85 px-1.5 text-[9px] font-semibold opacity-0 transition group-hover:opacity-100 hover:scale-105 active:scale-95 shadow-sm"
+                  onClick={() => setCover.mutate(p)}
+                  disabled={setCover.isPending}
+                >
+                  {getLocale() === "uk" ? "Обкладинка" : "Make Cover"}
+                </Button>
+              )}
+
               <Button
                 type="button"
                 size="icon"
                 variant="destructive"
                 className="absolute right-1.5 top-1.5 size-7 opacity-0 transition group-hover:opacity-100"
                 onClick={() => remove.mutate(p)}
-                disabled={remove.isPending}
+                disabled={remove.isPending || setCover.isPending}
               >
                 <Trash2 className="size-3.5" />
               </Button>

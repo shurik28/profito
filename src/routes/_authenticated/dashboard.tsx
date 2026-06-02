@@ -16,6 +16,7 @@ import {
   Loader2,
   Pencil,
   Eye,
+  CalendarClock,
 } from "lucide-react";
 
 import { TopBar } from "@/components/app/TopBar";
@@ -24,6 +25,7 @@ import { SectionCard } from "@/components/app/SectionCard";
 import { Money } from "@/components/app/Money";
 import { EmptyState } from "@/components/app/EmptyState";
 import { PropertyCard } from "@/components/app/PropertyCard";
+import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { OnboardingHero } from "@/components/app/OnboardingHero";
@@ -48,7 +50,7 @@ import {
   type Property,
 } from "@/services/properties";
 import { createIncome, type Income } from "@/services/income";
-import { type Expense } from "@/services/expenses";
+import { type Expense, type RecurringExpense } from "@/services/expenses";
 import {
   Dialog,
   DialogContent,
@@ -294,7 +296,9 @@ function QuickPhotoDialog({
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">Click to select photos</p>
-              <p className="text-xs text-muted-foreground mt-0.5">JPEG, PNG, WebP · max 1 MB each</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                JPEG, PNG, WebP · max 1 MB each
+              </p>
             </div>
           </label>
 
@@ -302,7 +306,10 @@ function QuickPhotoDialog({
           {previews.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
               {previews.map((url, idx) => (
-                <div key={url} className="relative group aspect-square overflow-hidden rounded-xl border bg-muted">
+                <div
+                  key={url}
+                  className="relative group aspect-square overflow-hidden rounded-xl border bg-muted"
+                >
                   <img src={url} alt="" className="size-full object-cover" />
                   <button
                     type="button"
@@ -329,7 +336,11 @@ function QuickPhotoDialog({
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={() => handleClose(false)} disabled={uploadMutation.isPending}>
+          <Button
+            variant="ghost"
+            onClick={() => handleClose(false)}
+            disabled={uploadMutation.isPending}
+          >
             Cancel
           </Button>
           <Button
@@ -344,139 +355,14 @@ function QuickPhotoDialog({
             ) : (
               <>
                 <ImagePlus className="size-3.5" />
-                Save {files.length > 0 ? `${files.length} ` : ""}Photo{files.length !== 1 ? "s" : ""}
+                Save {files.length > 0 ? `${files.length} ` : ""}Photo
+                {files.length !== 1 ? "s" : ""}
               </>
             )}
           </Button>
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-
-
-function SinglePropertyRecentActivity({
-  recentExpenses = [],
-  recentIncome = [],
-  symbol,
-  property,
-}: {
-  recentExpenses: Expense[];
-  recentIncome: Income[];
-  symbol: string;
-  property: Property;
-}) {
-  const hasExpenses = recentExpenses.length > 0;
-  const hasIncome = recentIncome.length > 0;
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* Latest Income */}
-      <div className="rounded-3xl border bg-card p-5 space-y-4 shadow-sm">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span>Recent Rental Income</span>
-            <UpdateRentDialog
-              property={property}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-6 rounded-full hover:bg-emerald-500/10 hover:text-emerald-500 text-muted-foreground"
-                  title="Update Rent Period"
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              }
-            />
-          </div>
-          <span className="text-[10px] bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full font-medium uppercase tracking-wide">
-            Live
-          </span>
-        </h4>
-        {!hasIncome ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">
-            No recent rental income recorded yet.
-          </p>
-        ) : (
-          <div className="divide-y border-t border-b">
-            {recentIncome.map((inc) => (
-              <div key={inc.id} className="py-3 flex justify-between items-center text-sm">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {inc.source === "rent" ? "Monthly Rent" : "Other Income"}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {new Date(inc.received_on).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </div>
-                </div>
-                <div className="font-semibold text-emerald-500 tabular-nums">
-                  +{symbol}
-                  {Number(inc.amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Latest Expenses */}
-      <div className="rounded-3xl border bg-card p-5 space-y-4 shadow-sm">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span>Recent Expenses</span>
-            <ExpenseFormDialog
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-6 rounded-full hover:bg-rose-500/10 hover:text-rose-500 text-muted-foreground"
-                  title="Add Expense"
-                >
-                  <Plus className="size-3.5" />
-                </Button>
-              }
-            />
-          </div>
-          <span className="text-[10px] bg-rose-500/10 text-rose-500 px-2 py-0.5 rounded-full font-medium uppercase tracking-wide">
-            Live
-          </span>
-        </h4>
-        {!hasExpenses ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">
-            No expenses recorded yet.
-          </p>
-        ) : (
-          <div className="divide-y border-t border-b">
-            {recentExpenses.map((exp) => (
-              <div key={exp.id} className="py-3 flex justify-between items-center text-sm">
-                <div>
-                  <div className="font-semibold text-foreground truncate max-w-48 capitalize">
-                    {exp.category}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {new Date(exp.spent_on).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </div>
-                </div>
-                <div className="font-semibold text-rose-500 tabular-nums">
-                  -{symbol}
-                  {Number(exp.amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -841,13 +727,25 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      {/* 4. Recent Activity Lists */}
-      <SinglePropertyRecentActivity
-        recentExpenses={data.recentExpenses ?? []}
-        recentIncome={data.recentIncome ?? []}
-        symbol={symbol}
-        property={p}
-      />
+      {/* 4. Recent Activity Timeline */}
+      <div className="rounded-3xl border bg-card p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-6">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Recent Activity
+          </h4>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Link to="/properties/$propertyId" params={{ propertyId: p.id }}>
+              View Full History
+            </Link>
+          </Button>
+        </div>
+        <ActivityTimeline events={data.recentEvents ?? []} limit={5} />
+      </div>
 
       <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
       <QuickPhotoDialog property={p} open={photoOpen} onOpenChange={setPhotoOpen} />
@@ -855,16 +753,26 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   );
 }
 
-function PreviewCard({ title, description, list }: { title: string, description: string, list: string[] }) {
+function PreviewCard({
+  title,
+  description,
+  list,
+}: {
+  title: string;
+  description: string;
+  list: string[];
+}) {
   return (
     <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 relative overflow-hidden group">
       <div className="absolute top-3 right-3">
-        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary uppercase tracking-wider">Coming Soon</span>
+        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary uppercase tracking-wider">
+          Coming Soon
+        </span>
       </div>
       <h4 className="font-semibold text-foreground pr-20">{title}</h4>
       <p className="text-xs text-muted-foreground mt-1 mb-4">{description}</p>
       <ul className="space-y-1.5">
-        {list.map(item => (
+        {list.map((item) => (
           <li key={item} className="text-xs text-muted-foreground flex items-center gap-1.5">
             <div className="size-1 shrink-0 bg-primary/40 rounded-full" />
             {item}
@@ -872,7 +780,7 @@ function PreviewCard({ title, description, list }: { title: string, description:
         ))}
       </ul>
     </div>
-  )
+  );
 }
 
 function DashboardPage() {
@@ -901,11 +809,13 @@ function DashboardPage() {
             : "A simple look at how your investments are doing."
         }
         action={
-          <Button asChild size="sm">
-            <Link to="/properties">
-              <Plus className="size-4" /> Add property
-            </Link>
-          </Button>
+          <PropertyFormDialog
+            trigger={
+              <Button size="sm">
+                <Plus className="size-4" /> Add property
+              </Button>
+            }
+          />
         }
       />
 
@@ -953,18 +863,22 @@ function DashboardPage() {
 
             <HealthCard health={health} loading={isLoading} />
 
-
             {/* Properties */}
-            <SectionCard
-              title="Your properties"
-              description="Primary navigation layer."
-            >
+            <SectionCard title="Your properties" description="Primary navigation layer.">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {allProperties.map((stat) => (
                   <PropertyCard key={stat.property.id} stat={stat} />
                 ))}
               </div>
             </SectionCard>
+
+            {/* Recent Activity Timeline */}
+            <div className="rounded-3xl border bg-card p-6 shadow-sm">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
+                Investment Timeline
+              </h4>
+              <ActivityTimeline events={data?.recentEvents ?? []} limit={5} />
+            </div>
 
             {/* Advanced Investment Analytics CTA */}
             <div className="flex items-center justify-between rounded-2xl border bg-muted/30 p-4">
@@ -973,7 +887,8 @@ function DashboardPage() {
                 <div>
                   <h3 className="text-sm font-medium">Advanced Investment Analytics</h3>
                   <p className="text-xs text-muted-foreground">
-                    Understand not only what your properties earn today, but how your investments grow over time.
+                    Understand not only what your properties earn today, but how your investments
+                    grow over time.
                   </p>
                 </div>
               </div>
@@ -985,35 +900,35 @@ function DashboardPage() {
             {/* Advanced features preview (hidden by default) */}
             {advanced && (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard 
-                  title="Rental Growth" 
-                  description="Track how rental income changes over time." 
-                  list={["Rent increase history", "Rental growth trends", "Yield improvements"]} 
+                <PreviewCard
+                  title="Rental Growth"
+                  description="Track how rental income changes over time."
+                  list={["Rent increase history", "Rental growth trends", "Yield improvements"]}
                 />
-                <PreviewCard 
-                  title="Property Appreciation" 
-                  description="Monitor how your property's value changes." 
-                  list={["Value history", "Appreciation trends", "Capital growth"]} 
+                <PreviewCard
+                  title="Property Appreciation"
+                  description="Monitor how your property's value changes."
+                  list={["Value history", "Appreciation trends", "Capital growth"]}
                 />
-                <PreviewCard 
-                  title="Total Return" 
-                  description="Combine rental income and property appreciation." 
-                  list={["Rental Income +", "Property Value Growth =", "Total Return"]} 
+                <PreviewCard
+                  title="Total Return"
+                  description="Combine rental income and property appreciation."
+                  list={["Rental Income +", "Property Value Growth =", "Total Return"]}
                 />
-                <PreviewCard 
-                  title="Payback Progress" 
-                  description="Understand how much of your investment has been recovered." 
-                  list={["Recovered Capital", "Remaining Capital", "Payback Progress"]} 
+                <PreviewCard
+                  title="Payback Progress"
+                  description="Understand how much of your investment has been recovered."
+                  list={["Recovered Capital", "Remaining Capital", "Payback Progress"]}
                 />
-                <PreviewCard 
-                  title="Market Intelligence" 
-                  description="Track market trends in your region." 
-                  list={["Regional growth", "Market benchmarks", "Property performance vs market"]} 
+                <PreviewCard
+                  title="Market Intelligence"
+                  description="Track market trends in your region."
+                  list={["Regional growth", "Market benchmarks", "Property performance vs market"]}
                 />
-                <PreviewCard 
-                  title="Inflation-Adjusted Returns" 
-                  description="Understand real investment performance." 
-                  list={["Nominal Return", "Real Return", "Inflation Impact"]} 
+                <PreviewCard
+                  title="Inflation-Adjusted Returns"
+                  description="Understand real investment performance."
+                  list={["Nominal Return", "Real Return", "Inflation Impact"]}
                 />
               </div>
             )}

@@ -24,6 +24,7 @@ import {
   Camera,
   ImagePlus,
   Loader2,
+  CalendarClock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useMemo, useState } from "react";
@@ -36,20 +37,16 @@ import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
 import { PropertyPhotoGallery } from "@/components/app/PropertyPhotoGallery";
 import { UpdateRentDialog } from "@/components/app/UpdateRentDialog";
 import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
-import { CompletenessBanner } from "@/components/app/CompletenessBanner";
+import { PropertyCompleteness } from "@/components/app/properties/PropertyCompleteness";
 import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { MarketRentHelper } from "@/components/app/MarketRentHelper";
+import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -71,8 +68,9 @@ import {
   addPhotosToProperty,
   updateProperty,
 } from "@/services/properties";
-import { listExpenses } from "@/services/expenses";
+import { listExpenses, getUpcomingExpenses, type Expense } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
+import { listEvents } from "@/services/events";
 import { getMortgageByProperty } from "@/services/mortgages";
 import { getDashboard } from "@/services/dashboard";
 import {
@@ -175,14 +173,19 @@ function QuickPhotoDialog({
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">Click to select photos</p>
-              <p className="text-xs text-muted-foreground mt-0.5">JPEG, PNG, WebP · max 1 MB each</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                JPEG, PNG, WebP · max 1 MB each
+              </p>
             </div>
           </label>
 
           {previews.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
               {previews.map((url, idx) => (
-                <div key={url} className="relative group aspect-square overflow-hidden rounded-xl border bg-muted">
+                <div
+                  key={url}
+                  className="relative group aspect-square overflow-hidden rounded-xl border bg-muted"
+                >
                   <img src={url} alt="" className="size-full object-cover" />
                   <button
                     type="button"
@@ -208,7 +211,11 @@ function QuickPhotoDialog({
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={() => handleClose(false)} disabled={uploadMutation.isPending}>
+          <Button
+            variant="ghost"
+            onClick={() => handleClose(false)}
+            disabled={uploadMutation.isPending}
+          >
             Cancel
           </Button>
           <Button
@@ -223,7 +230,8 @@ function QuickPhotoDialog({
             ) : (
               <>
                 <ImagePlus className="size-3.5" />
-                Save {files.length > 0 ? `${files.length} ` : ""}Photo{files.length !== 1 ? "s" : ""}
+                Save {files.length > 0 ? `${files.length} ` : ""}Photo
+                {files.length !== 1 ? "s" : ""}
               </>
             )}
           </Button>
@@ -252,6 +260,10 @@ function PropertyDetailPage() {
     queryKey: ["expenses", { propertyId }],
     queryFn: () => listExpenses({ propertyId }),
   });
+  const upcomingExpensesQ = useQuery({
+    queryKey: ["upcoming_expenses", { propertyId }],
+    queryFn: () => getUpcomingExpenses(propertyId),
+  });
   const incomeQ = useQuery({
     queryKey: ["income", { propertyId }],
     queryFn: () => listIncome(propertyId),
@@ -263,6 +275,10 @@ function PropertyDetailPage() {
   const dashboardQ = useQuery({
     queryKey: ["dashboard"],
     queryFn: getDashboard,
+  });
+  const eventsQ = useQuery({
+    queryKey: ["events", propertyId],
+    queryFn: () => listEvents({ propertyId }),
   });
 
   // Mutations
@@ -304,19 +320,25 @@ function PropertyDetailPage() {
     let rp: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
     if (!property) return rp;
     try {
-      const meta = typeof property.metadata === "string" ? JSON.parse(property.metadata) : property.metadata;
+      const meta =
+        typeof property.metadata === "string" ? JSON.parse(property.metadata) : property.metadata;
       if (meta && Array.isArray(meta.rentPeriods)) rp = meta.rentPeriods;
     } catch {
       // ignore
     }
     const shouldEstimate = !property.usage_status || property.usage_status === "rented";
     if (rp.length === 0 && property.estimated_monthly_rent && shouldEstimate) {
-      const startDate = property.rental_start_date || property.purchase_date || new Date(property.created_at).toISOString().slice(0, 10);
-      rp = [{
-        amount: property.estimated_monthly_rent,
-        startDate: startDate,
-        endDate: null
-      }];
+      const startDate =
+        property.rental_start_date ||
+        property.purchase_date ||
+        new Date(property.created_at).toISOString().slice(0, 10);
+      rp = [
+        {
+          amount: property.estimated_monthly_rent,
+          startDate: startDate,
+          endDate: null,
+        },
+      ];
     }
     return rp;
   }, [property]);
@@ -362,7 +384,7 @@ function PropertyDetailPage() {
     const hasRecentIncome = recentIncome.length > 0;
 
     return { monthlyIncome, monthlyExpenses, cashFlow, hasRecentIncome };
-  }, [incomeQ.data, expensesQ.data, property]);
+  }, [incomeQ.data, expensesQ.data, property, rentPeriods]);
 
   const invested = useMemo(() => {
     return Number(property?.purchase_price ?? 0) + Number(property?.renovation_cost ?? 0);
@@ -435,7 +457,7 @@ function PropertyDetailPage() {
       });
     }
     const idx = new Map(months.map((m, i) => [m.key, i] as const));
-    
+
     if (rentPeriods.length > 0) {
       months.forEach((b) => {
         const activePeriod = rentPeriods.find((rp) => {
@@ -462,7 +484,7 @@ function PropertyDetailPage() {
       if (j !== undefined) months[j].expenses += Number(e.amount);
     }
     return months.map((m) => ({ month: m.label, income: m.income, expenses: m.expenses }));
-  }, [incomeQ.data, expensesQ.data]);
+  }, [incomeQ.data, expensesQ.data, rentPeriods]);
 
   // Computes premium conversational insights comparing property to portfolio averages and historical months
   const intelligenceInsights = useMemo(() => {
@@ -623,7 +645,13 @@ function PropertyDetailPage() {
           </div>
         ) : (
           <>
-            <CompletenessBanner percent={completeness} onComplete={() => setEditOpen(true)} />
+            <PropertyCompleteness
+              property={property}
+              onAction={(field) => {
+                if (field === "photos") setPhotoOpen(true);
+                else setEditOpen(true);
+              }}
+            />
 
             {/* 1. HERO SECTION */}
             <div className="grid gap-6 lg:grid-cols-12 overflow-hidden rounded-3xl border border-border/50 bg-card p-4 sm:p-5 shadow-sm ring-1 ring-black/[0.01] dark:ring-white/[0.01]">
@@ -1155,13 +1183,18 @@ function PropertyDetailPage() {
               {(() => {
                 let periods = property.rental_periods || [];
                 if (periods.length === 0) {
-                  const startDate = property.rental_start_date || property.purchase_date || new Date(property.created_at).toISOString().slice(0, 10);
-                  periods = [{
-                    id: "initial",
-                    amount: property.estimated_monthly_rent || 0,
-                    startDate: startDate,
-                    endDate: null
-                  }];
+                  const startDate =
+                    property.rental_start_date ||
+                    property.purchase_date ||
+                    new Date(property.created_at).toISOString().slice(0, 10);
+                  periods = [
+                    {
+                      id: "initial",
+                      amount: property.estimated_monthly_rent || 0,
+                      startDate: startDate,
+                      endDate: null,
+                    },
+                  ];
                 }
 
                 const formatMonth = (dateStr: string) => {
@@ -1173,76 +1206,115 @@ function PropertyDetailPage() {
 
                 return (
                   <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
-                    {periods.slice().reverse().map((period, idx, arr) => {
-                      const prevPeriod = arr[idx + 1];
-                      const isFirst = !prevPeriod;
+                    {periods
+                      .slice()
+                      .reverse()
+                      .map((period, idx, arr) => {
+                        const prevPeriod = arr[idx + 1];
+                        const isFirst = !prevPeriod;
 
-                      let label = "Rent started";
-                      let deltaText = null;
+                        let label = "Rent started";
+                        let deltaText = null;
 
-                      if (!isFirst) {
-                        const diff = period.amount - prevPeriod.amount;
-                        if (diff > 0) {
-                          label = "Rent increased";
-                        } else if (diff < 0) {
-                          label = "Rent decreased";
+                        if (!isFirst) {
+                          const diff = period.amount - prevPeriod.amount;
+                          if (diff > 0) {
+                            label = "Rent increased";
+                          } else if (diff < 0) {
+                            label = "Rent decreased";
+                          } else {
+                            label = "Rent updated";
+                          }
+                          deltaText = (
+                            <span className="flex items-center gap-1.5 font-bold text-foreground">
+                              <span className="text-muted-foreground line-through font-normal">
+                                <Money value={prevPeriod.amount} />
+                              </span>
+                              <span>→</span>
+                              <span className="text-primary font-bold">
+                                <Money value={period.amount} />
+                              </span>
+                            </span>
+                          );
                         } else {
-                          label = "Rent updated";
+                          deltaText = (
+                            <span className="text-primary font-bold">
+                              <Money value={period.amount} />
+                            </span>
+                          );
                         }
-                        deltaText = (
-                          <span className="flex items-center gap-1.5 font-bold text-foreground">
-                            <span className="text-muted-foreground line-through font-normal"><Money value={prevPeriod.amount} /></span>
-                            <span>→</span>
-                            <span className="text-primary font-bold"><Money value={period.amount} /></span>
-                          </span>
-                        );
-                      } else {
-                        deltaText = <span className="text-primary font-bold"><Money value={period.amount} /></span>;
-                      }
 
-                      return (
-                        <div key={period.id || idx} className="relative">
-                          {/* Dot indicator */}
-                          <div className={cn(
-                            "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
-                            period.endDate === null ? "border-primary" : "border-border"
-                          )}>
-                            <div className={cn(
-                              "size-1.5 rounded-full",
-                              period.endDate === null ? "bg-primary" : "bg-muted-foreground/30"
-                            )} />
-                          </div>
+                        return (
+                          <div key={period.id || idx} className="relative">
+                            {/* Dot indicator */}
+                            <div
+                              className={cn(
+                                "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
+                                period.endDate === null ? "border-primary" : "border-border",
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "size-1.5 rounded-full",
+                                  period.endDate === null ? "bg-primary" : "bg-muted-foreground/30",
+                                )}
+                              />
+                            </div>
 
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                            <div>
-                              <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
-                                <span>{label}</span>
-                                {deltaText}
-                              </div>
-                              <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
-                                {formatMonth(period.startDate)} — {period.endDate ? formatMonth(period.endDate) : (() => {
-                                  if (!property?.usage_status || property.usage_status === "rented") {
-                                    return <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">Active</span>;
-                                  }
-                                  if (property.usage_status === "renovating" || property.usage_status === "not_ready") {
-                                    return <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">Expected</span>;
-                                  }
-                                  if (property.usage_status === "vacant") {
-                                    return <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">Vacant</span>;
-                                  }
-                                  return <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">Personal</span>;
-                                })()}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                              <div>
+                                <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
+                                  <span>{label}</span>
+                                  {deltaText}
+                                </div>
+                                <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
+                                  {formatMonth(period.startDate)} —{" "}
+                                  {period.endDate
+                                    ? formatMonth(period.endDate)
+                                    : (() => {
+                                        if (
+                                          !property?.usage_status ||
+                                          property.usage_status === "rented"
+                                        ) {
+                                          return (
+                                            <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
+                                              Active
+                                            </span>
+                                          );
+                                        }
+                                        if (
+                                          property.usage_status === "renovating" ||
+                                          property.usage_status === "not_ready"
+                                        ) {
+                                          return (
+                                            <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
+                                              Expected
+                                            </span>
+                                          );
+                                        }
+                                        if (property.usage_status === "vacant") {
+                                          return (
+                                            <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
+                                              Vacant
+                                            </span>
+                                          );
+                                        }
+                                        return (
+                                          <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
+                                            Personal
+                                          </span>
+                                        );
+                                      })()}
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
                   </div>
                 );
               })()}
             </SectionCard>
-
 
             {/* 5. PHOTOS GALLERY */}
             <SectionCard
@@ -1251,78 +1323,28 @@ function PropertyDetailPage() {
               className="rounded-3xl border border-border/50 shadow-sm"
             >
               <div className="mt-2">
-                <PropertyPhotoGallery propertyId={property.id} photos={property.photos ?? []} />
+                <PropertyPhotoGallery
+                  propertyId={property.id}
+                  photos={property.photos ?? []}
+                  currentCover={property.photo_url}
+                />
               </div>
             </SectionCard>
 
-            {/* Recent activity Log */}
+            {/* Investment Timeline */}
             <SectionCard
-              title="Recent Activity Log"
-              description="A chronological record of income and expenses logged for this property"
+              title="Investment Timeline"
+              description="A complete chronological history of this property's events and changes."
               className="rounded-3xl border border-border/50 shadow-sm"
             >
-              {(incomeQ.data?.length ?? 0) + (expensesQ.data?.length ?? 0) === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center bg-muted/20 border border-dashed border-border/40 rounded-2xl">
-                  <Compass className="mb-2 size-8 text-muted-foreground/60" />
-                  <p className="text-xs font-medium text-muted-foreground">Nothing logged yet</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 max-w-xs font-light">
-                    Add more details to improve your investment insights. Record rental payments or
-                    expenses above to build statistics.
-                  </p>
+              {eventsQ.isLoading ? (
+                <div className="py-12 flex justify-center">
+                  <Loader2 className="size-6 animate-spin text-muted-foreground/50" />
                 </div>
               ) : (
-                <ul className="divide-y divide-border/30 mt-2">
-                  {[
-                    ...(incomeQ.data ?? []).map((i) => ({
-                      id: `i-${i.id}`,
-                      label: `Rental Income`,
-                      category: i.source,
-                      date: i.received_on,
-                      amount: Number(i.amount),
-                      kind: "in" as const,
-                    })),
-                    ...(expensesQ.data ?? []).map((e) => ({
-                      id: `e-${e.id}`,
-                      label: `Property Expense`,
-                      category: e.category,
-                      date: e.spent_on,
-                      amount: Number(e.amount),
-                      kind: "out" as const,
-                    })),
-                  ]
-                    .sort((a, b) => (a.date < b.date ? 1 : -1))
-                    .slice(0, 8)
-                    .map((row) => (
-                      <li key={row.id} className="flex items-center justify-between py-3.5 text-xs">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={cn(
-                              "flex size-8 items-center justify-center rounded-xl",
-                              row.kind === "in"
-                                ? "bg-success/10 text-success"
-                                : "bg-destructive/10 text-destructive",
-                            )}
-                          >
-                            {row.kind === "in" ? "+" : "-"}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-foreground">{row.label}</div>
-                            <div className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wider font-light">
-                              {row.category} ·{" "}
-                              {new Date(row.date).toLocaleDateString(undefined, {
-                                year: "numeric",
-                                month: "short",
-                                day: "numeric",
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="font-semibold tabular-nums text-sm">
-                          <Money value={row.kind === "in" ? row.amount : -row.amount} signed />
-                        </div>
-                      </li>
-                    ))}
-                </ul>
+                <div className="mt-6">
+                  <ActivityTimeline events={eventsQ.data ?? []} />
+                </div>
               )}
             </SectionCard>
 

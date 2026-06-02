@@ -3,7 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +17,13 @@ import { Label } from "@/components/ui/label";
 import { updateProperty, type Property } from "@/services/properties";
 import { createIncome } from "@/services/income";
 
-export function UpdateRentDialog({ property, trigger }: { property: Property; trigger: React.ReactNode }) {
+export function UpdateRentDialog({
+  property,
+  trigger,
+}: {
+  property: Property;
+  trigger: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(property?.estimated_monthly_rent?.toString() ?? "");
   const [effectiveFrom, setEffectiveFrom] = useState(() => {
@@ -31,6 +43,7 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
       }
 
       // Load metadata
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let meta: Record<string, any> = {};
       try {
         const parsed =
@@ -38,13 +51,19 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
             ? JSON.parse(property.metadata || "{}")
             : property.metadata;
         if (parsed && typeof parsed === "object") {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           meta = parsed as Record<string, any>;
         }
       } catch {
         meta = {};
       }
 
-      let rentPeriods: Array<{ id?: string; amount: number; startDate: string; endDate?: string | null }> = [];
+      let rentPeriods: Array<{
+        id?: string;
+        amount: number;
+        startDate: string;
+        endDate?: string | null;
+      }> = [];
       if (Array.isArray(meta.rentPeriods)) {
         rentPeriods = [...meta.rentPeriods];
       }
@@ -65,7 +84,10 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
         const prevEndStr = prevEnd.toISOString().slice(0, 10);
 
         rentPeriods.push({
-          id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "rp-" + Math.random().toString(36).substring(2, 9),
+          id:
+            typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : "rp-" + Math.random().toString(36).substring(2, 9),
           amount: Number(property.estimated_monthly_rent || 0),
           startDate: initialStart,
           endDate: prevEndStr,
@@ -80,7 +102,10 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
 
         // Ensure id exists
         if (!lastPeriod.id) {
-          lastPeriod.id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "rp-" + Math.random().toString(36).substring(2, 9);
+          lastPeriod.id =
+            typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : "rp-" + Math.random().toString(36).substring(2, 9);
         }
 
         rentPeriods[rentPeriods.length - 1] = lastPeriod;
@@ -88,7 +113,10 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
 
       // Add the new rent period
       rentPeriods.push({
-        id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "rp-" + Math.random().toString(36).substring(2, 9),
+        id:
+          typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : "rp-" + Math.random().toString(36).substring(2, 9),
         amount: newRent,
         startDate: effectiveFrom,
         endDate: null,
@@ -100,6 +128,7 @@ export function UpdateRentDialog({ property, trigger }: { property: Property; tr
       // Update property in database
       await updateProperty(property.id, {
         estimated_monthly_rent: newRent,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         metadata: meta as any,
       });
 

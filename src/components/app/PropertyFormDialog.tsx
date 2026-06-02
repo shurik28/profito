@@ -3,15 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { toast } from "sonner";
 import { z } from "zod";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Home,
-  Sparkles,
-  Trash2,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Home, Sparkles, Trash2, Wallet } from "lucide-react";
 
 import {
   Dialog,
@@ -309,6 +301,7 @@ export function PropertyFormDialog({
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
       const d = parsed.data;
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const payload: Record<string, any> = {
         name: d.name,
         address: d.address ?? null,
@@ -331,18 +324,26 @@ export function PropertyFormDialog({
       };
 
       if (!property && d.estimated_monthly_rent && d.estimated_monthly_rent > 0) {
-        const initialStart = rentalStartDate || d.purchase_date || new Date().toISOString().slice(0, 10);
-        payload.rental_periods = [{
-          id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "rp-" + Math.random().toString(36).substring(2, 9),
-          amount: d.estimated_monthly_rent,
-          startDate: initialStart,
-          endDate: null
-        }];
+        const initialStart =
+          rentalStartDate || d.purchase_date || new Date().toISOString().slice(0, 10);
+        payload.rental_periods = [
+          {
+            id:
+              typeof crypto !== "undefined" && crypto.randomUUID
+                ? crypto.randomUUID()
+                : "rp-" + Math.random().toString(36).substring(2, 9),
+            amount: d.estimated_monthly_rent,
+            startDate: initialStart,
+            endDate: null,
+          },
+        ];
       }
 
       const savedProperty = property
-        ? await updateProperty(property.id, payload as any)
-        : await createProperty(payload as any);
+        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await updateProperty(property.id, payload as any)
+        : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await createProperty(payload as any);
 
       // Mortgage upsert / delete (optional, progressive disclosure)
       if (hasMortgage) {
@@ -645,11 +646,13 @@ export function PropertyFormDialog({
                 </div>
                 {property ? (
                   <p className="text-[11px] text-amber-600 dark:text-amber-500 font-medium mt-1">
-                    To change rent, use the "Update Rent" flow in the Rental History tab of the property details view.
+                    To change rent, use the "Update Rent" flow in the Rental History tab of the
+                    property details view.
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Use your current rent or your best estimate. This helps Profito explain monthly profit.
+                    Use your current rent or your best estimate. This helps Profito explain monthly
+                    profit.
                   </p>
                 )}
               </div>
@@ -664,7 +667,8 @@ export function PropertyFormDialog({
                   className="rounded-xl border-border/60"
                 />
                 <p className="text-xs text-muted-foreground">
-                  When did the property start generating rental income? (Can be before joining Profito)
+                  When did the property start generating rental income? (Can be before joining
+                  Profito)
                 </p>
               </div>
               <div className="rounded-2xl border bg-muted/30 p-3 text-xs text-muted-foreground">

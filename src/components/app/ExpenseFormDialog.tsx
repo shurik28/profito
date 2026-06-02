@@ -24,7 +24,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { EXPENSE_CATEGORIES, createExpense, type ExpenseCategory } from "@/services/expenses";
+import {
+  EXPENSE_CATEGORIES,
+  createExpense,
+  createRecurringExpense,
+  type ExpenseCategory,
+} from "@/services/expenses";
 import { listProperties } from "@/services/properties";
 
 const schema = z.object({
@@ -41,8 +46,7 @@ const schema = z.object({
   ]),
   spent_on: z.string().min(1),
   property_id: z.string().nullable(),
-  recurring: z.boolean(),
-  frequency: z.enum(["monthly", "yearly"]).nullable(),
+  frequency: z.enum(["one_time", "monthly", "quarterly", "yearly"]).default("one_time"),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -61,8 +65,9 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
   const [category, setCategory] = useState<ExpenseCategory>("utilities");
   const [spentOn, setSpentOn] = useState(today);
   const [propertyId, setPropertyId] = useState<string>("none");
-  const [recurring, setRecurring] = useState(false);
-  const [frequency, setFrequency] = useState<"monthly" | "yearly">("monthly");
+  const [frequency, setFrequency] = useState<"one_time" | "monthly" | "quarterly" | "yearly">(
+    "one_time",
+  );
   const [notes, setNotes] = useState("");
 
   const mutation = useMutation({
@@ -72,12 +77,33 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
         category,
         spent_on: spentOn,
         property_id: propertyId === "none" ? null : propertyId,
-        recurring,
-        frequency: recurring ? frequency : null,
+        frequency,
         notes: notes || undefined,
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-      return createExpense(parsed.data);
+
+      if (parsed.data.frequency === "one_time") {
+        return createExpense({
+          amount: parsed.data.amount,
+          category: parsed.data.category,
+          spent_on: parsed.data.spent_on,
+          property_id: parsed.data.property_id,
+          recurring: false,
+          frequency: null,
+          notes: parsed.data.notes,
+        });
+      } else {
+        return createRecurringExpense({
+          amount: parsed.data.amount,
+          category: parsed.data.category,
+          frequency: parsed.data.frequency as "monthly" | "quarterly" | "yearly",
+          start_date: parsed.data.spent_on,
+          last_generated_date: parsed.data.spent_on,
+          status: "active",
+          property_id: parsed.data.property_id,
+          notes: parsed.data.notes,
+        });
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["expenses"] });
@@ -157,30 +183,25 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
-            <div>
-              <div className="text-sm font-medium">Recurring</div>
-              <div className="text-xs text-muted-foreground">Repeats on a schedule.</div>
-            </div>
-            <Switch checked={recurring} onCheckedChange={setRecurring} />
+          <div className="space-y-1.5">
+            <Label>Repeat this expense</Label>
+            <Select
+              value={frequency}
+              onValueChange={(v) =>
+                setFrequency(v as "one_time" | "monthly" | "quarterly" | "yearly")
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="one_time">One Time</SelectItem>
+                <SelectItem value="monthly">Monthly</SelectItem>
+                <SelectItem value="quarterly">Quarterly</SelectItem>
+                <SelectItem value="yearly">Yearly</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          {recurring && (
-            <div className="space-y-1.5">
-              <Label>Frequency</Label>
-              <Select
-                value={frequency}
-                onValueChange={(v) => setFrequency(v as "monthly" | "yearly")}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                  <SelectItem value="yearly">Yearly</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
           <div className="space-y-1.5">
             <Label htmlFor="notes">Notes</Label>
             <Textarea

@@ -407,7 +407,8 @@ export const en = {
   "common.delete": "Delete",
 
   // Onboarding Extra
-  "ob.desc": "Build your investment portfolio in a few calm questions. No account required to start.",
+  "ob.desc":
+    "Build your investment portfolio in a few calm questions. No account required to start.",
   "ob.loc.enterCountry": "Enter country",
   "ob.loc.chooseList": "Choose list",
   "ob.loc.selectCountry": "Select country...",
@@ -415,10 +416,12 @@ export const en = {
   "ob.loc.enterCity": "Enter city",
   "ob.loc.selectCity": "Select city...",
   "ob.loc.whyRequired": "Why is location required?",
-  "ob.loc.whyRequiredDesc": "Specifying the property location helps accurately calculate projections, including local inflation indicators and the average market value of your property using intuitive AI analysis.",
+  "ob.loc.whyRequiredDesc":
+    "Specifying the property location helps accurately calculate projections, including local inflation indicators and the average market value of your property using intuitive AI analysis.",
   "ob.toast.saveAnalysis": "Create your account to save your analysis",
   "ob.loading.estimated": "Your analytics are based on estimated property data.",
-  "ob.loading.moreAccurate": "More accurate information helps Profito generate better recommendations.",
+  "ob.loading.moreAccurate":
+    "More accurate information helps Profito generate better recommendations.",
   "ob.inline.title": "Create your secure account to save your investment insights",
   "ob.inline.desc": "Takes a few seconds. You can finish onboarding right after.",
   "ob.inline.saveProgress": "Save my progress",

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { TopBar } from "@/components/app/TopBar";
 import { SectionCard } from "@/components/app/SectionCard";
 import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
+import { RecurringExpensesList } from "@/components/app/RecurringExpensesList";
 import { Money } from "@/components/app/Money";
 import { EmptyState } from "@/components/app/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -124,6 +125,8 @@ function ExpensesPage() {
             </div>
           </div>
         </div>
+
+        <RecurringExpensesList />
 
         <SectionCard title="Activity" bodyClassName="p-0">
           {isLoading ? (

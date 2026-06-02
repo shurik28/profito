@@ -159,9 +159,7 @@ export function InlineSignup({
         </p>
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">
-        {t("ob.inline.privacyFooter")}
-      </p>
+      <p className="text-center text-xs text-muted-foreground">{t("ob.inline.privacyFooter")}</p>
     </div>
   );
 }
