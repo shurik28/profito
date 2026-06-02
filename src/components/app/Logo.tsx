@@ -6,7 +6,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
     <div className={cn("flex items-center gap-2", className)}>
       <img
         src={logoAsset.url}
-        alt="Profito"
+        alt="Profito Investment Intelligence"
         className="size-7 object-contain"
         aria-hidden="true"
       />

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /properties
+Disallow: /expenses
+Disallow: /analytics
+Disallow: /calculator
+Disallow: /settings
+Disallow: /onboarding
+
+Sitemap: https://profito.lovable.app/sitemap.xml
