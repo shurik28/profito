@@ -604,7 +604,17 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
         />
         <KpiCard
           label="Monthly Profit"
-          value={<Money value={cf} signed />}
+          value={
+            p.usage_status && p.usage_status !== "rented" ? (
+              <span className="text-muted-foreground font-medium text-lg">— No Active Income</span>
+            ) : cf === 0 ? (
+              <span className="text-muted-foreground">Break-even ($0)</span>
+            ) : (
+              <span className={cf > 0 ? "text-success" : "text-destructive"}>
+                {cf > 0 ? "+" : ""}<Money value={cf} />
+              </span>
+            )
+          }
           hint="Net monthly cash flow"
         />
         <KpiCard
@@ -801,6 +811,15 @@ function DashboardPage() {
   const exp = data?.monthlyExpenses ?? 0;
   const yearlyProfit = cf * 12;
 
+  const totalValue = data?.totalValue ?? 0;
+  const combinedPurchasePrice = allProperties.reduce(
+    (sum, p) => sum + Number(p.property.purchase_price ?? 0),
+    0
+  );
+  const portfolioGain = totalValue - combinedPurchasePrice;
+  const portfolioGainPct =
+    combinedPurchasePrice > 0 ? (portfolioGain / combinedPurchasePrice) * 100 : 0;
+
   return (
     <>
       <TopBar
@@ -843,8 +862,31 @@ function DashboardPage() {
             <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
               <KpiCard
                 label="Portfolio Value"
-                value={<Money value={data?.totalValue ?? 0} />}
-                hint={`${propertiesCount} properties`}
+                tooltip="Current estimated value of all properties based on the latest recorded valuations."
+                value={<Money value={totalValue} />}
+                hint={
+                  combinedPurchasePrice > 0 ? (
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className={cn(
+                          "font-semibold tabular-nums",
+                          portfolioGain > 0
+                            ? "text-success"
+                            : portfolioGain < 0
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                        )}
+                      >
+                        {portfolioGain > 0 ? "+" : ""}
+                        <Money value={portfolioGain} /> ({portfolioGain > 0 ? "+" : ""}
+                        {formatPercent(portfolioGainPct, 1)})
+                      </div>
+                      <span className="text-muted-foreground font-normal">growth</span>
+                    </div>
+                  ) : (
+                    `${propertiesCount} properties`
+                  )
+                }
               />
               <KpiCard
                 label="Monthly Income"
@@ -858,7 +900,17 @@ function DashboardPage() {
               />
               <KpiCard
                 label="Net Cash Flow"
-                value={<Money value={cf} signed />}
+                value={
+                  data?.byProperty.every(p => p.property.usage_status && p.property.usage_status !== "rented") ? (
+                    <span className="text-muted-foreground font-medium text-lg">— No Active Income</span>
+                  ) : cf === 0 ? (
+                    <span className="text-muted-foreground">Break-even ($0)</span>
+                  ) : (
+                    <span className={cf > 0 ? "text-success" : "text-destructive"}>
+                      {cf > 0 ? "+" : ""}<Money value={cf} />
+                    </span>
+                  )
+                }
                 hint="Net portfolio cash flow"
               />
             </section>

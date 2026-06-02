@@ -42,6 +42,7 @@ import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { MarketRentHelper } from "@/components/app/MarketRentHelper";
 import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
+import { UpdatePropertyValueDialog } from "@/components/app/UpdatePropertyValueDialog";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -249,6 +250,7 @@ function PropertyDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [updateRentOpen, setUpdateRentOpen] = useState(false);
+  const [updateValueOpen, setUpdateValueOpen] = useState(false);
   const [editingRentPeriod, setEditingRentPeriod] = useState<RentPeriod | null>(null);
   const [isRentHistoryExpanded, setIsRentHistoryExpanded] = useState(false);
   const [rentAmount, setRentAmount] = useState("");
@@ -743,33 +745,43 @@ function PropertyDetailPage() {
                 </div>
 
                 {/* Primary Investment Numbers */}
-                <div className="grid grid-cols-2 gap-4 border-t border-b border-border/40 py-5">
+                <div className="space-y-4 border-t border-b border-border/40 py-5">
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                      Estimated Value
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Current Estimated Value
                     </div>
-                    <div className="mt-1 text-xl font-bold tracking-tight text-foreground sm:text-2xl tabular-nums">
-                      <Money value={currentValue} />
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <div className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                        <Money value={currentValue} />
+                      </div>
+                      <div
+                        className={cn(
+                          "text-sm font-semibold tabular-nums",
+                          appreciation > 0
+                            ? "text-success"
+                            : appreciation < 0
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                        )}
+                      >
+                        {appreciation > 0 ? "+" : ""}
+                        <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
+                        {formatPercent(appreciation, 1)}) growth
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1 font-light">
+                      Based on the most recent value you provided.
                     </div>
                   </div>
+
+                  <hr className="border-border/40" />
+
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                      Monthly Cash Flow
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Purchase Price
                     </div>
-                    <div
-                      className={cn(
-                        "mt-1 text-xl font-bold tracking-tight sm:text-2xl tabular-nums flex items-center gap-1.5",
-                        stats.cashFlow >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-destructive",
-                      )}
-                    >
-                      <Money value={stats.cashFlow} signed />
-                      {stats.cashFlow >= 0 ? (
-                        <TrendingUp className="size-4" />
-                      ) : (
-                        <TrendingDown className="size-4" />
-                      )}
+                    <div className="mt-1 text-lg font-medium tracking-tight text-foreground tabular-nums">
+                      <Money value={invested} />
                     </div>
                   </div>
                 </div>
@@ -777,7 +789,7 @@ function PropertyDetailPage() {
                 {/* Micro Action Helper */}
                 <p className="text-[11px] text-muted-foreground/80 flex items-center gap-1.5 font-light">
                   <Info className="size-3 text-primary/70 shrink-0" />
-                  Estimated values and status can be updated via the Edit Asset panel.
+                  Status can be updated via the Edit Asset panel.
                 </p>
               </div>
             </div>
@@ -994,22 +1006,34 @@ function PropertyDetailPage() {
                   <IncomeVsExpenseChart data={trend} />
                 </div>
 
-                {/* Yearly Growth & Appreciation */}
-                <div className="rounded-3xl border border-border/50 bg-card p-5 flex flex-col justify-between shadow-sm space-y-4">
-                  <div>
-                    <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                      Capital Growth
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-light mt-0.5">
-                      Asset value appreciation comparison
-                    </p>
+                {/* Capital Growth */}
+                <div className="rounded-3xl border border-border/50 bg-card p-5 flex flex-col shadow-sm space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                        Capital Growth
+                      </h3>
+                      <p className="text-xs text-muted-foreground font-light mt-0.5">
+                        Property value evolution and appreciation
+                      </p>
+                    </div>
+                    <UpdatePropertyValueDialog
+                      property={property}
+                      open={updateValueOpen}
+                      onOpenChange={setUpdateValueOpen}
+                      trigger={
+                        <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-xl text-xs whitespace-nowrap bg-background hover:bg-muted shrink-0">
+                          <TrendingUp className="size-3.5" /> Update Value
+                        </Button>
+                      }
+                    />
                   </div>
 
                   <div className="space-y-4 flex-1 flex flex-col justify-center">
-                    <div className="flex items-center justify-between border-b border-border/30 pb-3">
+                    <div className="grid grid-cols-2 gap-4 border-b border-border/30 pb-3">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          Purchase Cost
+                          Purchase Price
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
                           <Money value={invested} />
@@ -1017,7 +1041,7 @@ function PropertyDetailPage() {
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          Current Estimate
+                          Current Estimated Value
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
                           <Money value={currentValue} />
@@ -1025,27 +1049,30 @@ function PropertyDetailPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col gap-1">
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
+                        Growth
+                      </div>
                       <div
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold shadow-sm",
-                          appreciation >= 0
-                            ? "bg-success/15 text-success"
-                            : "bg-destructive/15 text-destructive",
+                          "text-lg font-bold tabular-nums",
+                          appreciation > 0
+                            ? "text-success"
+                            : appreciation < 0
+                              ? "text-destructive"
+                              : "text-muted-foreground",
                         )}
                       >
-                        {appreciation >= 0 ? "+" : ""}
-                        {formatPercent(appreciation, 1)}
+                        {appreciation > 0 ? "+" : ""}
+                        <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
+                        {formatPercent(appreciation, 1)})
                       </div>
-                      <span className="text-xs text-muted-foreground font-light">
-                        Growth in property valuation since acquisition
-                      </span>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5 border-t border-border/30 pt-3 font-light">
+                  <p className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5 border-t border-border/30 pt-4 font-light">
                     <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
-                    Interactive models support comparable property sales evaluations.
+                    Coming soon: market-based property valuation using comparable sales and regional market data.
                   </p>
                 </div>
               </div>
@@ -1166,6 +1193,40 @@ function PropertyDetailPage() {
                 </p>
               </SectionCard>
             </div>
+
+            {/* Property Value History List */}
+            {property.property_value_history && property.property_value_history.length > 0 && (
+              <div className="rounded-3xl border border-border/50 bg-card shadow-sm overflow-hidden mt-6">
+                <div className="px-5 py-4 bg-muted/20 border-b border-border/50">
+                  <h4 className="text-sm font-semibold text-foreground">Property Value History</h4>
+                  <p className="text-xs text-muted-foreground mt-1">Foundation for future investment analytics.</p>
+                </div>
+                <div className="divide-y divide-border/50">
+                  {[...property.property_value_history]
+                    .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
+                    .map((record) => (
+                      <div key={record.id} className="p-5 flex items-center justify-between hover:bg-muted/10 transition-colors">
+                        <div>
+                          <div className="font-semibold text-sm text-foreground">
+                            <Money value={record.value} />
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {record.source || "Owner Estimate"}
+                          </div>
+                          {record.notes && (
+                            <div className="text-[11px] text-muted-foreground/80 mt-1.5 max-w-lg">
+                              {record.notes}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-xs font-medium text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-lg shrink-0">
+                          {new Date(record.effectiveDate).toLocaleDateString(undefined, { month: "short", year: "numeric", day: "numeric" })}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
 
             {/* Rental History */}
             <SectionCard

@@ -1,11 +1,14 @@
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function KpiCard({
   label,
   value,
   hint,
+  tooltip,
   trend,
   loading,
   className,
@@ -13,6 +16,7 @@ export function KpiCard({
   label: string;
   value: ReactNode;
   hint?: ReactNode;
+  tooltip?: string;
   trend?: { value: number; suffix?: string };
   loading?: boolean;
   className?: string;
@@ -24,8 +28,22 @@ export function KpiCard({
         className,
       )}
     >
-      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
         {label}
+        {tooltip && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="text-muted-foreground hover:text-foreground transition-colors">
+                  <Info className="size-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[200px] text-center">
+                <p>{tooltip}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
       </div>
       {loading ? (
         <Skeleton className="mt-3 h-8 w-32" />

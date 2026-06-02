@@ -73,8 +73,7 @@ const schema = z.object({
   usage_status: z.enum(["rented", "vacant", "personal", "renovating", "not_ready"]).optional(),
   purchase_date: z.string().optional(),
   purchase_price: z.coerce.number().min(0),
-  renovation_cost: z.coerce.number().min(0),
-  estimated_value: z.coerce.number().min(0).optional(),
+  renovation_cost: z.coerce.number().min(0).optional(),
   estimated_monthly_rent: z.coerce.number().min(0).optional(),
   rental_start_date: z.string().optional(),
   notes: z.string().trim().max(2000).optional(),
@@ -177,9 +176,6 @@ export function PropertyFormDialog({
   const [renovationCost, setRenovationCost] = useState(
     property?.renovation_cost?.toString() ?? "0",
   );
-  const [estimatedValue, setEstimatedValue] = useState(
-    property?.estimated_value?.toString() ?? property?.current_value?.toString() ?? "",
-  );
   const [estimatedRent, setEstimatedRent] = useState(
     property?.estimated_monthly_rent?.toString() ?? "",
   );
@@ -236,9 +232,6 @@ export function PropertyFormDialog({
     setPurchaseDate(property?.purchase_date ?? "");
     setPurchasePrice(property?.purchase_price?.toString() ?? "");
     setRenovationCost(property?.renovation_cost?.toString() ?? "0");
-    setEstimatedValue(
-      property?.estimated_value?.toString() ?? property?.current_value?.toString() ?? "",
-    );
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
     setRentalStartDate(property?.rental_start_date ?? "");
     setNotes(property?.notes ?? "");
@@ -293,7 +286,6 @@ export function PropertyFormDialog({
         purchase_date: purchaseDate || undefined,
         purchase_price: purchasePrice.trim() ? Number(purchasePrice) : 0,
         renovation_cost: renovationCost.trim() ? Number(renovationCost) : 0,
-        estimated_value: estimatedValue.trim() ? Number(estimatedValue) : undefined,
         estimated_monthly_rent: estimatedRent.trim() ? Number(estimatedRent) : undefined,
         rental_start_date: rentalStartDate || undefined,
         notes: notes.trim() || undefined,
@@ -316,8 +308,8 @@ export function PropertyFormDialog({
         purchase_date: d.purchase_date ?? null,
         purchase_price: d.purchase_price,
         renovation_cost: d.renovation_cost,
-        current_value: d.estimated_value ?? d.purchase_price,
-        estimated_value: d.estimated_value ?? d.purchase_price,
+        current_value: d.purchase_price,
+        estimated_value: d.purchase_price,
         estimated_monthly_rent: d.estimated_monthly_rent ?? null,
         rental_start_date: rentalStartDate || null,
         notes: d.notes ?? null,
@@ -594,38 +586,20 @@ export function PropertyFormDialog({
 
           {step === 1 && (
             <Section title="What is the investment picture?">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="pp">What did you pay?</Label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                      {symbol}
-                    </span>
-                    <Input
-                      id="pp"
-                      inputMode="decimal"
-                      value={purchasePrice}
-                      onChange={(e) => setPurchasePrice(e.target.value)}
-                      placeholder="0"
-                      className="pl-7"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="ev">What is it worth today?</Label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                      {symbol}
-                    </span>
-                    <Input
-                      id="ev"
-                      inputMode="decimal"
-                      value={estimatedValue}
-                      onChange={(e) => setEstimatedValue(e.target.value)}
-                      placeholder={purchasePrice || "0"}
-                      className="pl-7"
-                    />
-                  </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pp">What did you pay?</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    {symbol}
+                  </span>
+                  <Input
+                    id="pp"
+                    inputMode="decimal"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    placeholder="0"
+                    className="pl-7"
+                  />
                 </div>
               </div>
               <div className="space-y-1.5">
