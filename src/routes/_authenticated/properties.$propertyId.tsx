@@ -1415,7 +1415,7 @@ function PropertyDetailPage() {
                   propertyId={property.id}
                   photos={property.photos ?? []}
                   currentCover={property.photo_url}
-                  propertyName={property.name ?? property.address ?? null}
+                  propertyName={property.name ?? null}
                 />
               </div>
             </SectionCard>
