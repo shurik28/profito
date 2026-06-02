@@ -78,21 +78,7 @@ export async function getDashboard(): Promise<DashboardData> {
 
   // Calculate income for buckets per property
   for (const p of properties) {
-    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> =
-      p.rental_periods || [];
-
-    const shouldEstimate = !p.usage_status || p.usage_status === "rented";
-    if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
-      const startDate =
-        p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
-      rentPeriods = [
-        {
-          amount: p.estimated_monthly_rent,
-          startDate: startDate,
-          endDate: null,
-        },
-      ];
-    }
+    const rentPeriods = p.rental_periods || [];
 
     if (rentPeriods.length > 0) {
       buckets.forEach((b) => {
@@ -132,21 +118,7 @@ export async function getDashboard(): Promise<DashboardData> {
   // per-property stats (use last 90 days averaged to monthly)
   const ninetyAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
   const byProperty: PropertyStat[] = properties.map((p) => {
-    let rentPeriods: Array<{ amount: number; startDate: string; endDate?: string | null }> =
-      p.rental_periods || [];
-
-    const shouldEstimate = !p.usage_status || p.usage_status === "rented";
-    if (rentPeriods.length === 0 && p.estimated_monthly_rent && shouldEstimate) {
-      const startDate =
-        p.rental_start_date || p.purchase_date || new Date(p.created_at).toISOString().slice(0, 10);
-      rentPeriods = [
-        {
-          amount: p.estimated_monthly_rent,
-          startDate: startDate,
-          endDate: null,
-        },
-      ];
-    }
+    const rentPeriods = p.rental_periods || [];
 
     const propertyRecentIncome = income.filter(
       (i) => i.property_id === p.id && new Date(i.received_on) >= ninetyAgo,

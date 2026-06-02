@@ -51,8 +51,6 @@ function AnalyticsPage() {
     if (p.rental_periods && p.rental_periods.length > 0) {
        const sorted = [...p.rental_periods].sort((a,b) => a.startDate.localeCompare(b.startDate));
        startingRent += Number(sorted[0].amount);
-    } else if (p.usage_status === "rented" && p.estimated_monthly_rent) {
-       startingRent += Number(p.estimated_monthly_rent);
     }
     if (p.usage_status === "rented") rentedPropertiesCount++;
   });

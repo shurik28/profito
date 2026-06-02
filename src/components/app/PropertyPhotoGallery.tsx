@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Trash2, Loader2 } from "lucide-react";
+import { ImagePlus, Trash2, Loader2, Eye, Star } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,85 @@ import {
   setPropertyCoverPhoto,
 } from "@/services/properties";
 import { getLocale } from "@/i18n";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
+  const qc = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const upload = useMutation({
+    mutationFn: async (files: File[]) => {
+      const imageCompression = (await import('browser-image-compression')).default;
+      const compressedFiles = await Promise.all(
+        files.map(async (file) => {
+          const options = {
+            maxSizeMB: 0.8,
+            maxWidthOrHeight: 1920,
+            useWebWorker: true,
+            fileType: 'image/webp',
+          };
+          const compressedFile = await imageCompression(file, options);
+          return new File([compressedFile], file.name.replace(/\.[^/.]+$/, "") + ".webp", {
+            type: "image/webp",
+          });
+        })
+      );
+      return addPhotosToProperty(propertyId, compressedFiles);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["property", propertyId] });
+      qc.invalidateQueries({ queryKey: ["properties"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      toast.success("Photos added");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleFiles = useCallback(
+    (files: FileList | File[] | null) => {
+      if (!files) return;
+      const arr = Array.from(files).filter((f) => f.type.startsWith("image/"));
+      if (arr.length === 0) return;
+      upload.mutate(arr);
+    },
+    [upload],
+  );
+
+  return (
+    <>
+      <Button 
+        size="sm" 
+        variant="outline" 
+        className="rounded-xl h-8 text-xs" 
+        onClick={() => fileInputRef.current?.click()}
+        disabled={upload.isPending}
+      >
+        {upload.isPending ? (
+          <Loader2 className="size-3.5 mr-1 animate-spin" />
+        ) : (
+          <ImagePlus className="size-3.5 mr-1" />
+        )}
+        Add Photos
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
+}
 
 export function PropertyPhotoGallery({
   propertyId,
@@ -23,7 +102,6 @@ export function PropertyPhotoGallery({
 }) {
   const qc = useQueryClient();
   const [urls, setUrls] = useState<Record<string, string | null>>({});
-  const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
     let cancel = false;
@@ -34,17 +112,6 @@ export function PropertyPhotoGallery({
       cancel = true;
     };
   }, [photos]);
-
-  const upload = useMutation({
-    mutationFn: (files: File[]) => addPhotosToProperty(propertyId, files),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["property", propertyId] });
-      qc.invalidateQueries({ queryKey: ["properties"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Photos added");
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   const remove = useMutation({
     mutationFn: (path: string) => removePhotoFromProperty(propertyId, path),
@@ -63,116 +130,55 @@ export function PropertyPhotoGallery({
       qc.invalidateQueries({ queryKey: ["property", propertyId] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success(getLocale() === "uk" ? "Обкладинку оновлено" : "Cover photo updated");
+      toast.success(getLocale() === "uk" ? "Обкладинка оновлена" : "Cover photo updated");
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const handleFiles = useCallback(
-    (files: FileList | File[] | null) => {
-      if (!files) return;
-      const arr = Array.from(files).filter((f) => f.type.startsWith("image/"));
-      if (arr.length === 0) return;
-      upload.mutate(arr);
-    },
-    [upload],
-  );
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  if (photos.length === 0) {
+    return (
+      <div className="py-8 text-center border border-dashed border-border/50 rounded-xl bg-muted/10">
+        <p className="text-sm text-muted-foreground">No photos uploaded yet.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-3">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => fileInputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          handleFiles(e.dataTransfer.files);
-        }}
-        className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm transition",
-          dragOver && "border-primary bg-primary/5",
-          upload.isPending && "opacity-60",
-        )}
-      >
-        {upload.isPending ? (
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-        ) : (
-          <ImagePlus className="size-5 text-muted-foreground" />
-        )}
-        <span className="text-sm font-medium">
-          {upload.isPending ? "Uploading…" : "Drag photos here or tap to upload"}
-        </span>
-        <span className="text-xs text-muted-foreground">JPG, PNG · multiple files supported</span>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </div>
-
-      {photos.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {photos.map((p) => (
-            <div
-              key={p}
-              className="group relative aspect-square overflow-hidden rounded-lg bg-muted"
-            >
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+      {photos.map((p) => (
+        <DropdownMenu key={p}>
+          <DropdownMenuTrigger asChild>
+            <div className="group relative aspect-square overflow-hidden rounded-xl bg-muted cursor-pointer transition hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background">
               {urls[p] ? (
-                <img src={urls[p]!} alt="" className="size-full object-cover" />
+                <img src={urls[p]!} alt="Property" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
               ) : (
-                <div className="size-full animate-pulse bg-muted" />
+                <div className="size-full animate-pulse bg-muted/50" />
               )}
 
-              {p === currentCover ? (
-                <span className="absolute left-1.5 top-1.5 rounded bg-primary/95 px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground shadow-sm backdrop-blur-sm">
+              {p === currentCover && (
+                <span className="absolute left-2 top-2 rounded-md bg-primary/95 px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-sm backdrop-blur-sm">
                   {getLocale() === "uk" ? "Обкладинка" : "Cover"}
                 </span>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="absolute left-1.5 top-1.5 h-6 rounded bg-background/85 px-1.5 text-[9px] font-semibold opacity-0 transition group-hover:opacity-100 hover:scale-105 active:scale-95 shadow-sm"
-                  onClick={() => setCover.mutate(p)}
-                  disabled={setCover.isPending}
-                >
-                  {getLocale() === "uk" ? "Обкладинка" : "Make Cover"}
-                </Button>
               )}
-
-              <Button
-                type="button"
-                size="icon"
-                variant="destructive"
-                className="absolute right-1.5 top-1.5 size-7 opacity-0 transition group-hover:opacity-100"
-                onClick={() => remove.mutate(p)}
-                disabled={remove.isPending || setCover.isPending}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
             </div>
-          ))}
-        </div>
-      )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40 rounded-xl">
+            <DropdownMenuItem onClick={() => {
+              if (urls[p]) window.open(urls[p]!, '_blank');
+            }}>
+              <Eye className="mr-2 size-4" /> View
+            </DropdownMenuItem>
+            {p !== currentCover && (
+              <DropdownMenuItem onClick={() => setCover.mutate(p)} disabled={setCover.isPending}>
+                <Star className="mr-2 size-4" /> Set as Cover
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={() => remove.mutate(p)} disabled={remove.isPending}>
+              <Trash2 className="mr-2 size-4" /> Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ))}
     </div>
   );
 }

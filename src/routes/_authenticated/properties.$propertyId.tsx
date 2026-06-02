@@ -34,7 +34,7 @@ import { SectionCard } from "@/components/app/SectionCard";
 import { KpiCard } from "@/components/app/KpiCard";
 import { Money } from "@/components/app/Money";
 import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
-import { PropertyPhotoGallery } from "@/components/app/PropertyPhotoGallery";
+import { PropertyPhotoGallery, PhotoUploadButton } from "@/components/app/PropertyPhotoGallery";
 import { UpdateRentDialog, type RentPeriod } from "@/components/app/UpdateRentDialog";
 import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
 import { PropertyCompleteness } from "@/components/app/properties/PropertyCompleteness";
@@ -68,6 +68,7 @@ import {
   type UsageStatus,
   addPhotosToProperty,
   updateProperty,
+  getActiveRent,
 } from "@/services/properties";
 import { listExpenses, getUpcomingExpenses, type Expense } from "@/services/expenses";
 import { listIncome, createIncome } from "@/services/income";
@@ -472,16 +473,15 @@ function PropertyDetailPage() {
 
   const rentalMetrics = useMemo(() => {
     let startingRent = 0;
-    let currentRent = 0;
     if (rentPeriods.length > 0) {
       const sorted = [...rentPeriods].sort((a, b) => a.startDate.localeCompare(b.startDate));
       startingRent = sorted[0].amount;
-      currentRent = sorted[sorted.length - 1].amount;
     }
+    const currentRent = property ? getActiveRent(property) : 0;
     const diff = currentRent - startingRent;
     const growthPct = startingRent > 0 ? (diff / startingRent) * 100 : 0;
     return { startingRent, currentRent, diff, growthPct };
-  }, [rentPeriods]);
+  }, [rentPeriods, property]);
 
   const expenseMetrics = useMemo(() => {
     const now = new Date();
@@ -1079,7 +1079,6 @@ function PropertyDetailPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Left: Rental Performance */}
                 <div className="flex flex-col h-full">
-                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Rental Performance</h2>
                   <SectionCard 
                     title="Rental Performance" 
                     description="Based on active lease agreements and market trends." 
@@ -1097,34 +1096,30 @@ function PropertyDetailPage() {
                       />
                     }
                   >
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Current Rent</div>
-                        <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1 flex items-center gap-2">
+                          Current Rent
+                          <span className={cn("inline-flex items-center rounded-full px-2 py-0 text-[10px] font-semibold uppercase tracking-wider", property.usage_status === "rented" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground")}>
+                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : "Unset"}
+                          </span>
+                        </div>
+                        <div className="text-2xl font-bold tracking-tight text-foreground tabular-nums mt-0.5">
                           <Money value={rentalMetrics.currentRent} />
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Starting Rent</div>
-                        <div className="text-xl font-bold tracking-tight text-foreground tabular-nums">
-                          <Money value={rentalMetrics.startingRent} />
-                        </div>
-                      </div>
-                      <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Rent Growth</div>
-                        <div className={cn("text-xl font-bold tabular-nums", rentalMetrics.diff >= 0 ? "text-success" : "text-destructive")}>
-                          {rentalMetrics.diff >= 0 ? "+" : ""}<Money value={rentalMetrics.diff} />
-                          <span className="text-xs font-normal ml-1">
-                            ({rentalMetrics.growthPct >= 0 ? "+" : ""}{rentalMetrics.growthPct.toFixed(1)}%)
-                          </span>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Status</div>
-                        <div className="mt-1">
-                          <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider", property.usage_status === "rented" ? "bg-success/20 text-success" : "bg-muted/50 text-muted-foreground")}>
-                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : "Unset"}
-                          </span>
+                        <div className="flex flex-col">
+                          <div className={cn("text-xl font-bold tabular-nums", rentalMetrics.diff >= 0 ? "text-success" : "text-destructive")}>
+                            {rentalMetrics.diff >= 0 ? "+" : ""}<Money value={rentalMetrics.diff} />
+                            <span className="text-xs font-normal ml-1">
+                              ({rentalMetrics.growthPct >= 0 ? "+" : ""}{rentalMetrics.growthPct.toFixed(1)}%)
+                            </span>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            from starting rent <Money value={rentalMetrics.startingRent} />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1140,7 +1135,6 @@ function PropertyDetailPage() {
 
                 {/* Right: Rental History */}
                 <div className="flex flex-col h-full">
-                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Rental History</h2>
                   <SectionCard
                     title="Rental History"
                     description="Chronological rental events and updates."
@@ -1363,8 +1357,16 @@ function PropertyDetailPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Left: Expense Overview */}
                 <div className="flex flex-col h-full">
-                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Expense Overview</h2>
-                  <SectionCard title="Expense Categories" description="Where your money went (Last 12 Months)" className="flex-1 rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between">
+                  <SectionCard 
+                    title="Expense Overview" 
+                    description="Where your money went (Last 12 Months)" 
+                    className="flex-1 rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between"
+                    action={
+                      <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs" onClick={() => navigate({ to: '/expenses' })}>
+                        <Briefcase className="size-3.5 mr-1" /> View All
+                      </Button>
+                    }
+                  >
                     <div className="mt-2 space-y-4">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Total Expenses</div>
@@ -1387,24 +1389,13 @@ function PropertyDetailPage() {
                         )}
                       </div>
                     </div>
-                    
-                    <div className="mt-6 pt-5 border-t border-border/40">
-                      <Button variant="outline" size="sm" className="w-full rounded-xl h-8 text-xs font-semibold" onClick={() => setExpensesModalOpen(true)}>
-                        <Briefcase className="size-3.5 mr-1" /> View All Expenses
-                      </Button>
-                    </div>
                   </SectionCard>
                 </div>
 
                 {/* Right: Income vs Expenses Trend */}
                 <div className="flex flex-col h-full">
-                  <h2 className="text-base font-semibold tracking-tight text-foreground mb-4">Financial Trend</h2>
-                  <div className="flex-1 rounded-3xl border border-border/50 bg-card p-5 shadow-sm flex flex-col">
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <h3 className="text-sm font-semibold tracking-tight text-foreground">Income vs Expenses Trend</h3>
-                        <p className="text-xs text-muted-foreground font-light mt-0.5">Performance over the past 12 months</p>
-                      </div>
+                  <SectionCard title="Income vs Expenses Trend" description="Performance over the past 12 months" className="flex-1 rounded-3xl shadow-sm border border-border/50">
+                    <div className="flex items-center justify-end mb-4">
                       <ExpenseFormDialog
                         trigger={
                           <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
@@ -1416,46 +1407,17 @@ function PropertyDetailPage() {
                     <div className="flex-1 min-h-[250px]">
                       <IncomeVsExpenseChart data={trend} />
                     </div>
-                  </div>
+                  </SectionCard>
                 </div>
               </div>
             </div>
-
-            {/* Recent Expenses Dialog Modal */}
-            <Dialog open={expensesModalOpen} onOpenChange={setExpensesModalOpen}>
-              <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                  <DialogTitle>Recent Expenses</DialogTitle>
-                </DialogHeader>
-                <div className="mt-2 space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-                    {expenseMetrics.recentExpenses.length > 0 ? (
-                      expenseMetrics.recentExpenses.map(e => (
-                        <div key={e.id} className="flex justify-between items-center py-2 border-b border-border/30 last:border-0">
-                          <div>
-                            <div className="font-medium text-sm text-foreground capitalize">{e.category.replace('_', ' ')}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {new Date(e.spent_on).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                            </div>
-                            {e.notes && <div className="text-[10px] text-muted-foreground/80 mt-0.5">{e.notes}</div>}
-                          </div>
-                          <div className="font-semibold text-sm tabular-nums">
-                            <Money value={Number(e.amount)} />
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">No expenses recorded</div>
-                    )}
-                </div>
-              </DialogContent>
-            </Dialog>
-
 
             {/* 5. PHOTOS GALLERY */}
             <SectionCard
               title="Property Gallery"
               description="Upload or manage property and room photography"
               className="rounded-3xl border border-border/50 shadow-sm"
+              action={<PhotoUploadButton propertyId={property.id} />}
             >
               <div className="mt-2">
                 <PropertyPhotoGallery
