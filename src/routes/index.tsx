@@ -12,9 +12,19 @@ export const Route = createFileRoute("/")({
       { title: "Profito — Real estate investment intelligence" },
       {
         name: "description",
-        content: "Track portfolio value, cash flow, ROI and expenses across every property.",
+        content:
+          "Track portfolio value, cash flow, ROI and expenses across every property with Profito's premium investment intelligence.",
       },
+      { property: "og:title", content: "Profito — Real estate investment intelligence" },
+      {
+        property: "og:description",
+        content:
+          "Track portfolio value, cash flow, ROI and expenses across every property with Profito.",
+      },
+      { property: "og:url", content: "https://profito.lovable.app/" },
+      { property: "og:type", content: "website" },
     ],
+    links: [{ rel: "canonical", href: "https://profito.lovable.app/" }],
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
