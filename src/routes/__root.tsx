@@ -110,7 +110,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "shortcut icon", type: "image/x-icon", href: faviconAsset.url },
       { rel: "apple-touch-icon", href: logoAsset.url },
     ],
-    scripts: [{ children: themeBootScript }],
+    scripts: [
+      { children: themeBootScript },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Profito",
+          url: "https://profito.lovable.app",
+          logo: "https://profito.lovable.app" + logoAsset.url,
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Profito",
+          url: "https://profito.lovable.app",
+        }),
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
