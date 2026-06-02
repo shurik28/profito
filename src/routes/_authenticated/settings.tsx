@@ -355,7 +355,8 @@ function SettingsPage() {
         );
         if (incomes.length > 0) {
           const mapped = incomes.map((i) => ({ ...i, user_id: userId }));
-          const { error } = await supabase.from("income").upsert(mapped);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { error } = await supabase.from("income").upsert(mapped as any);
           if (error) throw error;
         }
 
