@@ -195,6 +195,19 @@ function SettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+    const MAX_ROWS_PER_TABLE = 5000;
+
+    if (file.size > MAX_BYTES) {
+      toast.error(
+        formLocale === "uk"
+          ? "Файл занадто великий (максимум 5 МБ)"
+          : "File is too large (max 5 MB)",
+      );
+      e.target.value = "";
+      return;
+    }
+
     setIsImporting(true);
     const reader = new FileReader();
     reader.onload = async (event) => {
@@ -202,7 +215,86 @@ function SettingsPage() {
         const text = event.target?.result as string;
         const backup = JSON.parse(text);
 
-        // Fetch current user
+        const { z } = await import("zod");
+
+        const uuid = z.string().uuid();
+        const numericNonNeg = z.coerce.number().finite().min(0).max(1e12);
+        const dateStr = z.string().max(40);
+
+        const propertySchema = z
+          .object({
+            id: uuid.optional(),
+            name: z.string().min(1).max(200),
+            address: z.string().max(500).nullish(),
+            purchase_price: numericNonNeg.optional(),
+            renovation_cost: numericNonNeg.optional(),
+            current_value: numericNonNeg.nullish(),
+            estimated_value: numericNonNeg.nullish(),
+            estimated_monthly_rent: numericNonNeg.nullish(),
+            notes: z.string().max(5000).nullish(),
+          })
+          .passthrough();
+
+        const mortgageSchema = z
+          .object({
+            id: uuid.optional(),
+            property_id: uuid,
+            principal: numericNonNeg,
+            interest_rate: z.coerce.number().min(0).max(100),
+            term_months: z.coerce.number().int().min(0).max(1200),
+            monthly_payment: numericNonNeg,
+            start_date: dateStr.nullish(),
+          })
+          .passthrough();
+
+        const incomeSchema = z
+          .object({
+            id: uuid.optional(),
+            property_id: uuid,
+            amount: numericNonNeg,
+            received_on: dateStr,
+            source: z.string().max(40).optional(),
+            notes: z.string().max(2000).nullish(),
+          })
+          .passthrough();
+
+        const expenseSchema = z
+          .object({
+            id: uuid.optional(),
+            property_id: uuid.nullish(),
+            amount: numericNonNeg,
+            category: z.string().max(40),
+            spent_on: dateStr,
+            notes: z.string().max(2000).nullish(),
+          })
+          .passthrough();
+
+        const recurringSchema = z
+          .object({
+            id: uuid.optional(),
+            property_id: uuid.nullish(),
+            amount: numericNonNeg,
+            category: z.string().max(40),
+            frequency: z.string().max(20),
+            start_date: dateStr,
+            notes: z.string().max(2000).nullish(),
+          })
+          .passthrough();
+
+        const validateList = <T,>(list: unknown, schema: z.ZodType<T>, name: string): T[] => {
+          if (!Array.isArray(list)) return [];
+          if (list.length > MAX_ROWS_PER_TABLE) {
+            throw new Error(`Too many ${name} (max ${MAX_ROWS_PER_TABLE})`);
+          }
+          return list.map((row, i) => {
+            const r = schema.safeParse(row);
+            if (!r.success) {
+              throw new Error(`Invalid ${name} record at index ${i}: ${r.error.issues[0]?.message}`);
+            }
+            return r.data;
+          });
+        };
+
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -213,62 +305,79 @@ function SettingsPage() {
         }
         const userId = user.id;
 
-        // Sequential import using upsert to avoid duplicate keys and keep relationships intact
-
-        // 1. Properties
-        if (backup.properties && backup.properties.length > 0) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const mapped = backup.properties.map((p: any) => ({
-            ...p,
-            user_id: userId,
-          }));
+        // 1. Properties — import first to establish owned property ID set
+        const properties = validateList(backup.properties, propertySchema, "properties");
+        if (properties.length > 0) {
+          const mapped = properties.map((p) => ({ ...p, user_id: userId }));
           const { error } = await supabase.from("properties").upsert(mapped);
           if (error) throw error;
         }
 
+        // Fetch this user's property IDs to enforce FK ownership on dependent records
+        const { data: ownedProps, error: opErr } = await supabase
+          .from("properties")
+          .select("id")
+          .eq("user_id", userId);
+        if (opErr) throw opErr;
+        const ownedIds = new Set((ownedProps ?? []).map((p) => p.id));
+
+        const requireOwnedProperty = <T extends { property_id?: string | null }>(
+          rows: T[],
+          name: string,
+        ): T[] =>
+          rows.filter((r) => {
+            if (!r.property_id) return name === "expenses" || name === "recurring_expenses";
+            if (!ownedIds.has(r.property_id)) {
+              throw new Error(
+                `${name} references a property you don't own (${r.property_id})`,
+              );
+            }
+            return true;
+          });
+
         // 2. Mortgages
-        if (backup.mortgages && backup.mortgages.length > 0) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const mapped = backup.mortgages.map((m: any) => ({
-            ...m,
-            user_id: userId,
-          }));
+        const mortgages = requireOwnedProperty(
+          validateList(backup.mortgages, mortgageSchema, "mortgages"),
+          "mortgages",
+        );
+        if (mortgages.length > 0) {
+          const mapped = mortgages.map((m) => ({ ...m, user_id: userId }));
           const { error } = await supabase.from("mortgages").upsert(mapped);
           if (error) throw error;
         }
 
         // 3. Income
-        if (backup.income && backup.income.length > 0) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const mapped = backup.income.map((i: any) => ({
-            ...i,
-            user_id: userId,
-          }));
+        const incomes = requireOwnedProperty(
+          validateList(backup.income, incomeSchema, "income"),
+          "income",
+        );
+        if (incomes.length > 0) {
+          const mapped = incomes.map((i) => ({ ...i, user_id: userId }));
           const { error } = await supabase.from("income").upsert(mapped);
           if (error) throw error;
         }
 
         // 4. Expenses
-        if (backup.expenses && backup.expenses.length > 0) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const mapped = backup.expenses.map((ex: any) => ({
-            ...ex,
-            user_id: userId,
-          }));
+        const expenses = requireOwnedProperty(
+          validateList(backup.expenses, expenseSchema, "expenses"),
+          "expenses",
+        );
+        if (expenses.length > 0) {
+          const mapped = expenses.map((ex) => ({ ...ex, user_id: userId }));
           const { error } = await supabase.from("expenses").upsert(mapped);
           if (error) throw error;
         }
 
         // 5. Recurring Expenses
         const recExKey = backup.recurring_expenses ? "recurring_expenses" : "recurringExpenses";
-        const recurringList = backup[recExKey] || [];
-        if (recurringList.length > 0) {
+        const recurring = requireOwnedProperty(
+          validateList(backup[recExKey], recurringSchema, "recurring_expenses"),
+          "recurring_expenses",
+        );
+        if (recurring.length > 0) {
+          const mapped = recurring.map((r) => ({ ...r, user_id: userId }));
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const mapped = recurringList.map((r: any) => ({
-            ...r,
-            user_id: userId,
-          }));
-          const { error } = await supabase.from("recurring_expenses").upsert(mapped);
+          const { error } = await (supabase.from as any)("recurring_expenses").upsert(mapped);
           if (error) throw error;
         }
 
