@@ -12,6 +12,8 @@ import { useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
+import faviconAsset from "@/assets/favicon.ico.asset.json";
+import logoAsset from "@/assets/profito-logo.svg.asset.json";
 
 function NotFoundComponent() {
   return (
