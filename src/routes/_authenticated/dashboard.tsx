@@ -25,12 +25,12 @@ import { SectionCard } from "@/components/app/SectionCard";
 import { Money } from "@/components/app/Money";
 import { EmptyState } from "@/components/app/EmptyState";
 import { PropertyCard } from "@/components/app/PropertyCard";
-import { RecentEventsCard } from "@/components/app/timeline/RecentEventsCard";
+import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { OnboardingHero } from "@/components/app/OnboardingHero";
 import { VerifyEmailBanner } from "@/components/app/VerifyEmailBanner";
-import { UpdateRentDialog } from "@/components/app/UpdateRentDialog";
+import { UpdateRentDialog, type RentPeriod } from "@/components/app/UpdateRentDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -369,6 +369,7 @@ function QuickPhotoDialog({
 function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [rentOpen, setRentOpen] = useState(false);
   const singleStat = data.byProperty[0];
   const p = singleStat?.property;
   const currency = useCurrency();
@@ -728,10 +729,22 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
       </div>
 
       {/* 4. Recent Activity Timeline */}
-      <RecentEventsCard events={data.recentEvents ?? []} properties={data.properties} />
+      <div className="rounded-3xl border bg-card p-6 shadow-sm">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
+          Investment Timeline
+        </h4>
+        <ActivityTimeline 
+          events={data.recentEvents ?? []} 
+          limit={5}
+          properties={data.properties}
+          onEditProperty={() => setEditOpen(true)}
+          onEditRent={() => setRentOpen(true)}
+        />
+      </div>
 
       <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
       <QuickPhotoDialog property={p} open={photoOpen} onOpenChange={setPhotoOpen} />
+      <UpdateRentDialog property={p} open={rentOpen} onOpenChange={setRentOpen} />
     </div>
   );
 }
@@ -765,7 +778,6 @@ function PreviewCard({
     </div>
   );
 }
-
 function DashboardPage() {
   const [advanced, setAdvanced] = useState(false);
   const { data, isLoading } = useQuery({
@@ -773,9 +785,16 @@ function DashboardPage() {
     queryFn: getDashboard,
   });
 
+  const [editPropertyId, setEditPropertyId] = useState<string | null>(null);
+  const [editRentPropertyId, setEditRentPropertyId] = useState<string | null>(null);
+  const [editingRentPeriod, setEditingRentPeriod] = useState<RentPeriod | null>(null);
+
   const propertiesCount = data?.properties.length ?? 0;
   const health = getHealth(data);
   const allProperties = data?.byProperty ?? [];
+
+  const editProperty = allProperties.find((p) => p.property.id === editPropertyId)?.property;
+  const editRentProperty = allProperties.find((p) => p.property.id === editRentPropertyId)?.property;
 
   const cf = data?.netCashFlow ?? 0;
   const inc = data?.monthlyIncome ?? 0;
@@ -856,11 +875,30 @@ function DashboardPage() {
             </SectionCard>
 
             {/* Recent Activity Timeline */}
-            <div className="rounded-3xl border bg-card p-6 shadow-sm">
+            <div className="rounded-3xl border bg-card p-6 shadow-sm mt-8">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
                 Investment Timeline
               </h4>
-              <ActivityTimeline events={data?.recentEvents ?? []} limit={5} />
+              <ActivityTimeline 
+                events={data?.recentEvents ?? []} 
+                limit={5}
+                properties={data?.properties ?? []}
+                onEditProperty={(pid) => setEditPropertyId(pid ?? null)}
+                onEditRent={(pid, event) => {
+                  setEditRentPropertyId(pid ?? null);
+                  if (event?.id?.startsWith('rent_')) {
+                    const periodIdOrIdx = event.id.replace('rent_', '');
+                    const prop = data?.byProperty.find((p) => p.property.id === pid)?.property;
+                    if (prop && prop.rental_periods) {
+                      let period = prop.rental_periods.find((p) => p.id === periodIdOrIdx);
+                      if (!period) {
+                        period = prop.rental_periods.find((p) => new Date(p.startDate).toISOString() === new Date(event.occurred_at).toISOString());
+                      }
+                      setEditingRentPeriod(period ?? null);
+                    } else setEditingRentPeriod(null);
+                  } else setEditingRentPeriod(null);
+                }}
+              />
             </div>
 
             {/* Advanced Investment Analytics CTA */}
@@ -918,6 +956,22 @@ function DashboardPage() {
           </>
         )}
       </main>
+      
+      {editProperty && (
+        <PropertyFormDialog
+          property={editProperty}
+          open={!!editPropertyId}
+          onOpenChange={(open) => !open && setEditPropertyId(null)}
+        />
+      )}
+      {editRentProperty && (
+        <UpdateRentDialog
+          property={editRentProperty}
+          open={!!editRentPropertyId}
+          onOpenChange={(open) => !open && setEditRentPropertyId(null)}
+          editingPeriod={editingRentPeriod || undefined}
+        />
+      )}
     </>
   );
 }

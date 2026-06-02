@@ -59,7 +59,173 @@ export async function listEvents(params?: {
     console.error("Failed to fetch events:", error);
     return [];
   }
-  return data ?? [];
+  
+  let dbEvents = data ?? [];
+
+  // Exclude redundant DB events that we will synthesize from core property data
+  const redundantTypes = [
+    "property_created",
+    "rental_started",
+    "rent_increased",
+    "rent_decreased",
+    "property_value_updated",
+    "estimated_value_updated",
+    "purchase_price_updated"
+  ];
+  dbEvents = dbEvents.filter((e) => !redundantTypes.includes(e.event_type));
+
+  // Synthesize events from properties to ensure historical accuracy based on core data
+  const { listProperties } = await import("./properties");
+  const properties = await listProperties();
+  
+  let synthesizedEvents: InvestmentEvent[] = [];
+
+  for (const property of properties) {
+    if (params?.propertyId && params.propertyId !== "all" && property.id !== params.propertyId) {
+      continue;
+    }
+
+    // Property Created / Purchased
+    synthesizedEvents.push({
+      id: `${property.id}_created`,
+      user_id: u.user.id,
+      property_id: property.id,
+      event_type: "property_created",
+      title: "Property Purchased",
+      description: null,
+      amount: property.purchase_price ?? null,
+      old_amount: null,
+      metadata: {},
+      occurred_at: property.purchase_date ? new Date(property.purchase_date).toISOString() : property.created_at,
+      created_at: property.created_at,
+    });
+
+    // Rental Periods
+    if (property.rental_periods && property.rental_periods.length > 0) {
+      // Sort periods by start date just in case
+      const sortedPeriods = [...property.rental_periods].sort((a, b) => 
+        a.startDate.localeCompare(b.startDate)
+      );
+
+      sortedPeriods.forEach((period, idx) => {
+        let eventType = "rental_started";
+        let title = "Rental Started";
+        let oldAmount = null;
+
+        if (idx > 0) {
+          const prevAmount = Number(sortedPeriods[idx - 1].amount);
+          const currentAmount = Number(period.amount);
+          
+          // Skip if the rent amount didn't change
+          if (currentAmount === prevAmount) {
+            return;
+          }
+
+          if (currentAmount > prevAmount) {
+            eventType = "rent_increased";
+            title = "Rent Increased";
+          } else if (currentAmount < prevAmount) {
+            eventType = "rent_decreased";
+            title = "Rent Decreased";
+          } else {
+            eventType = "rent_increased"; // Or some updated type
+            title = "Rent Updated";
+          }
+          oldAmount = prevAmount;
+        }
+
+        synthesizedEvents.push({
+          id: `rent_${period.id || idx}`,
+          user_id: u.user.id,
+          property_id: property.id,
+          event_type: eventType,
+          title: title,
+          description: null,
+          amount: period.amount,
+          old_amount: oldAmount,
+          metadata: {},
+          occurred_at: new Date(period.startDate).toISOString(),
+          created_at: new Date(period.startDate).toISOString(),
+        });
+      });
+    }
+
+    // Property Value History
+    if (property.property_value_history && property.property_value_history.length > 0) {
+      const sortedHistory = [...property.property_value_history].sort((a, b) => 
+        a.effectiveDate.localeCompare(b.effectiveDate)
+      );
+
+      sortedHistory.forEach((hist, idx) => {
+        let oldAmount = null;
+        if (idx > 0) {
+          oldAmount = sortedHistory[idx - 1].value;
+        } else if (property.purchase_price) {
+          oldAmount = property.purchase_price;
+        }
+
+        // Only add event if it's not the initial value that matches purchase price
+        // OR if it's the only one and we want to show it. Actually, showing all value updates is fine.
+        synthesizedEvents.push({
+          id: `val_${hist.id || idx}`,
+          user_id: u.user.id,
+          property_id: property.id,
+          event_type: "property_value_updated",
+          title: "Property Value Updated",
+          description: hist.source === "auto_initial" ? "Initial estimated value" : null,
+          amount: hist.value,
+          old_amount: oldAmount,
+          metadata: {},
+          occurred_at: new Date(hist.effectiveDate).toISOString(),
+          created_at: new Date(hist.effectiveDate).toISOString(),
+        });
+      });
+    }
+  }
+
+  // Filter synthesized events by requested type/important_only just like we did the SQL query
+  if (params?.type && params.type !== "all") {
+    const typeMapping = {
+      rental: ["rental_started", "rent_increased", "rent_decreased"],
+      expenses: [
+        "expense_added",
+        "recurring_expense_created",
+        "recurring_expense_paused",
+        "recurring_expense_updated",
+      ],
+      property: [
+        "property_created",
+        "property_updated",
+        "property_photo_added",
+        "property_value_updated",
+      ],
+      investment: ["purchase_price_updated", "estimated_value_updated", "strategy_changed"],
+    };
+    synthesizedEvents = synthesizedEvents.filter(e => typeMapping[params.type as keyof typeof typeMapping].includes(e.event_type));
+  } else if (params?.important_only) {
+    const importantTypes = [
+      "property_created",
+      "rental_started",
+      "rent_increased",
+      "rent_decreased",
+      "recurring_expense_paused",
+      "recurring_expense_updated",
+      "property_value_updated",
+      "purchase_price_updated",
+      "estimated_value_updated",
+      "strategy_changed",
+      "expense_added",
+      "recurring_expense_created"
+    ];
+    synthesizedEvents = synthesizedEvents.filter(e => importantTypes.includes(e.event_type));
+  }
+
+  // Combine and sort
+  const allEvents = [...dbEvents, ...synthesizedEvents].sort(
+    (a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()
+  );
+
+  return allEvents;
 }
 
 export async function createEvent(input: Omit<InvestmentEventInsert, "user_id">) {

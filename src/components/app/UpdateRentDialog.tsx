@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
@@ -17,26 +17,45 @@ import { Label } from "@/components/ui/label";
 import { updateProperty, type Property } from "@/services/properties";
 import { createIncome } from "@/services/income";
 
+export type RentPeriod = {
+  id?: string;
+  amount: number;
+  startDate: string;
+  endDate?: string | null;
+};
+
 export function UpdateRentDialog({
   property,
   trigger,
   open: controlledOpen,
   onOpenChange: setControlledOpen,
+  editingPeriod,
 }: {
   property: Property;
   trigger?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  editingPeriod?: RentPeriod | null;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
   
-  const [amount, setAmount] = useState(property?.estimated_monthly_rent?.toString() ?? "");
-  const [effectiveFrom, setEffectiveFrom] = useState(() => {
-    const today = new Date();
-    return today.toISOString().slice(0, 10);
-  });
+  const [amount, setAmount] = useState("");
+  const [effectiveFrom, setEffectiveFrom] = useState("");
+  
+  useEffect(() => {
+    if (open) {
+      if (editingPeriod) {
+        setAmount(editingPeriod.amount.toString());
+        setEffectiveFrom(editingPeriod.startDate);
+      } else {
+        setAmount(property?.estimated_monthly_rent?.toString() ?? "");
+        setEffectiveFrom(new Date().toISOString().slice(0, 10));
+      }
+    }
+  }, [open, editingPeriod, property?.estimated_monthly_rent]);
+
   const qc = useQueryClient();
 
   const updateRentMutation = useMutation({
@@ -65,87 +84,112 @@ export function UpdateRentDialog({
         meta = {};
       }
 
-      let rentPeriods: Array<{
-        id?: string;
-        amount: number;
-        startDate: string;
-        endDate?: string | null;
-      }> = [];
+      let rentPeriods: RentPeriod[] = [];
       if (Array.isArray(meta.rentPeriods)) {
         rentPeriods = [...meta.rentPeriods];
       }
 
-      const newStart = new Date(effectiveFrom);
+      let updatedEstimatedRent = Number(property.estimated_monthly_rent || 0);
 
-      if (rentPeriods.length === 0) {
-        // Create initial rent period if none exists
-        // Start date is property rental_start_date, purchase date, or 6 months ago
-        const initialStart =
-          property.rental_start_date ||
-          property.purchase_date ||
-          new Date(newStart.getFullYear(), newStart.getMonth() - 6, 1).toISOString().slice(0, 10);
+      if (editingPeriod && editingPeriod.id) {
+        // Edit existing period
+        const idx = rentPeriods.findIndex((p) => p.id === editingPeriod.id);
+        if (idx !== -1) {
+          // Update the period's data
+          rentPeriods[idx].amount = newRent;
+          rentPeriods[idx].startDate = effectiveFrom;
 
-        // Calculate previous end date (day before new effective date)
-        const prevEnd = new Date(newStart);
-        prevEnd.setDate(prevEnd.getDate() - 1);
-        const prevEndStr = prevEnd.toISOString().slice(0, 10);
+          // Re-sort chronologically in case the date was changed significantly
+          rentPeriods.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
+          // Re-calculate all end dates to ensure no overlaps or corruption
+          for (let i = 0; i < rentPeriods.length; i++) {
+            if (i < rentPeriods.length - 1) {
+              const nextStart = new Date(rentPeriods[i + 1].startDate);
+              nextStart.setDate(nextStart.getDate() - 1);
+              rentPeriods[i].endDate = nextStart.toISOString().slice(0, 10);
+            } else {
+              rentPeriods[i].endDate = null;
+            }
+          }
+
+          // Ensure estimated_monthly_rent matches the currently active (latest) period
+          updatedEstimatedRent = rentPeriods[rentPeriods.length - 1].amount;
+        }
+      } else {
+        const newStart = new Date(effectiveFrom);
+
+        // Prevent creating a new period with the exact same amount as the latest one
+        if (rentPeriods.length > 0) {
+          const sortedTemp = [...rentPeriods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+          const latestPeriod = sortedTemp[sortedTemp.length - 1];
+          if (latestPeriod && Number(latestPeriod.amount) === newRent) {
+            throw new Error(`The monthly rent is already $${newRent}. No change recorded.`);
+          }
+        }
+
+        if (rentPeriods.length === 0) {
+          const initialStart =
+            property.rental_start_date ||
+            property.purchase_date ||
+            new Date(newStart.getFullYear(), newStart.getMonth() - 6, 1).toISOString().slice(0, 10);
+
+          const prevEnd = new Date(newStart);
+          prevEnd.setDate(prevEnd.getDate() - 1);
+          const prevEndStr = prevEnd.toISOString().slice(0, 10);
+
+          rentPeriods.push({
+            id:
+              typeof crypto !== "undefined" && crypto.randomUUID
+                ? crypto.randomUUID()
+                : "rp-" + Math.random().toString(36).substring(2, 9),
+            amount: Number(property.estimated_monthly_rent || 0),
+            startDate: initialStart,
+            endDate: prevEndStr,
+          });
+        }
+
+        // Add the new rent period
         rentPeriods.push({
           id:
             typeof crypto !== "undefined" && crypto.randomUUID
               ? crypto.randomUUID()
               : "rp-" + Math.random().toString(36).substring(2, 9),
-          amount: Number(property.estimated_monthly_rent || 0),
-          startDate: initialStart,
-          endDate: prevEndStr,
+          amount: newRent,
+          startDate: effectiveFrom,
+          endDate: null,
         });
-      } else {
-        // Set the end date of the last rent period to the day before the new effective date
-        const lastPeriod = { ...rentPeriods[rentPeriods.length - 1] };
 
-        const prevEnd = new Date(newStart);
-        prevEnd.setDate(prevEnd.getDate() - 1);
-        lastPeriod.endDate = prevEnd.toISOString().slice(0, 10);
-
-        // Ensure id exists
-        if (!lastPeriod.id) {
-          lastPeriod.id =
-            typeof crypto !== "undefined" && crypto.randomUUID
-              ? crypto.randomUUID()
-              : "rp-" + Math.random().toString(36).substring(2, 9);
+        // Re-sort chronologically and recalculate end dates for everything
+        rentPeriods.sort((a, b) => a.startDate.localeCompare(b.startDate));
+        for (let i = 0; i < rentPeriods.length; i++) {
+          if (i < rentPeriods.length - 1) {
+            const nextStart = new Date(rentPeriods[i + 1].startDate);
+            nextStart.setDate(nextStart.getDate() - 1);
+            rentPeriods[i].endDate = nextStart.toISOString().slice(0, 10);
+          } else {
+            rentPeriods[i].endDate = null;
+          }
         }
-
-        rentPeriods[rentPeriods.length - 1] = lastPeriod;
+        
+        updatedEstimatedRent = rentPeriods[rentPeriods.length - 1].amount;
+        
+        // Also create an income entry only if it's a NEW rent period
+        await createIncome({
+          property_id: property.id,
+          amount: newRent,
+          source: "rent",
+          received_on: effectiveFrom,
+        }).catch(() => null);
       }
 
-      // Add the new rent period
-      rentPeriods.push({
-        id:
-          typeof crypto !== "undefined" && crypto.randomUUID
-            ? crypto.randomUUID()
-            : "rp-" + Math.random().toString(36).substring(2, 9),
-        amount: newRent,
-        startDate: effectiveFrom,
-        endDate: null,
-      });
-
-      // Save to metadata
       meta.rentPeriods = rentPeriods;
 
-      // Update property in database
       await updateProperty(property.id, {
-        estimated_monthly_rent: newRent,
+        estimated_monthly_rent: updatedEstimatedRent,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         metadata: meta as any,
       });
-
-      // Also create an income entry in standard DB table for the new rent period start
-      await createIncome({
-        property_id: property.id,
-        amount: newRent,
-        source: "rent",
-        received_on: effectiveFrom,
-      }).catch(() => null);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -166,7 +210,7 @@ export function UpdateRentDialog({
       <DialogContent className="rounded-3xl max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <Sparkles className="size-4 text-primary" /> Update Monthly Rent
+            <Sparkles className="size-4 text-primary" /> {editingPeriod ? "Edit Rent Period" : "Update Monthly Rent"}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">

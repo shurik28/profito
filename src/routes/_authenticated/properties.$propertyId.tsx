@@ -35,7 +35,7 @@ import { KpiCard } from "@/components/app/KpiCard";
 import { Money } from "@/components/app/Money";
 import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
 import { PropertyPhotoGallery } from "@/components/app/PropertyPhotoGallery";
-import { UpdateRentDialog } from "@/components/app/UpdateRentDialog";
+import { UpdateRentDialog, type RentPeriod } from "@/components/app/UpdateRentDialog";
 import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
 import { PropertyCompleteness } from "@/components/app/properties/PropertyCompleteness";
 import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
@@ -249,6 +249,8 @@ function PropertyDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [updateRentOpen, setUpdateRentOpen] = useState(false);
+  const [editingRentPeriod, setEditingRentPeriod] = useState<RentPeriod | null>(null);
+  const [isRentHistoryExpanded, setIsRentHistoryExpanded] = useState(false);
   const [rentAmount, setRentAmount] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -1165,9 +1167,9 @@ function PropertyDetailPage() {
               </SectionCard>
             </div>
 
-            {/* Rental History & Timeline */}
+            {/* Rental History */}
             <SectionCard
-              title="Rental History & Timeline"
+              title="Rental History"
               description="Chronological log of monthly rent revisions and active periods."
               className="rounded-3xl border border-border/50 shadow-sm"
               action={
@@ -1185,6 +1187,23 @@ function PropertyDetailPage() {
             >
               {(() => {
                 let periods = property.rental_periods || [];
+                
+                // 1. Sort & Filter duplicate/overlapping same-amount periods
+                if (periods.length > 0) {
+                  const sorted = [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+                  const filtered: typeof periods = [];
+                  for (let i = 0; i < sorted.length; i++) {
+                    const current = sorted[i];
+                    const prev = filtered[filtered.length - 1];
+                    if (prev && Number(current.amount) === Number(prev.amount)) {
+                      prev.endDate = current.endDate;
+                      continue;
+                    }
+                    filtered.push({ ...current });
+                  }
+                  periods = filtered;
+                }
+
                 if (periods.length === 0) {
                   const startDate =
                     property.rental_start_date ||
@@ -1207,48 +1226,71 @@ function PropertyDetailPage() {
                   return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
                 };
 
+                // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
+                // but order them newest-first for presentation.
+                const reversedPeriods = periods.slice().reverse();
+                const items = reversedPeriods.map((period, idx) => {
+                  const prevPeriod = reversedPeriods[idx + 1];
+                  const isFirst = !prevPeriod;
+
+                  let label = "Rent started";
+                  let deltaText = null;
+
+                  if (!isFirst) {
+                    const diff = period.amount - prevPeriod.amount;
+                    if (diff > 0) {
+                      label = "Rent increased";
+                    } else if (diff < 0) {
+                      label = "Rent decreased";
+                    } else {
+                      label = "Rent updated";
+                    }
+                    if (diff !== 0) {
+                      deltaText = (
+                        <span className="flex items-center gap-1.5 font-bold text-foreground">
+                          <span className="text-muted-foreground line-through font-normal">
+                            <Money value={prevPeriod.amount} />
+                          </span>
+                          <span>→</span>
+                          <span className="text-primary font-bold">
+                            <Money value={period.amount} />
+                          </span>
+                        </span>
+                      );
+                    } else {
+                      deltaText = (
+                        <span className="text-primary font-bold">
+                          <Money value={period.amount} />
+                        </span>
+                      );
+                    }
+                  } else {
+                    deltaText = (
+                      <span className="text-primary font-bold">
+                        <Money value={period.amount} />
+                      </span>
+                    );
+                  }
+
+                  return {
+                    period,
+                    label,
+                    deltaText,
+                  };
+                });
+
+                const initialCutoff = 4;
+                const shouldTruncate = items.length > initialCutoff + 1;
+                const displayItems = (!isRentHistoryExpanded && shouldTruncate)
+                  ? items.slice(0, initialCutoff)
+                  : items;
+
                 return (
-                  <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
-                    {periods
-                      .slice()
-                      .reverse()
-                      .map((period, idx, arr) => {
-                        const prevPeriod = arr[idx + 1];
-                        const isFirst = !prevPeriod;
-
-                        let label = "Rent started";
-                        let deltaText = null;
-
-                        if (!isFirst) {
-                          const diff = period.amount - prevPeriod.amount;
-                          if (diff > 0) {
-                            label = "Rent increased";
-                          } else if (diff < 0) {
-                            label = "Rent decreased";
-                          } else {
-                            label = "Rent updated";
-                          }
-                          deltaText = (
-                            <span className="flex items-center gap-1.5 font-bold text-foreground">
-                              <span className="text-muted-foreground line-through font-normal">
-                                <Money value={prevPeriod.amount} />
-                              </span>
-                              <span>→</span>
-                              <span className="text-primary font-bold">
-                                <Money value={period.amount} />
-                              </span>
-                            </span>
-                          );
-                        } else {
-                          deltaText = (
-                            <span className="text-primary font-bold">
-                              <Money value={period.amount} />
-                            </span>
-                          );
-                        }
-
+                  <div className="relative">
+                    <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
+                      {displayItems.map(({ period, label, deltaText }, idx) => {
                         return (
-                          <div key={period.id || idx} className="relative">
+                          <div key={period.id || idx} className="relative group/period">
                             {/* Dot indicator */}
                             <div
                               className={cn(
@@ -1264,7 +1306,7 @@ function PropertyDetailPage() {
                               />
                             </div>
 
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
                               <div>
                                 <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
                                   <span>{label}</span>
@@ -1310,13 +1352,45 @@ function PropertyDetailPage() {
                                       })()}
                                 </div>
                               </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
+                                onClick={() => setEditingRentPeriod(period)}
+                              >
+                                <Pencil className="size-3" />
+                              </Button>
                             </div>
                           </div>
                         );
                       })}
+                    </div>
+
+                    {!isRentHistoryExpanded && shouldTruncate && (
+                      <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => setIsRentHistoryExpanded(true)} 
+                          className="rounded-full bg-card shadow-sm border-border text-xs h-8"
+                        >
+                          <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
+                          Show full history
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
+              
+              {editingRentPeriod && (
+                <UpdateRentDialog
+                  property={property}
+                  open={!!editingRentPeriod}
+                  onOpenChange={(open) => !open && setEditingRentPeriod(null)}
+                  editingPeriod={editingRentPeriod}
+                />
+              )}
             </SectionCard>
 
             {/* 5. PHOTOS GALLERY */}
@@ -1334,26 +1408,7 @@ function PropertyDetailPage() {
               </div>
             </SectionCard>
 
-            {/* Investment Timeline */}
-            <SectionCard
-              title="Investment Timeline"
-              description="A complete chronological history of this property's events and changes."
-              className="rounded-3xl border border-border/50 shadow-sm"
-            >
-              {eventsQ.isLoading ? (
-                <div className="py-12 flex justify-center">
-                  <Loader2 className="size-6 animate-spin text-muted-foreground/50" />
-                </div>
-              ) : (
-                <div className="mt-6">
-                  <ActivityTimeline 
-                    events={eventsQ.data ?? []} 
-                    onEditProperty={() => setEditOpen(true)}
-                    onEditRent={() => setUpdateRentOpen(true)}
-                  />
-                </div>
-              )}
-            </SectionCard>
+
 
             {/* Edit Modal Component */}
             <PropertyFormDialog property={property} open={editOpen} onOpenChange={setEditOpen} />
