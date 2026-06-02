@@ -216,7 +216,8 @@ function SettingsPage() {
         const text = event.target?.result as string;
         const backup = JSON.parse(text);
 
-        const { z } = await import("zod");
+
+
 
         const uuid = z.string().uuid();
         const numericNonNeg = z.coerce.number().finite().min(0).max(1e12);
