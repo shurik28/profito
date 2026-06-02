@@ -20,6 +20,7 @@ export type Database = {
           country_name: string
           created_at: string
           id: string
+          inflation_rate: number
           month: number
           source: string | null
           updated_at: string
@@ -31,6 +32,7 @@ export type Database = {
           country_name: string
           created_at?: string
           id?: string
+          inflation_rate?: number
           month: number
           source?: string | null
           updated_at?: string
@@ -42,6 +44,7 @@ export type Database = {
           country_name?: string
           created_at?: string
           id?: string
+          inflation_rate?: number
           month?: number
           source?: string | null
           updated_at?: string
