@@ -26,7 +26,7 @@ export function SectionCard({
       {(title || action) && (
         <header className="flex items-center justify-between gap-4 border-b px-5 py-4">
           <div>
-            {title && <h2 className="text-sm font-semibold tracking-tight">{title}</h2>}
+            {title && <h2 className="font-semibold tracking-tight text-base">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
           {action}

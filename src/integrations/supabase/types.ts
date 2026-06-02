@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      country_inflation: {
+        Row: {
+          country_code: string
+          country_name: string
+          created_at: string
+          id: string
+          inflation_rate: number
+          month: number
+          source: string | null
+          updated_at: string
+          value: number
+          year: number
+        }
+        Insert: {
+          country_code: string
+          country_name: string
+          created_at?: string
+          id?: string
+          inflation_rate?: number
+          month: number
+          source?: string | null
+          updated_at?: string
+          value: number
+          year: number
+        }
+        Update: {
+          country_code?: string
+          country_name?: string
+          created_at?: string
+          id?: string
+          inflation_rate?: number
+          month?: number
+          source?: string | null
+          updated_at?: string
+          value?: number
+          year?: number
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
