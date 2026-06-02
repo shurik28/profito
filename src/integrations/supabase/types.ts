@@ -105,6 +105,48 @@ export type Database = {
           },
         ]
       }
+      investment_events: {
+        Row: {
+          amount: number | null
+          created_at: string
+          description: string | null
+          event_type: string
+          id: string
+          metadata: Json
+          occurred_at: string
+          old_amount: number | null
+          property_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          description?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json
+          occurred_at?: string
+          old_amount?: number | null
+          property_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          description?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json
+          occurred_at?: string
+          old_amount?: number | null
+          property_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mortgages: {
         Row: {
           created_at: string
@@ -260,6 +302,54 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_expenses: {
+        Row: {
+          amount: number
+          category: Database["public"]["Enums"]["expense_category"]
+          created_at: string
+          frequency: Database["public"]["Enums"]["recurring_frequency"]
+          id: string
+          last_generated_date: string
+          metadata: Json
+          notes: string | null
+          property_id: string | null
+          start_date: string
+          status: Database["public"]["Enums"]["recurring_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          frequency?: Database["public"]["Enums"]["recurring_frequency"]
+          id?: string
+          last_generated_date?: string
+          metadata?: Json
+          notes?: string | null
+          property_id?: string | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["recurring_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          frequency?: Database["public"]["Enums"]["recurring_frequency"]
+          id?: string
+          last_generated_date?: string
+          metadata?: Json
+          notes?: string | null
+          property_id?: string | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["recurring_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -282,6 +372,8 @@ export type Database = {
         | "other"
       expense_frequency: "monthly" | "yearly"
       income_source: "rent" | "other"
+      recurring_frequency: "monthly" | "quarterly" | "yearly"
+      recurring_status: "active" | "paused"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -421,6 +513,8 @@ export const Constants = {
       ],
       expense_frequency: ["monthly", "yearly"],
       income_source: ["rent", "other"],
+      recurring_frequency: ["monthly", "quarterly", "yearly"],
+      recurring_status: ["active", "paused"],
     },
   },
 } as const
