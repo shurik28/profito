@@ -77,7 +77,7 @@ function LandingPage() {
               className="rounded-2xl border bg-card p-6 ring-1 ring-black/[0.02] dark:ring-white/[0.04]"
             >
               <f.icon className="size-5 text-primary" />
-              <h3 className="mt-4 text-sm font-medium">{f.title}</h3>
+              <h2 className="mt-4 text-sm font-medium">{f.title}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
             </div>
           ))}
