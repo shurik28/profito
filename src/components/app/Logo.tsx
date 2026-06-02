@@ -10,7 +10,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
         className="size-7 object-contain"
         aria-hidden="true"
       />
-      {!compact && <span className="text-sm font-semibold tracking-tight">Profito</span>}
+      {!compact && <span className="font-semibold tracking-tight text-base">Profito</span>}
     </div>
   );
 }
