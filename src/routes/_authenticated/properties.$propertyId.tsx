@@ -345,20 +345,7 @@ function PropertyDetailPage() {
 
     let monthlyIncome = 0;
     if (rentPeriods.length > 0) {
-      const monthKeys = [0, 1, 2].map((offset) => {
-        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-        return monthKey(d);
-      });
-      let sum = 0;
-      monthKeys.forEach((mKey) => {
-        const activePeriod = rentPeriods.find((rp) => {
-          const start = rp.startDate.slice(0, 7);
-          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
-          return mKey >= start && (!end || mKey <= end);
-        });
-        sum += activePeriod ? activePeriod.amount : 0;
-      });
-      monthlyIncome = sum / 3;
+      monthlyIncome = property ? getActiveRent(property) : 0;
     } else {
       monthlyIncome = recentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
     }
@@ -1394,8 +1381,11 @@ function PropertyDetailPage() {
 
                 {/* Right: Income vs Expenses Trend */}
                 <div className="flex flex-col h-full">
-                  <SectionCard title="Income vs Expenses Trend" description="Performance over the past 12 months" className="flex-1 rounded-3xl shadow-sm border border-border/50">
-                    <div className="flex items-center justify-end mb-4">
+                  <SectionCard 
+                    title="Income vs Expenses Trend" 
+                    description="Performance over the past 12 months" 
+                    className="flex-1 rounded-3xl shadow-sm border border-border/50"
+                    action={
                       <ExpenseFormDialog
                         trigger={
                           <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
@@ -1403,7 +1393,8 @@ function PropertyDetailPage() {
                           </Button>
                         }
                       />
-                    </div>
+                    }
+                  >
                     <div className="flex-1 min-h-[250px]">
                       <IncomeVsExpenseChart data={trend} />
                     </div>

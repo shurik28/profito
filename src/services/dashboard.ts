@@ -1,6 +1,6 @@
 import { listExpenses, getUpcomingExpenses, type Expense, type RecurringExpense } from "./expenses";
 import { listIncome, type Income } from "./income";
-import { listProperties, type Property } from "./properties";
+import { listProperties, type Property, getActiveRent } from "./properties";
 import { listEvents, type InvestmentEvent } from "./events";
 import { roi as roiFn } from "@/analytics/finance";
 
@@ -135,21 +135,7 @@ export async function getDashboard(): Promise<DashboardData> {
 
     let inc = 0;
     if (rentPeriods.length > 0) {
-      // average over the last 3 months
-      const monthKeys = [0, 1, 2].map((offset) => {
-        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-        return monthKey(d);
-      });
-      let sum = 0;
-      monthKeys.forEach((mKey) => {
-        const activePeriod = rentPeriods.find((rp) => {
-          const start = rp.startDate.slice(0, 7);
-          const end = rp.endDate ? rp.endDate.slice(0, 7) : null;
-          return mKey >= start && (!end || mKey <= end);
-        });
-        sum += activePeriod ? activePeriod.amount : 0;
-      });
-      inc = sum / 3;
+      inc = getActiveRent(p);
     } else {
       inc = propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
     }
