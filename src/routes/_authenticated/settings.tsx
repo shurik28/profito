@@ -367,7 +367,8 @@ function SettingsPage() {
         );
         if (expenses.length > 0) {
           const mapped = expenses.map((ex) => ({ ...ex, user_id: userId }));
-          const { error } = await supabase.from("expenses").upsert(mapped);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { error } = await supabase.from("expenses").upsert(mapped as any);
           if (error) throw error;
         }
 
