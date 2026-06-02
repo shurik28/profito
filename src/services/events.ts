@@ -7,6 +7,7 @@ export type InvestmentEventInsert = Database["public"]["Tables"]["investment_eve
 export async function listEvents(params?: {
   propertyId?: string;
   type?: "rental" | "expenses" | "property" | "investment" | "all";
+  important_only?: boolean;
 }): Promise<InvestmentEvent[]> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
@@ -35,6 +36,22 @@ export async function listEvents(params?: {
       investment: ["purchase_price_updated", "estimated_value_updated", "strategy_changed"],
     };
     q = q.in("event_type", typeMapping[params.type]);
+  } else if (params?.important_only) {
+    const importantTypes = [
+      "property_created",
+      "rental_started",
+      "rent_increased",
+      "rent_decreased",
+      "recurring_expense_paused",
+      "recurring_expense_updated",
+      "property_value_updated",
+      "purchase_price_updated",
+      "estimated_value_updated",
+      "strategy_changed",
+      "expense_added",
+      "recurring_expense_created"
+    ];
+    q = q.in("event_type", importantTypes);
   }
 
   const { data, error } = await q;

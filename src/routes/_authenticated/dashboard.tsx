@@ -25,7 +25,7 @@ import { SectionCard } from "@/components/app/SectionCard";
 import { Money } from "@/components/app/Money";
 import { EmptyState } from "@/components/app/EmptyState";
 import { PropertyCard } from "@/components/app/PropertyCard";
-import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
+import { RecentEventsCard } from "@/components/app/timeline/RecentEventsCard";
 import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
 import { OnboardingHero } from "@/components/app/OnboardingHero";
@@ -728,24 +728,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
       </div>
 
       {/* 4. Recent Activity Timeline */}
-      <div className="rounded-3xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-6">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Recent Activity
-          </h4>
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="h-8 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <Link to="/properties/$propertyId" params={{ propertyId: p.id }}>
-              View Full History
-            </Link>
-          </Button>
-        </div>
-        <ActivityTimeline events={data.recentEvents ?? []} limit={5} />
-      </div>
+      <RecentEventsCard events={data.recentEvents ?? []} properties={data.properties} />
 
       <PropertyFormDialog property={p} open={editOpen} onOpenChange={setEditOpen} />
       <QuickPhotoDialog property={p} open={photoOpen} onOpenChange={setPhotoOpen} />

@@ -48,7 +48,7 @@ export async function getDashboard(): Promise<DashboardData> {
     listExpenses(),
     listIncome(),
     getUpcomingExpenses(),
-    listEvents().then((e) => e.slice(0, 5)),
+    listEvents({ important_only: true }).then((e) => e.slice(0, 5)),
   ]);
 
   const totalValue = properties.reduce(

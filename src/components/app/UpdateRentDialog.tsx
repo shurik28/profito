@@ -20,11 +20,18 @@ import { createIncome } from "@/services/income";
 export function UpdateRentDialog({
   property,
   trigger,
+  open: controlledOpen,
+  onOpenChange: setControlledOpen,
 }: {
   property: Property;
-  trigger: React.ReactNode;
+  trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
+  
   const [amount, setAmount] = useState(property?.estimated_monthly_rent?.toString() ?? "");
   const [effectiveFrom, setEffectiveFrom] = useState(() => {
     const today = new Date();
@@ -155,7 +162,7 @@ export function UpdateRentDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="rounded-3xl max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">

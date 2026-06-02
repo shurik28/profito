@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { InvestmentEvent } from "@/services/events";
 
-const EVENT_ICONS: Record<string, React.ElementType> = {
+export const EVENT_ICONS: Record<string, React.ElementType> = {
   property_created: Home,
   property_updated: Settings,
   property_photo_added: Camera,
@@ -29,7 +29,7 @@ const EVENT_ICONS: Record<string, React.ElementType> = {
   strategy_changed: Settings,
 };
 
-const EVENT_COLORS: Record<string, string> = {
+export const EVENT_COLORS: Record<string, string> = {
   property_created: "bg-blue-500/10 text-blue-500",
   property_updated: "bg-slate-500/10 text-slate-500",
   property_photo_added: "bg-purple-500/10 text-purple-500",
@@ -46,7 +46,21 @@ const EVENT_COLORS: Record<string, string> = {
   strategy_changed: "bg-slate-500/10 text-slate-500",
 };
 
-export function ActivityTimeline({ events, limit }: { events: InvestmentEvent[]; limit?: number }) {
+import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
+import { Money } from "@/components/app/Money";
+
+export function ActivityTimeline({
+  events,
+  limit,
+  onEditProperty,
+  onEditRent,
+}: {
+  events: InvestmentEvent[];
+  limit?: number;
+  onEditProperty?: () => void;
+  onEditRent?: () => void;
+}) {
   const displayEvents = limit ? events.slice(0, limit) : events;
 
   const grouped = useMemo(() => {
@@ -106,14 +120,51 @@ export function ActivityTimeline({ events, limit }: { events: InvestmentEvent[];
                       <div className="mt-2 flex items-center gap-2 text-sm">
                         {event.old_amount !== null && (
                           <span className="line-through text-muted-foreground opacity-70">
-                            ${event.old_amount.toLocaleString()}
+                            <Money value={event.old_amount} />
                           </span>
                         )}
+                        {event.old_amount !== null && event.amount !== null && (
+                          <span className="text-muted-foreground/50">→</span>
+                        )}
                         {event.amount !== null && (
-                          <span className="font-medium">${event.amount.toLocaleString()}</span>
+                          <span className="font-medium">
+                            <Money value={event.amount} />
+                          </span>
                         )}
                       </div>
                     )}
+                    
+                    {/* Editable Actions */}
+                    {(() => {
+                      const isRentEvent = ["rental_started", "rent_increased", "rent_decreased"].includes(event.event_type);
+                      const isPropertyEvent = [
+                        "property_created", 
+                        "purchase_price_updated", 
+                        "estimated_value_updated", 
+                        "property_value_updated"
+                      ].includes(event.event_type);
+                      
+                      const canEdit = (isRentEvent && onEditRent) || (isPropertyEvent && onEditProperty);
+                      
+                      if (!canEdit) return null;
+                      
+                      return (
+                        <div className="mt-4 pt-3 border-t border-border/40 flex justify-end">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-lg px-2 -mr-2"
+                            onClick={() => {
+                              if (isRentEvent && onEditRent) onEditRent();
+                              if (isPropertyEvent && onEditProperty) onEditProperty();
+                            }}
+                          >
+                            <Pencil className="size-3 mr-1.5" />
+                            Edit
+                          </Button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );

@@ -248,6 +248,7 @@ function PropertyDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [updateRentOpen, setUpdateRentOpen] = useState(false);
   const [rentAmount, setRentAmount] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -278,7 +279,7 @@ function PropertyDetailPage() {
   });
   const eventsQ = useQuery({
     queryKey: ["events", propertyId],
-    queryFn: () => listEvents({ propertyId }),
+    queryFn: () => listEvents({ propertyId, important_only: true }),
   });
 
   // Mutations
@@ -1172,6 +1173,8 @@ function PropertyDetailPage() {
               action={
                 <UpdateRentDialog
                   property={property}
+                  open={updateRentOpen}
+                  onOpenChange={setUpdateRentOpen}
                   trigger={
                     <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
                       <Plus className="size-3.5 mr-1" /> Update Rent
@@ -1343,7 +1346,11 @@ function PropertyDetailPage() {
                 </div>
               ) : (
                 <div className="mt-6">
-                  <ActivityTimeline events={eventsQ.data ?? []} />
+                  <ActivityTimeline 
+                    events={eventsQ.data ?? []} 
+                    onEditProperty={() => setEditOpen(true)}
+                    onEditRent={() => setUpdateRentOpen(true)}
+                  />
                 </div>
               )}
             </SectionCard>
