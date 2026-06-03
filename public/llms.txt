@@ -1,0 +1,10 @@
+# Profito
+
+> Profito is a premium investment intelligence platform that helps everyday property investors track portfolio value, cash flow, ROI and expenses across every property — guided, calm, and mobile-first.
+
+## Pages
+
+- [Home](/): Overview of Profito and what it does for property investors.
+- [Sign in](/login): Sign in to your Profito investment dashboard.
+- [Create account](/signup): Start tracking your property portfolio in minutes.
+- [Get started](/start): Begin the guided onboarding to build your investor profile.

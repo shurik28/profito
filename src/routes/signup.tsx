@@ -19,7 +19,24 @@ const schema = z.object({
 });
 
 export const Route = createFileRoute("/signup")({
-  head: () => ({ meta: [{ title: "Create account — Profito" }] }),
+  head: () => ({
+    meta: [
+      { title: "Create account — Profito" },
+      {
+        name: "description",
+        content:
+          "Create your Profito account and start tracking property portfolio value, cash flow, and ROI in minutes.",
+      },
+      { property: "og:title", content: "Create account — Profito" },
+      {
+        property: "og:description",
+        content: "Start tracking your property portfolio with Profito in minutes.",
+      },
+      { property: "og:url", content: "https://profito.lovable.app/signup" },
+      { property: "og:type", content: "website" },
+    ],
+    links: [{ rel: "canonical", href: "https://profito.lovable.app/signup" }],
+  }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
     const { data } = await supabase.auth.getSession();

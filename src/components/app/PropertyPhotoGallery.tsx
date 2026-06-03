@@ -96,10 +96,12 @@ export function PropertyPhotoGallery({
   propertyId,
   photos,
   currentCover,
+  propertyName,
 }: {
   propertyId: string;
   photos: string[];
   currentCover?: string | null;
+  propertyName?: string | null;
 }) {
   const qc = useQueryClient();
   const { t } = useTranslation();
@@ -147,12 +149,17 @@ export function PropertyPhotoGallery({
 
   return (
     <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-      {photos.map((p) => (
+      {photos.map((p, idx) => (
         <DropdownMenu key={p}>
           <DropdownMenuTrigger asChild>
             <div className="group relative aspect-square overflow-hidden rounded-xl bg-muted cursor-pointer transition hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background">
               {urls[p] ? (
-                <img src={urls[p]!} alt="Property" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
+                <img
+                  src={urls[p]!}
+                  alt={`${propertyName ? `${propertyName} — ` : ""}property photo ${idx + 1} of ${photos.length}`}
+                  loading="lazy"
+                  className="size-full object-cover transition duration-300 group-hover:scale-105"
+                />
               ) : (
                 <div className="size-full animate-pulse bg-muted/50" />
               )}
