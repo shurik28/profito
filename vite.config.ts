@@ -21,6 +21,13 @@ export default defineConfig({
           "**/dist/**", // Ігнорувати папки фінальної збірки
         ],
       },
+      proxy: {
+        "/__l5e": {
+          target: "https://profito.lovable.app",
+          changeOrigin: true,
+          secure: false,
+        },
+      },
     },
     optimizeDeps: {
       // Pre-bundle to avoid mid-session re-optimize + reload cycles that briefly

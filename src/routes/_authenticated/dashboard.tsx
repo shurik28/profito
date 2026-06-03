@@ -827,7 +827,7 @@ function DashboardPage() {
         description={
           propertiesCount === 1
             ? t("dash.descSingle")
-            : t("dash.descMultiple")
+            : t("dash.descMultiple", { n: propertiesCount })
         }
         action={
           <PropertyFormDialog
