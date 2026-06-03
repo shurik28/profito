@@ -659,7 +659,7 @@ export const uk: Record<string, string> = {
   "health.strong": "Чудово",
   "health.stable": "Стабільно",
   "health.moderate": "Посередньо",
-  "health.attention": "Потребує уваги"
+  "health.attention": "Потребує уваги",
 
   // Backfilled from Audit
   "one_time": "One_time (UK)",

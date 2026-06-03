@@ -655,7 +655,7 @@ export const en = {
   "health.strong": "Strong",
   "health.stable": "Stable",
   "health.moderate": "Moderate",
-  "health.attention": "Needs Attention"
+  "health.attention": "Needs Attention",
 
   // Backfilled from Audit
   "one_time": "One_time",
