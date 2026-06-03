@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "@/i18n";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [{ title: "Set new password — Profito" }] }),
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function ResetPasswordPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,7 +23,7 @@ function ResetPasswordPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      toast.error("Use at least 8 characters");
+      toast.error(t("toast.passwordMinLength"));
       return;
     }
     setLoading(true);
@@ -31,18 +33,18 @@ function ResetPasswordPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Password updated.");
+    toast.success(t("toast.passwordUpdated"));
     navigate({ to: "/dashboard" });
   };
 
   return (
     <AuthLayout
-      title="Set a new password"
-      subtitle="Choose something strong — at least 8 characters."
+      title={t("auth.setNewPassword")}
+      subtitle={t("auth.setNewPasswordDesc")}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="password">New password</Label>
+          <Label htmlFor="password">{t("auth.newPassword")}</Label>
           <Input
             id="password"
             type="password"
@@ -53,7 +55,7 @@ function ResetPasswordPage() {
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Updating…" : "Update password"}
+          {loading ? t("common.updating") : t("auth.updatePassword")}
         </Button>
       </form>
     </AuthLayout>

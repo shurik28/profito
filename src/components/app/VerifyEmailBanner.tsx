@@ -4,10 +4,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "@/i18n";
 
 const DISMISS_KEY = "profito.verifyEmail.dismissed";
 
 export function VerifyEmailBanner() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<boolean>(true);
   const [dismissed, setDismissed] = useState<boolean>(false);
@@ -34,11 +36,11 @@ export function VerifyEmailBanner() {
     const { error } = await supabase.auth.resend({ type: "signup", email });
     setSending(false);
     if (error) {
-      toast.error("Couldn't send verification email", { description: error.message });
+      toast.error(t("toast.verifyEmailFail"), { description: error.message });
       return;
     }
-    toast.success("Verification email sent", {
-      description: `Check ${email} for the link.`,
+    toast.success(t("toast.verifyEmailSent"), {
+      description: `${t("toast.check")} ${email}`,
     });
   };
 
@@ -57,14 +59,14 @@ export function VerifyEmailBanner() {
         <Mail className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-medium">Verify your email to secure your portfolio</p>
+        <p className="font-medium">{t("dash.verifyEmail")}</p>
         <p className="text-xs text-muted-foreground">
-          Enables cloud sync and account recovery. You can keep using Profito in the meantime.
+          {t("dash.verifyEmailDesc")}
         </p>
       </div>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="outline" onClick={onResend} disabled={sending}>
-          {sending ? <Loader2 className="size-3.5 animate-spin" /> : "Resend link"}
+          {sending ? <Loader2 className="size-3.5 animate-spin" /> : t("dash.resendLink")}
         </Button>
         <Button
           size="icon"

@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 
 import { updateProperty, type Property } from "@/services/properties";
 import { createIncome } from "@/services/income";
+import { useTranslation, t } from "@/i18n";
 
 export type RentPeriod = {
   id?: string;
@@ -40,6 +41,7 @@ export function UpdateRentDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
+  const { t } = useTranslation();
   
   const [amount, setAmount] = useState("");
   const [effectiveFrom, setEffectiveFrom] = useState("");
@@ -196,7 +198,7 @@ export function UpdateRentDialog({
       qc.invalidateQueries({ queryKey: ["property", property.id] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["income"] });
-      toast.success("Rental income history updated successfully");
+      toast.success(t("toast.rentUpdated"));
       setOpen(false);
     },
     onError: (e: Error) => {
@@ -210,13 +212,13 @@ export function UpdateRentDialog({
       <DialogContent className="rounded-3xl max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <Sparkles className="size-4 text-primary" /> {editingPeriod ? "Edit Rent Period" : "Update Monthly Rent"}
+            <Sparkles className="size-4 text-primary" /> {t("dialog.updateRent")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-1.5">
             <Label htmlFor="rent-amount" className="text-xs">
-              What is the new monthly rent?
+              {t("dialog.currentRent")}
             </Label>
             <div className="relative">
               <Input
@@ -231,7 +233,7 @@ export function UpdateRentDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="effective-date" className="text-xs">
-              Effective from
+              {t("dialog.startDate")}
             </Label>
             <Input
               id="effective-date"
@@ -246,7 +248,7 @@ export function UpdateRentDialog({
             disabled={updateRentMutation.isPending}
             onClick={() => updateRentMutation.mutate()}
           >
-            {updateRentMutation.isPending ? "Saving..." : "Save Rent Period"}
+            {updateRentMutation.isPending ? "Saving..." : t("dialog.saveValue")}
           </Button>
         </div>
       </DialogContent>

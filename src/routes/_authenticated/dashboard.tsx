@@ -59,6 +59,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { useTranslation, t } from "@/i18n";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Profito" }] }),
@@ -232,7 +233,7 @@ function QuickPhotoDialog({
     const rejected = Array.from(fileList).filter(
       (f) => !f.type.startsWith("image/") || f.size > 1024 * 1024,
     );
-    if (rejected.length) toast.error("Photos must be images ≤ 1 MB");
+    if (rejected.length) toast.error(t("toast.imgSize"));
     if (!valid.length) return;
     setFiles((prev) => [...prev, ...valid]);
     const urls = valid.map((f) => URL.createObjectURL(f));
@@ -254,7 +255,7 @@ function QuickPhotoDialog({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["property", property.id] });
-      toast.success("Photos uploaded");
+      toast.success(t("toast.photosUploaded"));
       previews.forEach((url) => URL.revokeObjectURL(url));
       setFiles([]);
       setPreviews([]);
@@ -279,7 +280,7 @@ function QuickPhotoDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ImagePlus className="size-4 text-primary" />
-            Add Photos
+            {t("dialog.addPhotos")}
           </DialogTitle>
         </DialogHeader>
 
@@ -295,9 +296,9 @@ function QuickPhotoDialog({
             />
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
-              <p className="text-sm font-medium text-foreground">Click to select photos</p>
+              <p className="text-sm font-medium text-foreground">{t("dialog.clickToSelect")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                JPEG, PNG, WebP · max 1 MB each
+                {t("dialog.photoLimits")}
               </p>
             </div>
           </label>
@@ -316,7 +317,7 @@ function QuickPhotoDialog({
                     onClick={() => removeFile(idx)}
                     className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition text-white text-xs font-semibold"
                   >
-                    Remove
+                    {t("dialog.remove")}
                   </button>
                 </div>
               ))}
@@ -329,7 +330,7 @@ function QuickPhotoDialog({
               <ImagePlus className="size-3.5 text-primary" />
               <span>
                 <span className="font-semibold text-foreground">{files.length}</span>{" "}
-                {files.length === 1 ? "photo" : "photos"} ready to upload
+                {files.length === 1 ? t("dialog.photoReady") : t("dialog.photosReady")}
               </span>
             </p>
           )}
@@ -341,7 +342,7 @@ function QuickPhotoDialog({
             onClick={() => handleClose(false)}
             disabled={uploadMutation.isPending}
           >
-            Cancel
+            {t("dialog.cancel")}
           </Button>
           <Button
             onClick={() => uploadMutation.mutate()}
@@ -350,13 +351,12 @@ function QuickPhotoDialog({
             {uploadMutation.isPending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                Uploading…
+                {t("dialog.uploading")}
               </>
             ) : (
               <>
                 <ImagePlus className="size-3.5" />
-                Save {files.length > 0 ? `${files.length} ` : ""}Photo
-                {files.length !== 1 ? "s" : ""}
+                {files.length === 1 ? t("dialog.savePhoto") : t("dialog.savePhotos")}
               </>
             )}
           </Button>
@@ -367,6 +367,7 @@ function QuickPhotoDialog({
 }
 
 function SinglePropertyDashboard({ data }: { data: DashboardData }) {
+  const { t } = useTranslation();
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [rentOpen, setRentOpen] = useState(false);
@@ -386,27 +387,27 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   const occupiedLabel = p.usage_status
     ? USAGE_STATUS_LABELS[p.usage_status as UsageStatus]
     : singleStat.occupied
-      ? "Rented"
-      : "Vacant";
+      ? t("dialog.rented")
+      : t("dialog.notRented");
 
   const healthHeadline =
     cf > 0
-      ? "Your property is performing well"
+      ? t("dash.health.perfWell")
       : cf === 0
-        ? "Your property is breaking even"
-        : "Watch your property expenses";
+        ? t("dash.health.perfEven")
+        : t("dash.health.perfLow");
 
   const healthBody =
     cf > 0
-      ? "Healthy cash flow and stable expenses."
+      ? t("dash.health.bodyWell")
       : cf === 0
-        ? "Income matches expenses exactly. Small changes could lift you into profit."
-        : "Expenses are outpacing income. Let's see where the money is going.";
+        ? t("dash.health.bodyEven")
+        : t("dash.health.bodyLow");
 
   const healthExplanation =
     cf > 0
-      ? "Strong rental income and low expenses contribute to this score."
-      : "Based on cash flow, occupancy and expense levels.";
+      ? t("dash.health.expWell")
+      : t("dash.health.expEven");
 
   const healthScore =
     cf > 0
@@ -436,21 +437,21 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
 
   const tips: string[] = [];
   if (cf > 0) {
-    tips.push("Your property generates strong cash flow.");
+    tips.push(t("dash.tip.strongCF"));
   } else if (cf < 0) {
-    tips.push("Your costs are higher than income. Watch your active property expenses.");
+    tips.push(t("dash.tip.negCF"));
   }
   if (!p.estimated_value && !p.current_value) {
-    tips.push("Consider updating the estimated property value.");
+    tips.push(t("dash.tip.noVal"));
   }
   if (!p.area_sqm || !p.rooms) {
-    tips.push("Adding more property details improves analytics accuracy.");
+    tips.push(t("dash.tip.noDetails"));
   }
   if (!p.photo_url) {
-    tips.push("Upload property photos to improve organization.");
+    tips.push(t("dash.tip.noPhotos"));
   }
   if (tips.length < 3) {
-    tips.push("Recording expenses regularly helps Profito project accurate returns.");
+    tips.push(t("dash.tip.recExp"));
   }
 
   return (
@@ -461,11 +462,10 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           <div className="space-y-0.5">
             <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-primary animate-pulse" />
-              Unlock Advanced Investment Insights
+              {t("dash.premiumTitle")}
             </h4>
             <p className="text-[11px] text-muted-foreground leading-normal max-w-2xl">
-              Get portfolio analytics, property comparisons, market benchmarks and advanced
-              performance tracking.
+              {t("dash.premiumDesc")}
             </p>
           </div>
           <Button
@@ -474,7 +474,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             variant="secondary"
             className="shrink-0 rounded-xl h-8 text-xs px-3"
           >
-            <Link to="/analytics">Explore Premium</Link>
+            <Link to="/analytics">{t("dash.explorePremium")}</Link>
           </Button>
         </div>
       </div>
@@ -501,7 +501,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             }}
           >
             <Settings2 className="size-3.5 text-muted-foreground" />
-            <span>Edit Details</span>
+            <span>{t("dash.editDetails")}</span>
           </Button>
           <Button
             size="sm"
@@ -514,7 +514,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             }}
           >
             <ImagePlus className="size-3.5 text-muted-foreground" />
-            <span>Add Photo</span>
+            <span>{t("dash.addPhoto")}</span>
           </Button>
         </div>
 
@@ -535,13 +535,13 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
             <div className="bg-background/90 text-foreground text-xs font-semibold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 border border-border/50 translate-y-1 group-hover:translate-y-0 transition-transform duration-200">
               <Eye className="size-3.5 text-muted-foreground" />
-              <span>View Details</span>
+              <span>{t("dash.viewDetails")}</span>
             </div>
           </div>
           <span
             className={cn(
               "absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-semibold backdrop-blur shadow-sm",
-              p.usage_status === "rented" || occupiedLabel === "Rented"
+              p.usage_status === "rented" || occupiedLabel === t("dialog.rented")
                 ? "text-success"
                 : "text-muted-foreground",
             )}
@@ -549,7 +549,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             <span
               className={cn(
                 "size-1.5 rounded-full",
-                p.usage_status === "rented" || occupiedLabel === "Rented"
+                p.usage_status === "rented" || occupiedLabel === t("dialog.rented")
                   ? "bg-emerald-500 animate-pulse"
                   : "bg-amber-500",
               )}
@@ -562,7 +562,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
         <div className="flex-1 min-w-0 space-y-3.5 w-full z-0">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
-              My Investment Overview
+              {t("dash.overview")}
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground mt-1 truncate">
               {p.name}
@@ -577,17 +577,17 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground pt-3 border-t">
             {p.area_sqm && (
               <div>
-                Size: <span className="font-semibold text-foreground">{p.area_sqm} m²</span>
+                {t("dash.size")} <span className="font-semibold text-foreground">{p.area_sqm} m²</span>
               </div>
             )}
             {p.rooms && (
               <div>
-                Rooms: <span className="font-semibold text-foreground">{p.rooms}</span>
+                {t("dash.rooms")} <span className="font-semibold text-foreground">{p.rooms}</span>
               </div>
             )}
             {p.furnished && (
               <div>
-                Furnished: <span className="font-semibold text-foreground">Yes</span>
+                {t("dash.furnished")} <span className="font-semibold text-foreground">{t("dash.yes")}</span>
               </div>
             )}
           </div>
@@ -596,33 +596,33 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
 
       {/* 2. Key Metrics Row */}
       <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Monthly Income" value={<Money value={inc} />} hint="From active lease" />
+        <KpiCard label="Monthly Income" value={<Money value={inc} />} hint={t("dash.fromActive")} />
         <KpiCard
           label="Monthly Expenses"
           value={<Money value={exp} />}
-          hint="Operational & mortgage"
+          hint={t("dash.opAndMortgage")}
         />
         <KpiCard
           label="Monthly Profit"
           value={
             p.usage_status && p.usage_status !== "rented" ? (
-              <span className="text-muted-foreground font-medium text-lg">— No Active Income</span>
+              <span className="text-muted-foreground font-medium text-lg">{t("dash.noActiveIncome")}</span>
             ) : cf === 0 ? (
-              <span className="text-muted-foreground">Break-even ($0)</span>
+              <span className="text-muted-foreground">{t("dash.breakEven")}</span>
             ) : (
               <span className={cf > 0 ? "text-success" : "text-destructive"}>
                 {cf > 0 ? "+" : ""}<Money value={cf} />
               </span>
             )
           }
-          hint="Net monthly cash flow"
+          hint={t("dash.netMonthly")}
         />
         <KpiCard
           label="Estimated Value"
           value={
             <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
           }
-          hint="Based on your latest property valuation"
+          hint={t("dash.latestValuation")}
         />
       </div>
 
@@ -665,7 +665,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <Heart className="size-3.5" /> Property Performance
+                <Heart className="size-3.5" /> {t("dash.perfTitle")}
               </div>
               <h3 className="mt-1 text-lg font-bold leading-tight tracking-tight text-foreground">
                 {healthHeadline}
@@ -679,7 +679,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
 
           <div className="border-t pt-5 space-y-3.5 border-border/40">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Monthly Financial Summary
+              {t("dash.monthlySummary")}
             </h4>
             <div className="space-y-2.5">
               <div className="flex justify-between items-center text-sm">
@@ -695,7 +695,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm border-t pt-2.5 font-bold border-border/40">
-                <span className="text-foreground font-semibold">Net Monthly Profit</span>
+                <span className="text-foreground font-semibold">{t("dash.netProfit")}</span>
                 <span className="text-foreground">
                   <Money value={cf} signed />
                 </span>
@@ -703,8 +703,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             </div>
             {cf > 0 && (
               <p className="text-xs text-muted-foreground bg-muted/40 rounded-xl p-3 border border-border/20">
-                💡 You keep about <span className="font-bold text-foreground">{pct}%</span> of your
-                monthly income.
+                💡 {t("dash.keepPct").replace("{pct}", pct.toString())}
               </p>
             )}
           </div>
@@ -715,7 +714,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           <div className="space-y-4">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-primary" />
-              <span>Investment Tips</span>
+              <span>{t("dash.invTips")}</span>
             </h4>
             <ul className="space-y-3">
               {tips.map((tip, idx) => (
@@ -732,8 +731,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
 
           {/* Calm, informative disclaimer */}
           <div className="rounded-2xl border bg-muted/30 p-4 border-border/50 text-[10px] text-muted-foreground/80 leading-relaxed">
-            💡 Tips are generated based on your property profile and recent financial entries to
-            help optimize your overview.
+            💡 {t("dash.tipsGen")}
           </div>
         </div>
       </div>
@@ -741,7 +739,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
       {/* 4. Recent Activity Timeline */}
       <div className="rounded-3xl border bg-card p-6 shadow-sm">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-          Investment Timeline
+          {t("dash.invTimeline")}
         </h4>
         <ActivityTimeline 
           events={data.recentEvents ?? []} 
@@ -768,11 +766,12 @@ function PreviewCard({
   description: string;
   list: string[];
 }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 relative overflow-hidden group">
       <div className="absolute top-3 right-3">
         <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary uppercase tracking-wider">
-          Coming Soon
+          {t("dash.comingSoon")}
         </span>
       </div>
       <h4 className="font-semibold text-foreground pr-20">{title}</h4>
@@ -789,6 +788,7 @@ function PreviewCard({
   );
 }
 function DashboardPage() {
+  const { t } = useTranslation();
   const [advanced, setAdvanced] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
@@ -823,17 +823,17 @@ function DashboardPage() {
   return (
     <>
       <TopBar
-        title={propertiesCount === 1 ? "My Investment Overview" : "Your Portfolio"}
+        title={propertiesCount === 1 ? t("dash.overview") : t("dash.portfolio")}
         description={
           propertiesCount === 1
-            ? "A simple look at how your single property is performing."
-            : "A simple look at how your investments are doing."
+            ? t("dash.descSingle")
+            : t("dash.descMultiple")
         }
         action={
           <PropertyFormDialog
             trigger={
               <Button size="sm">
-                <Plus className="size-4" /> Add property
+                <Plus className="size-4" /> {t("dash.addProperty")}
               </Button>
             }
           />
@@ -861,8 +861,8 @@ function DashboardPage() {
             {/* Hero: KPI summary */}
             <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
               <KpiCard
-                label="Portfolio Value"
-                tooltip="Current estimated value of all properties based on the latest recorded valuations."
+                label={t("dash.portValue")}
+                tooltip={t("dash.portValueTooltip")}
                 value={<Money value={totalValue} />}
                 hint={
                   combinedPurchasePrice > 0 ? (
@@ -881,44 +881,44 @@ function DashboardPage() {
                         <Money value={portfolioGain} /> ({portfolioGain > 0 ? "+" : ""}
                         {formatPercent(portfolioGainPct, 1)})
                       </div>
-                      <span className="text-muted-foreground font-normal">growth</span>
+                      <span className="text-muted-foreground font-normal">{t("dash.growth")}</span>
                     </div>
                   ) : (
-                    `${propertiesCount} properties`
+                    `${propertiesCount} ${t("dash.properties")}`
                   )
                 }
               />
               <KpiCard
-                label="Monthly Income"
+                label={t("dash.monthlyIncome")}
                 value={<Money value={inc} />}
-                hint="Total portfolio income"
+                hint={t("dash.totPortIncome")}
               />
               <KpiCard
-                label="Monthly Expenses"
+                label={t("dash.monthlyExpenses")}
                 value={<Money value={exp} />}
-                hint="Total portfolio expenses"
+                hint={t("dash.totPortExpenses")}
               />
               <KpiCard
-                label="Net Cash Flow"
+                label={t("dash.netCashFlow")}
                 value={
                   data?.byProperty.every(p => p.property.usage_status && p.property.usage_status !== "rented") ? (
-                    <span className="text-muted-foreground font-medium text-lg">— No Active Income</span>
+                    <span className="text-muted-foreground font-medium text-lg">{t("dash.noActiveIncome")}</span>
                   ) : cf === 0 ? (
-                    <span className="text-muted-foreground">Break-even ($0)</span>
+                    <span className="text-muted-foreground">{t("dash.breakEven")}</span>
                   ) : (
                     <span className={cf > 0 ? "text-success" : "text-destructive"}>
                       {cf > 0 ? "+" : ""}<Money value={cf} />
                     </span>
                   )
                 }
-                hint="Net portfolio cash flow"
+                hint={t("dash.netPortCashFlow")}
               />
             </section>
 
             <HealthCard health={health} loading={isLoading} />
 
             {/* Properties */}
-            <SectionCard title="Your properties" description="Primary navigation layer.">
+            <SectionCard title={t("dash.yourProps")} description={t("dash.primaryNav")}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {allProperties.map((stat) => (
                   <PropertyCard key={stat.property.id} stat={stat} />
@@ -929,7 +929,7 @@ function DashboardPage() {
             {/* Recent Activity Timeline */}
             <div className="rounded-3xl border bg-card p-6 shadow-sm mt-8">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-                Investment Timeline
+                {t("dash.invTimeline")}
               </h4>
               <ActivityTimeline 
                 events={data?.recentEvents ?? []} 
@@ -958,15 +958,14 @@ function DashboardPage() {
               <div className="flex items-start gap-3">
                 <Sparkles className="mt-0.5 size-4 text-primary" />
                 <div>
-                  <h3 className="text-sm font-medium">Advanced Investment Analytics</h3>
+                  <h3 className="text-sm font-medium">{t("dash.advInvAnalytics")}</h3>
                   <p className="text-xs text-muted-foreground">
-                    Understand not only what your properties earn today, but how your investments
-                    grow over time.
+                    {t("dash.advInvAnalyticsDesc")}
                   </p>
                 </div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
-                {advanced ? "Hide Preview" : "See What's Coming"}
+                {advanced ? t("dash.hidePreview") : t("dash.seeComing")}
               </Button>
             </div>
 

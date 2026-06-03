@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 
 import { updateProperty, type Property, type PropertyValueRecord } from "@/services/properties";
+import { useTranslation, t } from "@/i18n";
 
 export function UpdatePropertyValueDialog({
   property,
@@ -38,6 +39,7 @@ export function UpdatePropertyValueDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
+  const { t } = useTranslation();
   
   const [amount, setAmount] = useState("");
   const [effectiveDate, setEffectiveDate] = useState("");
@@ -117,7 +119,7 @@ export function UpdatePropertyValueDialog({
       qc.invalidateQueries({ queryKey: ["property", property.id] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["events"] });
-      toast.success("Property value updated successfully");
+      toast.success(t("toast.valUpdated"));
       setOpen(false);
     },
     onError: (e: Error) => {
@@ -131,13 +133,13 @@ export function UpdatePropertyValueDialog({
       <DialogContent className="rounded-3xl max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <DollarSign className="size-4 text-primary" /> Update Property Value
+            <DollarSign className="size-4 text-primary" /> {t("dialog.updateValue")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-1.5">
             <Label htmlFor="prop-value" className="text-xs">
-              Property Value
+              {t("calc.table.value")}
             </Label>
             <div className="relative">
               <Input
@@ -207,7 +209,7 @@ export function UpdatePropertyValueDialog({
             className="rounded-xl"
             onClick={() => setOpen(false)}
           >
-            Cancel
+            {t("dialog.cancel")}
           </Button>
           <Button
             type="button"
@@ -215,7 +217,7 @@ export function UpdatePropertyValueDialog({
             disabled={updateValueMutation.isPending}
             onClick={() => updateValueMutation.mutate()}
           >
-            {updateValueMutation.isPending ? "Saving..." : "Save Record"}
+            {updateValueMutation.isPending ? "Saving..." : t("dialog.saveValue")}
           </Button>
         </div>
       </DialogContent>

@@ -60,6 +60,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useTranslation, t } from "@/i18n";
 
 import {
   deleteProperty,
@@ -112,7 +113,7 @@ function QuickPhotoDialog({
     const rejected = Array.from(fileList).filter(
       (f) => !f.type.startsWith("image/") || f.size > 1024 * 1024,
     );
-    if (rejected.length) toast.error("Photos must be images ≤ 1 MB");
+    if (rejected.length) toast.error(t("toast.imgSize"));
     if (!valid.length) return;
     setFiles((prev) => [...prev, ...valid]);
     const urls = valid.map((f) => URL.createObjectURL(f));
@@ -134,7 +135,7 @@ function QuickPhotoDialog({
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["property", property.id] });
       qc.invalidateQueries({ queryKey: ["properties"] });
-      toast.success("Photos uploaded");
+      toast.success(t("toast.photosUploaded"));
       previews.forEach((url) => URL.revokeObjectURL(url));
       setFiles([]);
       setPreviews([]);
@@ -159,7 +160,7 @@ function QuickPhotoDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ImagePlus className="size-4 text-primary" />
-            Add Photos
+            {t("dialog.addPhotos")}
           </DialogTitle>
         </DialogHeader>
 
@@ -174,9 +175,9 @@ function QuickPhotoDialog({
             />
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
-              <p className="text-sm font-medium text-foreground">Click to select photos</p>
+              <p className="text-sm font-medium text-foreground">{t("dialog.clickToSelect")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                JPEG, PNG, WebP · max 1 MB each
+                {t("dialog.photoLimits")}
               </p>
             </div>
           </label>
@@ -194,7 +195,7 @@ function QuickPhotoDialog({
                     onClick={() => removeFile(idx)}
                     className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition text-white text-xs font-semibold"
                   >
-                    Remove
+                    {t("dialog.remove")}
                   </button>
                 </div>
               ))}
@@ -206,7 +207,7 @@ function QuickPhotoDialog({
               <ImagePlus className="size-3.5 text-primary" />
               <span>
                 <span className="font-semibold text-foreground">{files.length}</span>{" "}
-                {files.length === 1 ? "photo" : "photos"} ready to upload
+                {files.length === 1 ? t("dialog.photoReady") : t("dialog.photosReady")}
               </span>
             </p>
           )}
@@ -218,7 +219,7 @@ function QuickPhotoDialog({
             onClick={() => handleClose(false)}
             disabled={uploadMutation.isPending}
           >
-            Cancel
+            {t("dialog.cancel")}
           </Button>
           <Button
             onClick={() => uploadMutation.mutate()}
@@ -227,13 +228,12 @@ function QuickPhotoDialog({
             {uploadMutation.isPending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                Uploading…
+                {t("dialog.uploading")}
               </>
             ) : (
               <>
                 <ImagePlus className="size-3.5" />
-                Save {files.length > 0 ? `${files.length} ` : ""}Photo
-                {files.length !== 1 ? "s" : ""}
+                {files.length === 1 ? t("dialog.savePhoto") : t("dialog.savePhotos")}
               </>
             )}
           </Button>
@@ -247,6 +247,7 @@ function PropertyDetailPage() {
   const { propertyId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -292,7 +293,7 @@ function PropertyDetailPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["properties"] });
-      toast.success("Property deleted successfully");
+      toast.success(t("toast.propDeleted"));
       navigate({ to: "/properties" });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -563,8 +564,8 @@ function PropertyDetailPage() {
   return (
     <>
       <TopBar
-        title={property?.name ?? "Property Detail"}
-        description="Premium Investment Overview"
+        title={property?.name ?? t("dash.propDetail")}
+        description={t("dash.premiumOverview")}
         action={
           property && (
             <div className="flex items-center gap-2">
@@ -574,7 +575,7 @@ function PropertyDetailPage() {
                 className="rounded-xl h-8 text-xs bg-background/50 backdrop-blur border-primary/20 hover:bg-accent"
                 onClick={() => setEditOpen(true)}
               >
-                <Pencil className="size-3.5 mr-1" /> Edit Property
+                <Pencil className="size-3.5 mr-1" /> {t("dash.editProperty")}
               </Button>
 
               <AlertDialog>
@@ -590,23 +591,21 @@ function PropertyDetailPage() {
                 <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
                   <AlertDialogHeader>
                     <AlertDialogTitle className="font-semibold text-foreground">
-                      Remove this property investment?
+                      {t("dash.removePropTitle")}
                     </AlertDialogTitle>
                     <AlertDialogDescription className="text-muted-foreground text-sm">
-                      This will delete the property record from your portfolio. Associated
-                      transaction history (income and expenses) will remain in your primary
-                      accounting sheets.
+                      {t("dash.removePropDesc")}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter className="gap-2">
                     <AlertDialogCancel className="rounded-xl border-border/40 hover:bg-secondary">
-                      Cancel
+                      {t("dialog.cancel")}
                     </AlertDialogCancel>
                     <AlertDialogAction
                       className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                       onClick={() => remove.mutate()}
                     >
-                      Delete
+                      {t("dash.delete")}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -625,7 +624,7 @@ function PropertyDetailPage() {
           className="-ml-2 text-muted-foreground hover:text-foreground"
         >
           <Link to="/properties">
-            <ArrowLeft className="mr-1.5 size-4" /> All properties
+            <ArrowLeft className="mr-1.5 size-4" /> {t("dash.allProps")}
           </Link>
         </Button>
 
@@ -641,12 +640,12 @@ function PropertyDetailPage() {
         ) : !property ? (
           <div className="flex h-96 flex-col items-center justify-center rounded-3xl border border-dashed border-border/60 bg-card p-8 text-center">
             <Building2 className="mb-4 size-10 text-muted-foreground/60" />
-            <h3 className="text-lg font-semibold">Investment details missing</h3>
+            <h3 className="text-lg font-semibold">{t("dash.missingDetails")}</h3>
             <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-              This property may have been recently removed or archived.
+              {t("dash.missingDesc")}
             </p>
             <Button asChild className="mt-4 rounded-xl" size="sm">
-              <Link to="/properties">Return to properties</Link>
+              <Link to="/properties">{t("dash.returnProps")}</Link>
             </Button>
           </div>
         ) : (
@@ -672,7 +671,7 @@ function PropertyDetailPage() {
                 ) : (
                   <div className="flex size-full flex-col items-center justify-center bg-muted/80 text-muted-foreground/60">
                     <Building2 className="mb-2 size-12 stroke-[1.2]" />
-                    <span className="text-xs">No cover photo uploaded</span>
+                    <span className="text-xs">{t("dash.noCoverPhoto")}</span>
                   </div>
                 )}
 
@@ -684,9 +683,9 @@ function PropertyDetailPage() {
                     size="sm"
                     className="rounded-xl h-8 text-xs bg-background/85 shadow-sm backdrop-blur border-border"
                     onClick={() => setPhotoOpen(true)}
-                    title={photoUrl ? "Change cover photo" : "Add cover photo"}
+                    title={photoUrl ? t("dash.changeCover") : t("dash.addCover")}
                   >
-                    <Camera className="size-3.5 mr-1 text-foreground" /> Add Photo
+                    <Camera className="size-3.5 mr-1 text-foreground" /> {t("dash.addPhoto")}
                   </Button>
                 </div>
 
@@ -710,7 +709,7 @@ function PropertyDetailPage() {
                     />
                     {property.usage_status
                       ? USAGE_STATUS_LABELS[property.usage_status]
-                      : "Vacancy Status Unset"}
+                      : t("dash.vacancyUnset")}
                   </span>
                 </div>
 
@@ -726,7 +725,7 @@ function PropertyDetailPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                      {property.property_type || "asset"}
+                      {property.property_type || t("dash.asset")}
                     </span>
                     {(property.city || property.country) && (
                       <span className="text-xs text-muted-foreground flex items-center">
@@ -749,7 +748,7 @@ function PropertyDetailPage() {
                 <div className="space-y-4 border-t border-b border-border/40 py-5">
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Current Estimated Value
+                      {t("dash.currentValue")}
                     </div>
                     <div className="mt-1 flex items-baseline gap-2">
                       <div className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
@@ -767,11 +766,11 @@ function PropertyDetailPage() {
                       >
                         {appreciation > 0 ? "+" : ""}
                         <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
-                        {formatPercent(appreciation, 1)}) growth
+                        {formatPercent(appreciation, 1)}) {t("dash.growth")}
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-1 font-light">
-                      Based on the most recent value you provided.
+                      {t("dash.recentValuation")}
                     </div>
                   </div>
 
@@ -779,7 +778,7 @@ function PropertyDetailPage() {
 
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Purchase Price
+                      {t("dash.purchasePrice")}
                     </div>
                     <div className="mt-1 text-lg font-medium tracking-tight text-foreground tabular-nums">
                       <Money value={invested} />
@@ -790,7 +789,7 @@ function PropertyDetailPage() {
                 {/* Micro Action Helper */}
                 <p className="text-[11px] text-muted-foreground/80 flex items-center gap-1.5 font-light">
                   <Info className="size-3 text-primary/70 shrink-0" />
-                  Status can be updated via the Edit Asset panel.
+                  {t("dash.statusUpdate")}
                 </p>
               </div>
             </div>
@@ -800,7 +799,7 @@ function PropertyDetailPage() {
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles className="size-4 text-primary animate-pulse" />
                 <h3 className="text-sm font-semibold tracking-wide text-foreground">
-                  Property Intelligence
+                  {t("dash.propIntel")}
                 </h3>
               </div>
               <ul className="grid gap-2 sm:grid-cols-3">
@@ -819,26 +818,26 @@ function PropertyDetailPage() {
             {/* 3. PROPERTY INFORMATION */}
             <div className="space-y-4">
               <h2 className="text-base font-semibold tracking-tight text-foreground">
-                Property Details
+                {t("dash.propDetails")}
               </h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {/* Spec Card 1: Core Physical */}
                 <div className="rounded-2xl border border-border/50 bg-card p-4 flex flex-col justify-between space-y-3">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span className="text-[10px] font-semibold uppercase tracking-wider">
-                      Physical Characteristics
+                      {t("dash.physChars")}
                     </span>
                     <Home className="size-4 text-muted-foreground/70" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Type</span>
+                      <span className="text-muted-foreground">{t("dash.type")}</span>
                       <span className="font-medium text-foreground capitalize">
-                        {property.property_type || "apartment"}
+                        {property.property_type || t("dash.apartment")}
                       </span>
                     </div>
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Area Size</span>
+                      <span className="text-muted-foreground">{t("dash.areaSize")}</span>
                       <span className="font-medium text-foreground">
                         {property.area_sqm ? (
                           <span className="flex items-center gap-1">
@@ -847,13 +846,13 @@ function PropertyDetailPage() {
                           </span>
                         ) : (
                           <span className="text-muted-foreground italic font-normal text-[11px]">
-                            Unset
+                            {t("dash.unset")}
                           </span>
                         )}
                       </span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Rooms count</span>
+                      <span className="text-muted-foreground">{t("dash.roomsCount")}</span>
                       <span className="font-medium text-foreground">{property.rooms || "—"}</span>
                     </div>
                   </div>
@@ -863,13 +862,13 @@ function PropertyDetailPage() {
                 <div className="rounded-2xl border border-border/50 bg-card p-4 flex flex-col justify-between space-y-3">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span className="text-[10px] font-semibold uppercase tracking-wider">
-                      Renovation & Interior
+                      {t("dash.renovInterior")}
                     </span>
                     <Layers className="size-4 text-muted-foreground/70" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Condition</span>
+                      <span className="text-muted-foreground">{t("dash.condition")}</span>
                       <span className="font-medium text-foreground capitalize">
                         {property.renovation_level
                           ? property.renovation_level.replace("_", " ")
@@ -877,13 +876,13 @@ function PropertyDetailPage() {
                       </span>
                     </div>
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Furnished</span>
+                      <span className="text-muted-foreground">{t("dash.furnished")}</span>
                       <span className="font-medium text-foreground">
-                        {property.furnished ? "Fully Furnished" : "Unfurnished"}
+                        {property.furnished ? t("dash.fullyFurnished") : t("dash.unfurnished")}
                       </span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Purchase date</span>
+                      <span className="text-muted-foreground">{t("dash.purchaseDate")}</span>
                       <span className="font-medium text-foreground">
                         {property.purchase_date ? (
                           <span className="flex items-center gap-1">
@@ -905,25 +904,25 @@ function PropertyDetailPage() {
                 <div className="rounded-2xl border border-border/50 bg-card p-4 flex flex-col justify-between space-y-3">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span className="text-[10px] font-semibold uppercase tracking-wider">
-                      Purchase Profile
+                      {t("dash.purchaseProfile")}
                     </span>
                     <DollarSign className="size-4 text-muted-foreground/70" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Purchase price</span>
+                      <span className="text-muted-foreground">{t("dash.purchasePrice")}</span>
                       <span className="font-medium text-foreground">
                         <Money value={Number(property.purchase_price ?? 0)} />
                       </span>
                     </div>
                     <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                      <span className="text-muted-foreground">Renovation cost</span>
+                      <span className="text-muted-foreground">{t("dash.renovationCost")}</span>
                       <span className="font-medium text-foreground">
                         <Money value={Number(property.renovation_cost ?? 0)} />
                       </span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Total Capital</span>
+                      <span className="text-muted-foreground">{t("dash.totalCapital")}</span>
                       <span className="font-semibold text-foreground">
                         <Money value={invested} />
                       </span>
@@ -935,37 +934,36 @@ function PropertyDetailPage() {
                 <div className="rounded-2xl border border-border/50 bg-card p-4 flex flex-col justify-between space-y-3">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span className="text-[10px] font-semibold uppercase tracking-wider">
-                      Financing & Loan
+                      {t("dash.financingLoan")}
                     </span>
                     <CreditCard className="size-4 text-muted-foreground/70" />
                   </div>
                   {mortgageQ.data ? (
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                        <span className="text-muted-foreground">Loan Principal</span>
+                        <span className="text-muted-foreground">{t("dash.loanPrincipal")}</span>
                         <span className="font-medium text-foreground">
                           <Money value={Number(mortgageQ.data.principal ?? 0)} />
                         </span>
                       </div>
                       <div className="flex justify-between text-xs border-b border-border/30 pb-1.5">
-                        <span className="text-muted-foreground">Interest Rate</span>
+                        <span className="text-muted-foreground">{t("dash.interestRate")}</span>
                         <span className="font-medium text-foreground">
                           {mortgageQ.data.interest_rate}%
                         </span>
                       </div>
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Payment</span>
+                        <span className="text-muted-foreground">{t("dash.payment")}</span>
                         <span className="font-semibold text-primary">
                           <Money value={Number(mortgageQ.data.monthly_payment ?? 0)} />
-                          /mo
+                          /{t("dash.mo")}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col justify-center flex-1 text-center py-2">
                       <p className="text-[11px] text-muted-foreground leading-normal font-light">
-                        Add more details to improve your investment insights. Track mortgage details
-                        in Edit to deduct loan payments.
+                        {t("dash.mortgageDesc")}
                       </p>
                     </div>
                   )}
@@ -975,12 +973,12 @@ function PropertyDetailPage() {
 
             {/* 2. CAPITAL GROWTH */}
             <div className="space-y-4 mt-8">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">Capital Growth</h2>
+              <h2 className="text-base font-semibold tracking-tight text-foreground">{t("dash.capitalGrowth")}</h2>
               
               <div className="grid gap-6 lg:grid-cols-2">
                 <SectionCard 
-                  title="Asset Appreciation" 
-                  description="Property value evolution" 
+                  title={t("dash.assetAppreciation")} 
+                  description={t("dash.propValEvol")} 
                   className="rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between h-full"
                   action={
                     <UpdatePropertyValueDialog
@@ -989,7 +987,7 @@ function PropertyDetailPage() {
                       onOpenChange={setUpdateValueOpen}
                       trigger={
                         <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                          <TrendingUp className="size-3.5 mr-1" /> Update Value
+                          <TrendingUp className="size-3.5 mr-1" /> {t("dash.updateValue")}
                         </Button>
                       }
                     />
@@ -999,7 +997,7 @@ function PropertyDetailPage() {
                     <div className="grid grid-cols-2 gap-4 border-b border-border/30 pb-4">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          Purchase Price
+                          {t("dash.purchasePrice")}
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
                           <Money value={invested} />
@@ -1007,7 +1005,7 @@ function PropertyDetailPage() {
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          Current Value
+                          {t("dash.currentValue")}
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
                           <Money value={currentValue} />
@@ -1017,7 +1015,7 @@ function PropertyDetailPage() {
 
                     <div className="flex flex-col gap-1 mt-2">
                       <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider flex items-center justify-between">
-                        <span>Growth</span>
+                        <span>{t("dash.growth")}</span>
                       </div>
                       <div
                         className={cn(
@@ -1039,24 +1037,24 @@ function PropertyDetailPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <KpiCard
-                    label="ROI"
+                    label={t("dash.roi")}
                     value={formatPercent(roi, 1)}
-                    hint="Averages net annual cash return"
+                    hint={t("dash.roiHint")}
                   />
                   <KpiCard
-                    label="Cap Rate"
+                    label={t("dash.capRate")}
                     value={formatPercent(capRate, 1)}
-                    hint="Annual NOI / current value"
+                    hint={t("dash.capRateHint")}
                   />
                   <KpiCard
-                    label="IRR (10-yr)"
+                    label={t("dash.irr")}
                     value={irrValue == null ? "—" : formatPercent(irrValue, 1)}
-                    hint="Internal Rate of Return estimate"
+                    hint={t("dash.irrHint")}
                   />
                   <KpiCard
-                    label="Payback"
-                    value={payback ? `${payback.toFixed(1)} yrs` : "—"}
-                    hint="Time to recover capital"
+                    label={t("dash.payback")}
+                    value={payback ? `${payback.toFixed(1)} ${t("dash.yrs")}` : "—"}
+                    hint={t("dash.paybackHint")}
                   />
                 </div>
               </div>
@@ -1067,8 +1065,8 @@ function PropertyDetailPage() {
                 {/* Left: Rental Performance */}
                 <div className="flex flex-col h-full">
                   <SectionCard 
-                    title="Rental Performance" 
-                    description="Based on active lease agreements and market trends." 
+                    title={t("dash.rentalPerf")} 
+                    description={t("dash.rentalPerfDesc")} 
                     className="flex-1 rounded-3xl shadow-sm border border-border/50"
                     action={
                       <UpdateRentDialog
@@ -1077,7 +1075,7 @@ function PropertyDetailPage() {
                         onOpenChange={setUpdateRentOpen}
                         trigger={
                           <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                            <Plus className="size-3.5 mr-1" /> Update Rent
+                            <Plus className="size-3.5 mr-1" /> {t("dash.updateRent")}
                           </Button>
                         }
                       />
@@ -1086,9 +1084,9 @@ function PropertyDetailPage() {
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1 flex items-center gap-2">
-                          Current Rent
+                          {t("dash.currentRent")}
                           <span className={cn("inline-flex items-center rounded-full px-2 py-0 text-[10px] font-semibold uppercase tracking-wider", property.usage_status === "rented" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground")}>
-                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : "Unset"}
+                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : t("dash.unset")}
                           </span>
                         </div>
                         <div className="text-2xl font-bold tracking-tight text-foreground tabular-nums mt-0.5">
@@ -1096,7 +1094,7 @@ function PropertyDetailPage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Rent Growth</div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">{t("dash.rentGrowth")}</div>
                         <div className="flex flex-col">
                           <div className={cn("text-xl font-bold tabular-nums", rentalMetrics.diff >= 0 ? "text-success" : "text-destructive")}>
                             {rentalMetrics.diff >= 0 ? "+" : ""}<Money value={rentalMetrics.diff} />
@@ -1105,7 +1103,7 @@ function PropertyDetailPage() {
                             </span>
                           </div>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            from starting rent <Money value={rentalMetrics.startingRent} />
+                            {t("dash.fromStartingRent")} <Money value={rentalMetrics.startingRent} />
                           </div>
                         </div>
                       </div>
@@ -1123,8 +1121,8 @@ function PropertyDetailPage() {
                 {/* Right: Rental History */}
                 <div className="flex flex-col h-full">
                   <SectionCard
-                    title="Rental History"
-                    description="Chronological rental events and updates."
+                    title={t("dash.rentalHistory")}
+                    description={t("dash.rentalHistoryDesc")}
                     className="flex-1 rounded-3xl border border-border/50 shadow-sm"
                   >
 
@@ -1176,17 +1174,17 @@ function PropertyDetailPage() {
                                 const prevPeriod = reversedPeriods[idx + 1];
                                 const isFirst = !prevPeriod;
               
-                                let label = "Lease Started";
+                                let label = t("dash.leaseStarted");
                                 let deltaText = null;
               
                                 if (!isFirst) {
                                   const diff = period.amount - prevPeriod.amount;
                                   if (diff > 0) {
-                                    label = "Rent Updated (Increase)";
+                                    label = t("dash.rentUpdatedInc");
                                   } else if (diff < 0) {
-                                    label = "Rent Updated (Decrease)";
+                                    label = t("dash.rentUpdatedDec");
                                   } else {
-                                    label = "Lease Renewed";
+                                    label = t("dash.leaseRenewed");
                                   }
                                   if (diff !== 0) {
                                     deltaText = (
@@ -1266,7 +1264,7 @@ function PropertyDetailPage() {
                                                       ) {
                                                         return (
                                                           <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
-                                                            Active
+                                                            {t("dash.active")}
                                                           </span>
                                                         );
                                                       }
@@ -1276,20 +1274,20 @@ function PropertyDetailPage() {
                                                       ) {
                                                         return (
                                                           <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
-                                                            Expected
+                                                            {t("dash.expected")}
                                                           </span>
                                                         );
                                                       }
                                                       if (property.usage_status === "vacant") {
                                                         return (
                                                           <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
-                                                            Vacant
+                                                            {t("dash.vacant")}
                                                           </span>
                                                         );
                                                       }
                                                       return (
                                                         <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
-                                                          Personal
+                                                          {t("dash.personal")}
                                                         </span>
                                                       );
                                                     })()}
@@ -1318,7 +1316,7 @@ function PropertyDetailPage() {
                                         className="rounded-full bg-card shadow-sm border-border text-xs h-8"
                                       >
                                         <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
-                                        Show full history
+                                        {t("dash.showFullHistory")}
                                       </Button>
                                     </div>
                                   )}
@@ -1345,18 +1343,18 @@ function PropertyDetailPage() {
                 {/* Left: Expense Overview */}
                 <div className="flex flex-col h-full">
                   <SectionCard 
-                    title="Expense Overview" 
-                    description="Where your money went (Last 12 Months)" 
+                    title={t("dash.expOverview")} 
+                    description={t("dash.expOverviewDesc")} 
                     className="flex-1 rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between"
                     action={
                       <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs" onClick={() => navigate({ to: '/expenses' })}>
-                        <Briefcase className="size-3.5 mr-1" /> View All
+                        <Briefcase className="size-3.5 mr-1" /> {t("dash.viewAll")}
                       </Button>
                     }
                   >
                     <div className="mt-2 space-y-4">
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Total Expenses</div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">{t("dash.totExpenses")}</div>
                         <div className="text-2xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
                           <Money value={expenseMetrics.totalLast12m} />
                         </div>
@@ -1372,7 +1370,7 @@ function PropertyDetailPage() {
                             </div>
                           ))
                         ) : (
-                          <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">No expenses recorded</div>
+                          <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">{t("dash.noExpenses")}</div>
                         )}
                       </div>
                     </div>
@@ -1382,14 +1380,14 @@ function PropertyDetailPage() {
                 {/* Right: Income vs Expenses Trend */}
                 <div className="flex flex-col h-full">
                   <SectionCard 
-                    title="Income vs Expenses Trend" 
-                    description="Performance over the past 12 months" 
+                    title={t("dash.incVsExpTrend")} 
+                    description={t("dash.incVsExpDesc")} 
                     className="flex-1 rounded-3xl shadow-sm border border-border/50"
                     action={
                       <ExpenseFormDialog
                         trigger={
                           <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                            <Plus className="size-3.5 mr-1" /> Add Expense
+                            <Plus className="size-3.5 mr-1" /> {t("dash.addExpense")}
                           </Button>
                         }
                       />
@@ -1405,8 +1403,8 @@ function PropertyDetailPage() {
 
             {/* 5. PHOTOS GALLERY */}
             <SectionCard
-              title="Property Gallery"
-              description="Upload or manage property and room photography"
+              title={t("dash.propGallery")}
+              description={t("dash.propGalleryDesc")}
               className="rounded-3xl border border-border/50 shadow-sm"
               action={<PhotoUploadButton propertyId={property.id} />}
             >

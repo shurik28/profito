@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "@/i18n";
 
 const schema = z.object({
   fullName: z.string().trim().min(2, "Enter your name").max(80),
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/signup")({
 });
 
 function SignupPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,34 +57,34 @@ function SignupPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Account created. Welcome to Profito.");
+    toast.success(t("toast.accountCreated"));
     navigate({ to: "/dashboard" });
   };
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Start tracking your portfolio in minutes."
+      title={t("auth.createAccount")}
+      subtitle={t("auth.createAccountDesc")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.alreadyHaveAccount")}{" "}
           <Link
             to="/login"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Sign in
+            {t("auth.signIn")}
           </Link>
         </>
       }
     >
       <div className="space-y-4">
-        <GoogleButton label="Sign up with Google" />
+        <GoogleButton label={t("auth.signUpGoogle")} />
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <Separator className="flex-1" /> or with email <Separator className="flex-1" />
+          <Separator className="flex-1" /> {t("auth.orWithEmail")} <Separator className="flex-1" />
         </div>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="fullName">Full name</Label>
+            <Label htmlFor="fullName">{t("auth.fullName")}</Label>
             <Input
               id="fullName"
               value={fullName}
@@ -92,7 +94,7 @@ function SignupPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("auth.email")}</Label>
             <Input
               id="email"
               type="email"
@@ -103,7 +105,7 @@ function SignupPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("auth.password")}</Label>
             <Input
               id="password"
               type="password"
@@ -114,10 +116,10 @@ function SignupPage() {
             />
           </div>
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Creating account…" : "Create account"}
+            {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
           </Button>
           <p className="text-center text-[11px] text-muted-foreground">
-            By continuing, you agree to our Terms and Privacy Policy.
+            {t("auth.termsPrivacy")}
           </p>
         </form>
       </div>

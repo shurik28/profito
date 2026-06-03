@@ -10,7 +10,7 @@ import {
   resolvePhotoUrl,
   setPropertyCoverPhoto,
 } from "@/services/properties";
-import { getLocale } from "@/i18n";
+import { getLocale, useTranslation, t } from "@/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +20,7 @@ import {
 
 export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const upload = useMutation({
@@ -45,7 +46,7 @@ export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
       qc.invalidateQueries({ queryKey: ["property", propertyId] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Photos added");
+      toast.success(t("toast.photosAdded"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -74,7 +75,7 @@ export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
         ) : (
           <ImagePlus className="size-3.5 mr-1" />
         )}
-        Add Photos
+        {t("dialog.addPhotos")}
       </Button>
       <input
         ref={fileInputRef}
@@ -101,6 +102,7 @@ export function PropertyPhotoGallery({
   currentCover?: string | null;
 }) {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const [urls, setUrls] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function PropertyPhotoGallery({
       qc.invalidateQueries({ queryKey: ["property", propertyId] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Photo removed");
+      toast.success(t("toast.photoRemoved"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -130,7 +132,7 @@ export function PropertyPhotoGallery({
       qc.invalidateQueries({ queryKey: ["property", propertyId] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success(getLocale() === "uk" ? "Обкладинка оновлена" : "Cover photo updated");
+      toast.success(t("toast.coverUpdated"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -138,7 +140,7 @@ export function PropertyPhotoGallery({
   if (photos.length === 0) {
     return (
       <div className="py-8 text-center border border-dashed border-border/50 rounded-xl bg-muted/10">
-        <p className="text-sm text-muted-foreground">No photos uploaded yet.</p>
+        <p className="text-sm text-muted-foreground">{getLocale() === "uk" ? "Поки немає завантажених фото." : "No photos uploaded yet."}</p>
       </div>
     );
   }
@@ -166,15 +168,15 @@ export function PropertyPhotoGallery({
             <DropdownMenuItem onClick={() => {
               if (urls[p]) window.open(urls[p]!, '_blank');
             }}>
-              <Eye className="mr-2 size-4" /> View
+              <Eye className="mr-2 size-4" /> {getLocale() === "uk" ? "Переглянути" : "View"}
             </DropdownMenuItem>
             {p !== currentCover && (
               <DropdownMenuItem onClick={() => setCover.mutate(p)} disabled={setCover.isPending}>
-                <Star className="mr-2 size-4" /> Set as Cover
+                <Star className="mr-2 size-4" /> {getLocale() === "uk" ? "Зробити обкладинкою" : "Set as Cover"}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={() => remove.mutate(p)} disabled={remove.isPending}>
-              <Trash2 className="mr-2 size-4" /> Delete
+              <Trash2 className="mr-2 size-4" /> {getLocale() === "uk" ? "Видалити" : "Delete"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

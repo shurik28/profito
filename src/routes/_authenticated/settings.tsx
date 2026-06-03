@@ -207,7 +207,7 @@ function SettingsPage() {
           data: { user },
         } = await supabase.auth.getUser();
         if (!user) {
-          toast.error("User not authenticated");
+          toast.error(t("toast.userNotAuthenticated"));
           setIsImporting(false);
           return;
         }

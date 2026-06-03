@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { EUROPEAN_COUNTRIES } from "@/services/countries";
 import { useCurrency } from "@/hooks/use-profile";
+import { useTranslation, t } from "@/i18n";
 
 import {
   createProperty,
@@ -137,6 +138,7 @@ export function PropertyFormDialog({
   const [step, setStep] = useState(0);
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
+  const { t } = useTranslation();
   const [name, setName] = useState(property?.name ?? "");
   const [address, setAddress] = useState(property?.address ?? "");
   const [propertyType, setPropertyType] = useState<PropertyType | undefined>(
@@ -364,7 +366,7 @@ export function PropertyFormDialog({
       qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
       qc.invalidateQueries({ queryKey: ["mortgage", savedProperty.id] });
       qc.invalidateQueries({ queryKey: ["mortgage", property?.id] });
-      toast.success(property ? "Property updated" : "Property added");
+      toast.success(property ? t("toast.propUpdated") : t("toast.propAdded"));
       setOpen(false);
       setStep(0);
     },
@@ -377,7 +379,7 @@ export function PropertyFormDialog({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Property deleted successfully");
+      toast.success(t("toast.propDeleted"));
       setOpen(false);
       setStep(0);
       navigate({ to: "/properties" });
@@ -393,7 +395,7 @@ export function PropertyFormDialog({
           <div className="space-y-5 border-b p-5 pb-4 sm:p-6 sm:pb-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <DialogTitle>{property ? "Tune your property" : "Add a property"}</DialogTitle>
+                <DialogTitle>{property ? t("dialog.editProperty") : t("dialog.addProperty")}</DialogTitle>
                 <DialogDescription className="mt-1">
                   Answer a few simple prompts. Profito keeps the investment logic behind the scenes.
                 </DialogDescription>
@@ -418,12 +420,12 @@ export function PropertyFormDialog({
           {step === 0 && (
             <Section title="What should we call this place?">
               <div className="space-y-1.5">
-                <Label htmlFor="name">Property name</Label>
+                <Label htmlFor="name">{t("dialog.propName")}</Label>
                 <Input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Riverside Apartment"
+                  placeholder={t("dialog.propNamePh")}
                 />
               </div>
               <div className="space-y-1.5">
@@ -436,7 +438,7 @@ export function PropertyFormDialog({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="country">Country</Label>
+                  <Label htmlFor="country">{t("dialog.country")}</Label>
                   {isCustomCountry ? (
                     <div className="flex gap-2">
                       <Input
@@ -476,10 +478,10 @@ export function PropertyFormDialog({
                       }}
                     >
                       <SelectTrigger id="country" className="rounded-xl h-10">
-                        <SelectValue placeholder="Select country..." />
+                        <SelectValue placeholder={t("dialog.selectCountry")} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
-                        <SelectItem value="none">Select country...</SelectItem>
+                        <SelectItem value="none">{t("dialog.selectCountry")}</SelectItem>
                         {EUROPEAN_COUNTRIES.map((c) => (
                           <SelectItem key={c.code} value={c.name}>
                             {c.name}
@@ -494,14 +496,14 @@ export function PropertyFormDialog({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
+                  <Label htmlFor="city">{t("dialog.city")}</Label>
                   {isCustomCity || !selectedCountryObj ? (
                     <div className="flex gap-2">
                       <Input
                         id="city"
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        placeholder="Enter city"
+                        placeholder={t("dialog.enterCity")}
                         className="rounded-xl h-10"
                       />
                       {!isCustomCountry && selectedCountryObj && (
@@ -550,7 +552,7 @@ export function PropertyFormDialog({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="address">Street address (optional)</Label>
+                <Label htmlFor="address">{t("dialog.address")}</Label>
                 <Input
                   id="address"
                   value={address}
@@ -836,7 +838,7 @@ export function PropertyFormDialog({
           <DialogFooter className="border-t pt-4 sm:justify-between">
             <div className="flex items-center gap-2">
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
-                Cancel
+                {t("dialog.cancel")}
               </Button>
               {property && (
                 <AlertDialog>
@@ -852,7 +854,7 @@ export function PropertyFormDialog({
                   <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
                     <AlertDialogHeader>
                       <AlertDialogTitle className="font-semibold text-foreground">
-                        Remove this property investment?
+                        {t("dialog.deleteProperty").replace("?", "")}?
                       </AlertDialogTitle>
                       <AlertDialogDescription className="text-sm text-muted-foreground">
                         This will delete the property record from your portfolio. Associated
@@ -862,7 +864,7 @@ export function PropertyFormDialog({
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2">
                       <AlertDialogCancel className="rounded-xl border-border/40 hover:bg-secondary">
-                        Cancel
+                        {t("dialog.cancel")}
                       </AlertDialogCancel>
                       <AlertDialogAction
                         className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -899,7 +901,7 @@ export function PropertyFormDialog({
                     "Saving..."
                   ) : (
                     <>
-                      <Check className="size-4" /> Save property
+                      <Check className="size-4" /> {t("dialog.saveProperty")}
                     </>
                   )}
                 </Button>

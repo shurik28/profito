@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Activity } from "lucide-react";
 import type { HealthLabel } from "@/analytics/health";
-import { healthLabelText } from "@/analytics/health";
+import { useTranslation } from "@/i18n";
 
 const STYLES: Record<HealthLabel, string> = {
   strong: "bg-success/10 text-success ring-success/20",
@@ -21,6 +21,7 @@ export function HealthScoreBadge({
   size?: "sm" | "md";
   showIcon?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <span
       className={cn(
@@ -30,7 +31,7 @@ export function HealthScoreBadge({
       )}
     >
       {showIcon && <Activity className={size === "md" ? "size-3.5" : "size-3"} />}
-      {healthLabelText(label)}
+      {t(`health.${label}`)}
       {typeof score === "number" && <span className="opacity-70">· {score}</span>}
     </span>
   );

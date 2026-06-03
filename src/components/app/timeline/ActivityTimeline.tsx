@@ -53,6 +53,7 @@ import { Pencil } from "lucide-react";
 import { Money } from "@/components/app/Money";
 import type { Property } from "@/services/properties";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/i18n";
 
 export function ActivityTimeline({
   events,
@@ -67,6 +68,7 @@ export function ActivityTimeline({
   onEditProperty?: (propertyId?: string, event?: InvestmentEvent) => void;
   onEditRent?: (propertyId?: string, event?: InvestmentEvent) => void;
 }) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const propMap = useMemo(() => new Map(properties?.map((p) => [p.id, p])), [properties]);
   
@@ -92,7 +94,7 @@ export function ActivityTimeline({
   if (events.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground bg-card rounded-xl border border-border border-dashed">
-        <p className="text-sm">No activity recorded yet.</p>
+        <p className="text-sm">{t("dash.noActivity")}</p>
       </div>
     );
   }
@@ -199,7 +201,7 @@ export function ActivityTimeline({
                               }}
                             >
                               <Pencil className="size-2.5 mr-1" />
-                              Edit
+                              {t("dash.edit")}
                             </Button>
                           </div>
                         );
@@ -223,7 +225,7 @@ export function ActivityTimeline({
             className="rounded-full bg-card shadow-sm border-border text-xs h-8"
           >
             <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
-            Show full history
+            {t("dash.showFullHistory")}
           </Button>
         </div>
       )}

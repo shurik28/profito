@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { dataCompletenessPct, missingFields } from "@/analytics/health";
 import type { Property } from "@/services/properties";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/i18n";
 
 export function PropertyCompleteness({
   property,
@@ -11,6 +12,7 @@ export function PropertyCompleteness({
   property: Property;
   onAction: (field: string) => void;
 }) {
+  const { t } = useTranslation();
   const percent = dataCompletenessPct(property);
   if (percent >= 100) return null;
 
@@ -19,23 +21,23 @@ export function PropertyCompleteness({
   const suggestionText = (field: string) => {
     switch (field) {
       case "property_type":
-        return "Add property type";
+        return t("dash.sugPropType");
       case "area_sqm":
-        return "Add square meters";
+        return t("dash.sugArea");
       case "rooms":
-        return "Add room count";
+        return t("dash.sugRooms");
       case "renovation_level":
-        return "Add renovation details";
+        return t("dash.sugRenov");
       case "city":
-        return "Add location details";
+        return t("dash.sugLocation");
       case "purchase_date":
-        return "Add purchase date";
+        return t("dash.sugPurchaseDate");
       case "estimated_value":
-        return "Add estimated value";
+        return t("dash.sugEstValue");
       case "photos":
-        return "Add property photos";
+        return t("dash.sugPhotos");
       default:
-        return `Add ${field.replace("_", " ")}`;
+        return `${t("dash.sugAdd")} ${field.replace("_", " ")}`;
     }
   };
 
@@ -73,11 +75,10 @@ export function PropertyCompleteness({
         <div>
           <div className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-foreground">
             <Sparkles className="size-4 text-primary" />
-            Investment Profile
+            {t("dash.invProfile")}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed max-w-md">
-            Add more information to unlock deeper investment insights. The more complete the data,
-            the more valuable the insights become.
+            {t("dash.invProfileDesc")}
           </p>
         </div>
       </div>
@@ -85,7 +86,7 @@ export function PropertyCompleteness({
       {missing.length > 0 && (
         <div className="pt-2 border-t border-primary/10">
           <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
-            Suggested Actions
+            {t("dash.sugActions")}
           </h4>
           <div className="flex flex-wrap gap-2">
             {missing.map((f) => (

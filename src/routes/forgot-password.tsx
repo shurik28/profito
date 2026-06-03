@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "@/i18n";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({ meta: [{ title: "Reset password — Profito" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/forgot-password")({
 });
 
 function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -23,7 +25,7 @@ function ForgotPasswordPage() {
     e.preventDefault();
     const parsed = z.string().email().safeParse(email);
     if (!parsed.success) {
-      toast.error("Enter a valid email");
+      toast.error(t("toast.invalidEmail"));
       return;
     }
     setLoading(true);
@@ -40,26 +42,26 @@ function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title="Reset your password"
-      subtitle="We'll email you a secure link to set a new password."
+      title={t("auth.resetPassword")}
+      subtitle={t("auth.resetDesc")}
       footer={
         <Link to="/login" className="hover:text-foreground">
-          ← Back to sign in
+          &larr; {t("auth.backToSignIn")}
         </Link>
       }
     >
       {sent ? (
         <div className="rounded-xl border bg-card p-5 text-sm">
-          <p className="font-medium">Check your inbox</p>
+          <p className="font-medium">{t("auth.checkInbox")}</p>
           <p className="mt-1 text-muted-foreground">
-            If an account exists for <span className="font-medium text-foreground">{email}</span>,
-            you'll receive a reset link shortly.
+            {t("auth.accountExistsPrefix")} <span className="font-medium text-foreground">{email}</span>
+            {t("auth.accountExistsSuffix")}
           </p>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("auth.email")}</Label>
             <Input
               id="email"
               type="email"
@@ -70,7 +72,7 @@ function ForgotPasswordPage() {
             />
           </div>
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Sending…" : "Send reset link"}
+            {loading ? t("common.sending") : t("auth.sendLink")}
           </Button>
         </form>
       )}

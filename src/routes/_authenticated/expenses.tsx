@@ -27,6 +27,7 @@ import {
   type ExpenseCategory,
 } from "@/services/expenses";
 import { listProperties } from "@/services/properties";
+import { useTranslation } from "@/i18n";
 
 export const Route = createFileRoute("/_authenticated/expenses")({
   head: () => ({ meta: [{ title: "Expenses — Profito" }] }),
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/_authenticated/expenses")({
 });
 
 function ExpensesPage() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [categoryFilter, setCategoryFilter] = useState<"all" | ExpenseCategory>("all");
   const [propertyFilter, setPropertyFilter] = useState<string>("all");
@@ -59,7 +61,7 @@ function ExpensesPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["expenses"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Expense removed");
+      toast.success(t("toast.expenseRemoved"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -67,13 +69,13 @@ function ExpensesPage() {
   return (
     <>
       <TopBar
-        title="Expenses"
-        description="Every charge across the portfolio."
+        title={t("dash.expenses")}
+        description={t("dash.expensesDesc")}
         action={
           <ExpenseFormDialog
             trigger={
               <Button size="sm">
-                <Plus className="size-4" /> Add expense
+                <Plus className="size-4" /> {t("dash.addExpense")}
               </Button>
             }
           />
@@ -81,14 +83,14 @@ function ExpensesPage() {
       />
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div className="grid gap-3 sm:grid-cols-3">
-          <SectionCard title="Total">
+          <SectionCard title={t("dash.total")}>
             <Money value={total} className="text-2xl font-semibold" />
-            <p className="mt-1 text-xs text-muted-foreground">{filtered.length} entries</p>
+            <p className="mt-1 text-xs text-muted-foreground">{filtered.length} {t("dash.entries")}</p>
           </SectionCard>
           <div className="rounded-2xl border bg-card p-4 ring-1 ring-black/[0.02] sm:col-span-2 dark:ring-white/[0.04]">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs text-muted-foreground">Category</label>
+                <label className="text-xs text-muted-foreground">{t("dash.category")}</label>
                 <Select
                   value={categoryFilter}
                   onValueChange={(v) => setCategoryFilter(v as typeof categoryFilter)}
@@ -97,7 +99,7 @@ function ExpensesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All categories</SelectItem>
+                    <SelectItem value="all">{t("dash.allCategories")}</SelectItem>
                     {EXPENSE_CATEGORIES.map((c) => (
                       <SelectItem key={c} value={c}>
                         {c.charAt(0).toUpperCase() + c.slice(1)}
@@ -107,13 +109,13 @@ function ExpensesPage() {
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">Property</label>
+                <label className="text-xs text-muted-foreground">{t("dash.property")}</label>
                 <Select value={propertyFilter} onValueChange={setPropertyFilter}>
                   <SelectTrigger className="mt-1">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All properties</SelectItem>
+                    <SelectItem value="all">{t("dash.allProps")}</SelectItem>
                     {properties.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name}
@@ -128,7 +130,7 @@ function ExpensesPage() {
 
         <RecurringExpensesList />
 
-        <SectionCard title="Activity" bodyClassName="p-0">
+        <SectionCard title={t("dash.activity")} bodyClassName="p-0">
           {isLoading ? (
             <div className="space-y-3 p-5">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -139,8 +141,8 @@ function ExpensesPage() {
             <div className="p-5">
               <EmptyState
                 icon={<Receipt className="size-5" />}
-                title="No expenses match"
-                description="Try clearing your filters or add your first expense."
+                title={t("dash.noExpensesFound")}
+                description={t("dash.noExpensesFoundDesc")}
               />
             </div>
           ) : (
@@ -159,7 +161,7 @@ function ExpensesPage() {
                         )}
                       </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {new Date(e.spent_on).toLocaleDateString()} · {p?.name ?? "Unassigned"}
+                        {new Date(e.spent_on).toLocaleDateString()} · {p?.name ?? t("dash.unassigned")}
                         {e.notes ? ` · ${e.notes}` : ""}
                       </div>
                     </div>

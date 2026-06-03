@@ -16,9 +16,11 @@ import {
 } from "@/services/expenses";
 import { listProperties } from "@/services/properties";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/i18n";
 
 export function RecurringExpensesList() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
 
   const { data: properties = [] } = useQuery({ queryKey: ["properties"], queryFn: listProperties });
   const { data: recurring = [], isLoading } = useQuery({
@@ -34,7 +36,7 @@ export function RecurringExpensesList() {
       qc.invalidateQueries({ queryKey: ["recurring_expenses"] });
       qc.invalidateQueries({ queryKey: ["upcoming_expenses"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Recurrence updated");
+      toast.success(t("toast.recurrenceUpdated"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -45,13 +47,13 @@ export function RecurringExpensesList() {
       qc.invalidateQueries({ queryKey: ["recurring_expenses"] });
       qc.invalidateQueries({ queryKey: ["upcoming_expenses"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Recurring expense deleted");
+      toast.success(t("toast.recurrenceDeleted"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
-    <SectionCard title="Recurring Expenses" bodyClassName="p-0">
+    <SectionCard title={t("dash.recurringExpenses")} bodyClassName="p-0">
       {isLoading ? (
         <div className="space-y-3 p-5">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -62,8 +64,8 @@ export function RecurringExpensesList() {
         <div className="p-5">
           <EmptyState
             icon={<CalendarClock className="size-5" />}
-            title="No recurring expenses"
-            description="Set expenses to repeat to automate your tracking."
+            title={t("dash.noRecurring")}
+            description={t("dash.noRecurringDesc")}
           />
         </div>
       ) : (
@@ -91,13 +93,13 @@ export function RecurringExpensesList() {
                         variant="outline"
                         className="text-[10px] text-muted-foreground border-border/50"
                       >
-                        Paused
+                        {t("dash.paused")}
                       </Badge>
                     )}
                   </div>
                   <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                    Started {new Date(e.start_date).toLocaleDateString()} ·{" "}
-                    {p?.name ?? "Unassigned"}
+                    {t("dash.started")} {new Date(e.start_date).toLocaleDateString()} ·{" "}
+                    {p?.name ?? t("dash.unassigned")}
                     {e.notes ? ` · ${e.notes}` : ""}
                   </div>
                 </div>
@@ -114,7 +116,7 @@ export function RecurringExpensesList() {
                           status: e.status === "active" ? "paused" : "active",
                         })
                       }
-                      title={e.status === "active" ? "Pause Recurrence" : "Resume Recurrence"}
+                      title={e.status === "active" ? t("dash.pauseRecurrence") : t("dash.resumeRecurrence")}
                     >
                       {e.status === "active" ? (
                         <PauseCircle className="size-4" />
@@ -127,7 +129,7 @@ export function RecurringExpensesList() {
                       size="icon"
                       className="size-8 text-muted-foreground hover:text-destructive"
                       onClick={() => remove.mutate(e.id)}
-                      title="Delete Recurring Expense"
+                      title={t("dash.deleteRecurrence")}
                     >
                       <Trash2 className="size-4" />
                     </Button>

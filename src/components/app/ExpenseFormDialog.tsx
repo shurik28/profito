@@ -31,6 +31,7 @@ import {
   type ExpenseCategory,
 } from "@/services/expenses";
 import { listProperties } from "@/services/properties";
+import { useTranslation, t } from "@/i18n";
 
 const schema = z.object({
   amount: z.coerce.number().positive("Amount must be greater than 0"),
@@ -52,6 +53,7 @@ const schema = z.object({
 
 export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   const { data: properties = [] } = useQuery({
@@ -108,7 +110,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["expenses"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Expense recorded");
+      toast.success(t("toast.expRecorded"));
       setOpen(false);
       setAmount("");
       setNotes("");
@@ -121,7 +123,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add expense</DialogTitle>
+          <DialogTitle>{t("dialog.addExpense")}</DialogTitle>
           <DialogDescription>Track a single charge or a recurring cost.</DialogDescription>
         </DialogHeader>
         <form
@@ -133,7 +135,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
         >
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="amount">Amount</Label>
+              <Label htmlFor="amount">{t("dialog.amount")}</Label>
               <Input
                 id="amount"
                 inputMode="decimal"
@@ -143,7 +145,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">{t("dialog.date")}</Label>
               <Input
                 id="date"
                 type="date"
@@ -203,18 +205,18 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">{t("dialog.notes")}</Label>
             <Textarea
               id="notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional"
+              placeholder={t("dialog.notesOptional")}
             />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {t("dialog.cancel")}
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending ? "Saving…" : "Save expense"}
