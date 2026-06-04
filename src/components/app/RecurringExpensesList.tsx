@@ -116,7 +116,11 @@ export function RecurringExpensesList() {
                           status: e.status === "active" ? "paused" : "active",
                         })
                       }
-                      title={e.status === "active" ? t("dash.pauseRecurrence") : t("dash.resumeRecurrence")}
+                      title={
+                        e.status === "active"
+                          ? t("dash.pauseRecurrence")
+                          : t("dash.resumeRecurrence")
+                      }
                     >
                       {e.status === "active" ? (
                         <PauseCircle className="size-4" />

@@ -499,7 +499,7 @@ export const en = {
   "dialog.purchasePrice": "Purchase price",
   "dialog.saveProperty": "Save property",
   "dialog.cancel": "Cancel",
-  
+
   "dialog.addExpense": "Add expense",
   "dialog.editExpense": "Edit expense",
   "dialog.selectProperty": "Select property",
@@ -539,7 +539,8 @@ export const en = {
 
   // Dashboard & Components
   "dash.premiumTitle": "Unlock Advanced Investment Insights",
-  "dash.premiumDesc": "Get portfolio analytics, property comparisons, market benchmarks and advanced performance tracking.",
+  "dash.premiumDesc":
+    "Get portfolio analytics, property comparisons, market benchmarks and advanced performance tracking.",
   "dash.explorePremium": "Explore Premium",
   "dash.editDetails": "Edit Details",
   "dash.addPhoto": "Add Photo",
@@ -556,25 +557,27 @@ export const en = {
   "dash.latestValuation": "Based on your latest property valuation",
   "dash.noActiveIncome": "— No Active Income",
   "dash.breakEven": "Break-even ($0)",
-  
+
   "dash.health.perfWell": "Your property is performing well",
   "dash.health.perfEven": "Your property is breaking even",
   "dash.health.perfLow": "Watch your property expenses",
   "dash.health.bodyWell": "Healthy cash flow and stable expenses.",
-  "dash.health.bodyEven": "Income matches expenses exactly. Small changes could lift you into profit.",
+  "dash.health.bodyEven":
+    "Income matches expenses exactly. Small changes could lift you into profit.",
   "dash.health.bodyLow": "Expenses are outpacing income. Let's see where the money is going.",
   "dash.health.expWell": "Strong rental income and low expenses contribute to this score.",
   "dash.health.expEven": "Based on cash flow, occupancy and expense levels.",
   "dash.health.expLow": "Based on cash flow, occupancy and expense levels.",
-  
+
   "dash.perfTitle": "Property Performance",
   "dash.monthlySummary": "Monthly Financial Summary",
   "dash.netProfit": "Net Monthly Profit",
   "dash.keepPct": "You keep about {pct}% of your monthly income.",
   "dash.invTips": "Investment Tips",
   "dash.invTimeline": "Investment Timeline",
-  "dash.tipsGen": "Tips are generated based on your property profile and recent financial entries to help optimize your overview.",
-  
+  "dash.tipsGen":
+    "Tips are generated based on your property profile and recent financial entries to help optimize your overview.",
+
   "dash.tip.strongCF": "Your property generates strong cash flow.",
   "dash.tip.negCF": "Your costs are higher than income. Watch your active property expenses.",
   "dash.tip.noVal": "Consider updating the estimated property value.",
@@ -583,11 +586,12 @@ export const en = {
   "dash.tip.recExp": "Recording expenses regularly helps Profito project accurate returns.",
 
   "dash.advPreviewTitle": "Advanced Investment Analytics",
-  "dash.advPreviewDesc": "Understand not only what your properties earn today, but how your investments grow over time.",
+  "dash.advPreviewDesc":
+    "Understand not only what your properties earn today, but how your investments grow over time.",
   "dash.seeComing": "See What's Coming",
   "dash.hidePreview": "Hide Preview",
   "dash.comingSoon": "Coming Soon",
-  
+
   "dash.adv.rentGrowth": "Rental Growth",
   "dash.adv.rentGrowthD": "Track how rental income changes over time.",
   "dash.adv.propAppr": "Property Appreciation",
@@ -605,10 +609,11 @@ export const en = {
   "timeline.noActivity": "No activity recorded yet.",
   "timeline.showFull": "Show full history",
   "timeline.edit": "Edit",
-  
+
   // Completeness
   "comp.profile": "Investment Profile",
-  "comp.desc": "Add more information to unlock deeper investment insights. The more complete the data, the more valuable the insights become.",
+  "comp.desc":
+    "Add more information to unlock deeper investment insights. The more complete the data, the more valuable the insights become.",
   "comp.suggested": "Suggested Actions",
   "comp.addType": "Add property type",
   "comp.addSqm": "Add square meters",
@@ -632,7 +637,7 @@ export const en = {
   "toast.photoRemoved": "Photo removed",
   "toast.coverUpdated": "Cover photo updated",
   "toast.imgSize": "Photos must be images ≤ 1 MB",
-  
+
   "toast.accountReady": "Account ready. Welcome to Profito.",
   "toast.welcomeBack": "Welcome back",
   "toast.passUpdated": "Password updated.",
@@ -646,19 +651,19 @@ export const en = {
   "toast.verifError": "Couldn't send verification email",
   "toast.recUpdated": "Recurrence updated",
   "toast.recDeleted": "Recurring expense deleted",
-  
+
   "toast.errValidEmail": "Enter a valid email",
   "toast.errPassLen": "Use at least 8 characters",
   "toast.errImport": "Import error: {msg}",
   "toast.errUnauth": "User not authenticated",
-  
+
   "health.strong": "Strong",
   "health.stable": "Stable",
   "health.moderate": "Moderate",
   "health.attention": "Needs Attention",
 
   // Backfilled from Audit
-  "one_time": "One_time",
+  one_time: "One_time",
   "browser-image-compression": "Browser-image-compression",
   "toast.recurrenceUpdated": "Recurrence updated",
   "toast.recurrenceDeleted": "Recurring expense deleted",
@@ -675,7 +680,8 @@ export const en = {
   "toast.verifyEmailSent": "Verification email sent",
   "toast.check": "Check",
   "dash.verifyEmail": "Verify your email to secure your portfolio",
-  "dash.verifyEmailDesc": "Enables cloud sync and account recovery. You can keep using Profito in the meantime.",
+  "dash.verifyEmailDesc":
+    "Enables cloud sync and account recovery. You can keep using Profito in the meantime.",
   "dash.resendLink": "Resend link",
   "dash.sugPropType": "Add property type",
   "dash.sugArea": "Add square meters",
@@ -687,12 +693,13 @@ export const en = {
   "dash.sugPhotos": "Add property photos",
   "dash.sugAdd": "Add",
   "dash.invProfile": "Investment Profile",
-  "dash.invProfileDesc": "Add more information to unlock deeper investment insights. The more complete the data, the more valuable the insights become.",
+  "dash.invProfileDesc":
+    "Add more information to unlock deeper investment insights. The more complete the data, the more valuable the insights become.",
   "dash.sugActions": "Suggested Actions",
   "dash.noActivity": "No activity recorded yet.",
   "dash.edit": "Edit",
   "dash.showFullHistory": "Show full history",
-  "authorization": "Authorization",
+  authorization: "Authorization",
   "dash.portfolio": "Portfolio",
   "dash.descSingle": "1 property in your portfolio",
   "dash.descMultiple": "{n} properties in your portfolio",
@@ -827,4 +834,9 @@ export const en = {
   "auth.termsPrivacy": "By continuing, you agree to our Terms and Privacy Policy.",
   "content-type": "Content-type",
   ".": "",
+  "gallery.noPhotos": "No photos uploaded yet.",
+  "gallery.cover": "Cover",
+  "gallery.view": "View",
+  "gallery.setCover": "Set as Cover",
+  "gallery.delete": "Delete",
 };

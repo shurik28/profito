@@ -139,10 +139,7 @@ export function inflationAdjusted(nominal: number, inflationPct: number, years: 
  *
  * The original Capital Growth (+20%) is NEVER changed by this function.
  */
-export function realCapitalGrowthPct(
-  nominalGrowthPct: number,
-  inflationPct: number,
-): number {
+export function realCapitalGrowthPct(nominalGrowthPct: number, inflationPct: number): number {
   return nominalGrowthPct - inflationPct;
 }
 
@@ -156,10 +153,7 @@ export function realCapitalGrowthPct(
  *
  * The original Total Return (+18%) is NEVER changed by this function.
  */
-export function realTotalReturnPct(
-  nominalReturnPct: number,
-  inflationPct: number,
-): number {
+export function realTotalReturnPct(nominalReturnPct: number, inflationPct: number): number {
   return nominalReturnPct - inflationPct;
 }
 
@@ -173,9 +167,7 @@ export function realTotalReturnPct(
 export function weightedPortfolioInflation(
   properties: Array<{ inflationRate: number | null; investedCapital: number }>,
 ): number | null {
-  const eligible = properties.filter(
-    (p) => p.inflationRate !== null && p.investedCapital > 0,
-  );
+  const eligible = properties.filter((p) => p.inflationRate !== null && p.investedCapital > 0);
   if (eligible.length === 0) return null;
 
   const totalCapital = eligible.reduce((sum, p) => sum + p.investedCapital, 0);

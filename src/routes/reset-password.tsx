@@ -38,10 +38,7 @@ function ResetPasswordPage() {
   };
 
   return (
-    <AuthLayout
-      title={t("auth.setNewPassword")}
-      subtitle={t("auth.setNewPasswordDesc")}
-    >
+    <AuthLayout title={t("auth.setNewPassword")} subtitle={t("auth.setNewPasswordDesc")}>
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="password">{t("auth.newPassword")}</Label>

@@ -42,10 +42,10 @@ export function UpdateRentDialog({
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
   const { t } = useTranslation();
-  
+
   const [amount, setAmount] = useState("");
   const [effectiveFrom, setEffectiveFrom] = useState("");
-  
+
   useEffect(() => {
     if (open) {
       if (editingPeriod) {
@@ -123,7 +123,9 @@ export function UpdateRentDialog({
 
         // Prevent creating a new period with the exact same amount as the latest one
         if (rentPeriods.length > 0) {
-          const sortedTemp = [...rentPeriods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+          const sortedTemp = [...rentPeriods].sort((a, b) =>
+            a.startDate.localeCompare(b.startDate),
+          );
           const latestPeriod = sortedTemp[sortedTemp.length - 1];
           if (latestPeriod && Number(latestPeriod.amount) === newRent) {
             throw new Error(`The monthly rent is already $${newRent}. No change recorded.`);
@@ -173,9 +175,9 @@ export function UpdateRentDialog({
             rentPeriods[i].endDate = null;
           }
         }
-        
+
         updatedEstimatedRent = rentPeriods[rentPeriods.length - 1].amount;
-        
+
         // Also create an income entry only if it's a NEW rent period
         await createIncome({
           property_id: property.id,

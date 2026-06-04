@@ -49,7 +49,7 @@ export async function listEvents(params?: {
       "estimated_value_updated",
       "strategy_changed",
       "expense_added",
-      "recurring_expense_created"
+      "recurring_expense_created",
     ];
     q = q.in("event_type", importantTypes);
   }
@@ -59,7 +59,7 @@ export async function listEvents(params?: {
     console.error("Failed to fetch events:", error);
     return [];
   }
-  
+
   let dbEvents = data ?? [];
 
   // Exclude redundant DB events that we will synthesize from core property data
@@ -70,14 +70,14 @@ export async function listEvents(params?: {
     "rent_decreased",
     "property_value_updated",
     "estimated_value_updated",
-    "purchase_price_updated"
+    "purchase_price_updated",
   ];
   dbEvents = dbEvents.filter((e) => !redundantTypes.includes(e.event_type));
 
   // Synthesize events from properties to ensure historical accuracy based on core data
   const { listProperties } = await import("./properties");
   const properties = await listProperties();
-  
+
   let synthesizedEvents: InvestmentEvent[] = [];
 
   for (const property of properties) {
@@ -96,15 +96,17 @@ export async function listEvents(params?: {
       amount: property.purchase_price ?? null,
       old_amount: null,
       metadata: {},
-      occurred_at: property.purchase_date ? new Date(property.purchase_date).toISOString() : property.created_at,
+      occurred_at: property.purchase_date
+        ? new Date(property.purchase_date).toISOString()
+        : property.created_at,
       created_at: property.created_at,
     });
 
     // Rental Periods
     if (property.rental_periods && property.rental_periods.length > 0) {
       // Sort periods by start date just in case
-      const sortedPeriods = [...property.rental_periods].sort((a, b) => 
-        a.startDate.localeCompare(b.startDate)
+      const sortedPeriods = [...property.rental_periods].sort((a, b) =>
+        a.startDate.localeCompare(b.startDate),
       );
 
       sortedPeriods.forEach((period, idx) => {
@@ -115,7 +117,7 @@ export async function listEvents(params?: {
         if (idx > 0) {
           const prevAmount = Number(sortedPeriods[idx - 1].amount);
           const currentAmount = Number(period.amount);
-          
+
           // Skip if the rent amount didn't change
           if (currentAmount === prevAmount) {
             return;
@@ -152,8 +154,8 @@ export async function listEvents(params?: {
 
     // Property Value History
     if (property.property_value_history && property.property_value_history.length > 0) {
-      const sortedHistory = [...property.property_value_history].sort((a, b) => 
-        a.effectiveDate.localeCompare(b.effectiveDate)
+      const sortedHistory = [...property.property_value_history].sort((a, b) =>
+        a.effectiveDate.localeCompare(b.effectiveDate),
       );
 
       sortedHistory.forEach((hist, idx) => {
@@ -201,7 +203,9 @@ export async function listEvents(params?: {
       ],
       investment: ["purchase_price_updated", "estimated_value_updated", "strategy_changed"],
     };
-    synthesizedEvents = synthesizedEvents.filter(e => typeMapping[params.type as keyof typeof typeMapping].includes(e.event_type));
+    synthesizedEvents = synthesizedEvents.filter((e) =>
+      typeMapping[params.type as keyof typeof typeMapping].includes(e.event_type),
+    );
   } else if (params?.important_only) {
     const importantTypes = [
       "property_created",
@@ -215,14 +219,14 @@ export async function listEvents(params?: {
       "estimated_value_updated",
       "strategy_changed",
       "expense_added",
-      "recurring_expense_created"
+      "recurring_expense_created",
     ];
-    synthesizedEvents = synthesizedEvents.filter(e => importantTypes.includes(e.event_type));
+    synthesizedEvents = synthesizedEvents.filter((e) => importantTypes.includes(e.event_type));
   }
 
   // Combine and sort
   const allEvents = [...dbEvents, ...synthesizedEvents].sort(
-    (a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()
+    (a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime(),
   );
 
   return allEvents;

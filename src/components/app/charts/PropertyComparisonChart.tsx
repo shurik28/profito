@@ -1,4 +1,14 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, ReferenceLine } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  Legend,
+  ReferenceLine,
+} from "recharts";
 
 export type PropertyComparisonData = {
   name: string;
@@ -43,14 +53,36 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
             }}
             formatter={(v: number, name: string) => [
               `$${v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
-              name === "totalReturn" ? "Total Return" : name === "capitalGrowth" ? "Capital Growth" : "Cash Flow"
+              name === "totalReturn"
+                ? "Total Return"
+                : name === "capitalGrowth"
+                  ? "Capital Growth"
+                  : "Cash Flow",
             ]}
           />
           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
           <ReferenceLine x={0} stroke="var(--color-border)" />
-          <Bar dataKey="totalReturn" name="Total Return" fill="var(--color-primary)" radius={[0, 4, 4, 0]} barSize={12} />
-          <Bar dataKey="capitalGrowth" name="Capital Growth" fill="var(--color-success)" radius={[0, 4, 4, 0]} barSize={12} />
-          <Bar dataKey="cashFlow" name="Cash Flow" fill="var(--color-muted-foreground)" radius={[0, 4, 4, 0]} barSize={12} />
+          <Bar
+            dataKey="totalReturn"
+            name="Total Return"
+            fill="var(--color-primary)"
+            radius={[0, 4, 4, 0]}
+            barSize={12}
+          />
+          <Bar
+            dataKey="capitalGrowth"
+            name="Capital Growth"
+            fill="var(--color-success)"
+            radius={[0, 4, 4, 0]}
+            barSize={12}
+          />
+          <Bar
+            dataKey="cashFlow"
+            name="Cash Flow"
+            fill="var(--color-muted-foreground)"
+            radius={[0, 4, 4, 0]}
+            barSize={12}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

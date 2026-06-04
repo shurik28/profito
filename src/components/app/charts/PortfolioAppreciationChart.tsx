@@ -9,14 +9,14 @@ export function PortfolioAppreciationChart({ properties }: { properties: Propert
 
     // Extract all unique dates where a property value changed
     const datesSet = new Set<string>();
-    
+
     properties.forEach((p) => {
       if (p.purchase_date) {
         datesSet.add(new Date(p.purchase_date).toISOString());
       } else if (p.created_at) {
         datesSet.add(new Date(p.created_at).toISOString());
       }
-      
+
       const history = p.property_value_history || [];
       for (const h of history) {
         datesSet.add(new Date(h.effectiveDate).toISOString());
@@ -24,36 +24,40 @@ export function PortfolioAppreciationChart({ properties }: { properties: Propert
     });
 
     const sortedDates = Array.from(datesSet).sort((a, b) => a.localeCompare(b));
-    
+
     if (sortedDates.length === 0) return [];
 
     // For each date, compute total portfolio value
     const points = sortedDates.map((dateStr) => {
       let totalValue = 0;
-      
+
       properties.forEach((p) => {
         let propertyValueAtDate = 0;
-        
-        const purchaseD = p.purchase_date ? new Date(p.purchase_date).toISOString() : new Date(p.created_at).toISOString();
-        
+
+        const purchaseD = p.purchase_date
+          ? new Date(p.purchase_date).toISOString()
+          : new Date(p.created_at).toISOString();
+
         // If property was purchased after this date, its value is 0
         if (purchaseD > dateStr) {
           propertyValueAtDate = 0;
         } else {
           // Base value is purchase price
           propertyValueAtDate = Number(p.purchase_price || 0);
-          
+
           // Check history up to this date
           const history = p.property_value_history || [];
-          const pastRecords = history.filter(h => new Date(h.effectiveDate).toISOString() <= dateStr);
-          
+          const pastRecords = history.filter(
+            (h) => new Date(h.effectiveDate).toISOString() <= dateStr,
+          );
+
           if (pastRecords.length > 0) {
             // Sort by effectiveDate descending to get the latest
             pastRecords.sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
             propertyValueAtDate = Number(pastRecords[0].value);
           }
         }
-        
+
         totalValue += propertyValueAtDate;
       });
 
@@ -115,10 +119,7 @@ export function PortfolioAppreciationChart({ properties }: { properties: Propert
             dy={10}
             minTickGap={20}
           />
-          <YAxis
-            hide
-            domain={["auto", "auto"]}
-          />
+          <YAxis hide domain={["auto", "auto"]} />
           <Tooltip
             content={({ active, payload }) => {
               if (active && payload && payload.length) {

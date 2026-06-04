@@ -51,9 +51,33 @@ const COUNTRIES: Array<{ code: string; name: string }> = [
 
 // Countries with Eurostat HICP data (EU member states + some EEA)
 const EUROSTAT_COUNTRIES = new Set([
-  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
-  "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
-  "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+  "AT",
+  "BE",
+  "BG",
+  "CY",
+  "CZ",
+  "DE",
+  "DK",
+  "EE",
+  "ES",
+  "FI",
+  "FR",
+  "GR",
+  "HR",
+  "HU",
+  "IE",
+  "IT",
+  "LT",
+  "LU",
+  "LV",
+  "MT",
+  "NL",
+  "PL",
+  "PT",
+  "RO",
+  "SE",
+  "SI",
+  "SK",
 ]);
 
 type InflationRecord = {
@@ -69,7 +93,9 @@ type InflationRecord = {
 // Eurostat HICP monthly rate of change
 // Returns annual rate for current or latest available month
 // ──────────────────────────────────────────────────────────────
-async function fetchEurostat(countryCode: string): Promise<{ year: number; month: number; rate: number } | null> {
+async function fetchEurostat(
+  countryCode: string,
+): Promise<{ year: number; month: number; rate: number } | null> {
   try {
     const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/PRC_HICP_MANR?geo=${countryCode}&coicop=CP00&lastTimePeriod=6&format=JSON`;
     const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
@@ -98,14 +124,17 @@ async function fetchEurostat(countryCode: string): Promise<{ year: number; month
 // ──────────────────────────────────────────────────────────────
 // Statistics Iceland — 12-month CPI change
 // ──────────────────────────────────────────────────────────────
-async function fetchStatisticsIceland(): Promise<{ year: number; month: number; rate: number } | null> {
+async function fetchStatisticsIceland(): Promise<{
+  year: number;
+  month: number;
+  rate: number;
+} | null> {
   try {
     // Statistics Iceland PX-Web API for CPI 12-month change
-    const url = "https://px.hagstofa.is/pxen/api/v1/en/Efnahagur/visitolur/1_visitalaNeysluverdLag/1_neysluverd/VIS001.px";
+    const url =
+      "https://px.hagstofa.is/pxen/api/v1/en/Efnahagur/visitolur/1_visitalaNeysluverdLag/1_neysluverd/VIS001.px";
     const body = JSON.stringify({
-      query: [
-        { code: "Mánuður", selection: { filter: "top", values: ["6"] } },
-      ],
+      query: [{ code: "Mánuður", selection: { filter: "top", values: ["6"] } }],
       response: { format: "json-stat2" },
     });
     const resp = await fetch(url, {
@@ -145,7 +174,9 @@ async function fetchStatisticsIceland(): Promise<{ year: number; month: number; 
 // OECD Main Economic Indicators — CPI annual growth
 // Covers CH, GB, NO, UA (fallback) and others
 // ──────────────────────────────────────────────────────────────
-async function fetchOECD(countryCode: string): Promise<{ year: number; month: number; rate: number } | null> {
+async function fetchOECD(
+  countryCode: string,
+): Promise<{ year: number; month: number; rate: number } | null> {
   try {
     // OECD Data API v2 — CPI total, annual growth rate
     const url = `https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_PRICES@DF_PRICES_T,1.0/${countryCode}.M.CPI.PA._T.N.GY?lastNObservations=6&format=jsondata`;
@@ -165,7 +196,7 @@ async function fetchOECD(countryCode: string): Promise<{ year: number; month: nu
 
     // Get time dimension values to decode period
     const timeDim = json?.data?.structure?.dimensions?.observation?.find(
-      (d: { id: string }) => d.id === "TIME_PERIOD"
+      (d: { id: string }) => d.id === "TIME_PERIOD",
     );
     const timePeriods: string[] = timeDim?.values?.map((v: { id: string }) => v.id) ?? [];
 
@@ -188,7 +219,9 @@ async function fetchOECD(countryCode: string): Promise<{ year: number; month: nu
 // ──────────────────────────────────────────────────────────────
 // World Bank — CPI inflation annual (yearly, fallback)
 // ──────────────────────────────────────────────────────────────
-async function fetchWorldBank(countryCode: string): Promise<{ year: number; month: number; rate: number } | null> {
+async function fetchWorldBank(
+  countryCode: string,
+): Promise<{ year: number; month: number; rate: number } | null> {
   try {
     const url = `https://api.worldbank.org/v2/country/${countryCode.toLowerCase()}/indicator/FP.CPI.TOTL.ZG?format=json&mrv=3&per_page=5`;
     const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
@@ -214,7 +247,7 @@ async function fetchWorldBank(countryCode: string): Promise<{ year: number; mont
 // ──────────────────────────────────────────────────────────────
 async function fetchInflationForCountry(
   code: string,
-  name: string
+  name: string,
 ): Promise<InflationRecord | null> {
   let result: { year: number; month: number; rate: number } | null = null;
   let source = "";
@@ -271,14 +304,20 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false },
   });
 
-  const results: { code: string; status: string; source?: string; rate?: number; error?: string }[] = [];
+  const results: {
+    code: string;
+    status: string;
+    source?: string;
+    rate?: number;
+    error?: string;
+  }[] = [];
 
   // Process countries with a small concurrency limit (3 at a time) to be respectful to APIs
   const CONCURRENCY = 3;
   for (let i = 0; i < COUNTRIES.length; i += CONCURRENCY) {
     const batch = COUNTRIES.slice(i, i + CONCURRENCY);
     const batchResults = await Promise.allSettled(
-      batch.map(({ code, name }) => fetchInflationForCountry(code, name))
+      batch.map(({ code, name }) => fetchInflationForCountry(code, name)),
     );
 
     for (let j = 0; j < batch.length; j++) {
@@ -309,7 +348,7 @@ Deno.serve(async (req: Request) => {
           {
             onConflict: "country_code,year,month",
             ignoreDuplicates: false,
-          }
+          },
         )
         .eq("is_manual_override", false); // never overwrite manual entries
 
@@ -343,6 +382,6 @@ Deno.serve(async (req: Request) => {
     {
       status: 200,
       headers: { "Content-Type": "application/json" },
-    }
+    },
   );
 });

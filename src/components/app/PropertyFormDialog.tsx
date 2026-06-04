@@ -395,7 +395,9 @@ export function PropertyFormDialog({
           <div className="space-y-5 border-b p-5 pb-4 sm:p-6 sm:pb-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <DialogTitle>{property ? t("dialog.editProperty") : t("dialog.addProperty")}</DialogTitle>
+                <DialogTitle>
+                  {property ? t("dialog.editProperty") : t("dialog.addProperty")}
+                </DialogTitle>
                 <DialogDescription className="mt-1">
                   Answer a few simple prompts. Profito keeps the investment logic behind the scenes.
                 </DialogDescription>

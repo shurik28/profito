@@ -176,9 +176,7 @@ function QuickPhotoDialog({
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">{t("dialog.clickToSelect")}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("dialog.photoLimits")}
-              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("dialog.photoLimits")}</p>
             </div>
           </label>
 
@@ -474,22 +472,26 @@ function PropertyDetailPage() {
   const expenseMetrics = useMemo(() => {
     const now = new Date();
     const twelveMonthsAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-    
-    const last12m = (expensesQ.data ?? []).filter(e => new Date(e.spent_on) >= twelveMonthsAgo);
+
+    const last12m = (expensesQ.data ?? []).filter((e) => new Date(e.spent_on) >= twelveMonthsAgo);
     const totalLast12m = last12m.reduce((sum, e) => sum + Number(e.amount), 0);
-    
+
     const categories = new Map<string, number>();
-    last12m.forEach(e => {
-      const cat = e.category || 'other';
+    last12m.forEach((e) => {
+      const cat = e.category || "other";
       categories.set(cat, (categories.get(cat) || 0) + Number(e.amount));
     });
-    
+
     const categoryList = Array.from(categories.entries())
-      .map(([name, amount]) => ({ name, amount, pct: totalLast12m > 0 ? (amount / totalLast12m) * 100 : 0 }))
+      .map(([name, amount]) => ({
+        name,
+        amount,
+        pct: totalLast12m > 0 ? (amount / totalLast12m) * 100 : 0,
+      }))
       .sort((a, b) => b.amount - a.amount);
-      
+
     const recentExpenses = (expensesQ.data ?? []).slice(0, 5);
-    
+
     return { totalLast12m, categoryList, recentExpenses };
   }, [expensesQ.data]);
 
@@ -641,9 +643,7 @@ function PropertyDetailPage() {
           <div className="flex h-96 flex-col items-center justify-center rounded-3xl border border-dashed border-border/60 bg-card p-8 text-center">
             <Building2 className="mb-4 size-10 text-muted-foreground/60" />
             <h3 className="text-lg font-semibold">{t("dash.missingDetails")}</h3>
-            <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-              {t("dash.missingDesc")}
-            </p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-sm">{t("dash.missingDesc")}</p>
             <Button asChild className="mt-4 rounded-xl" size="sm">
               <Link to="/properties">{t("dash.returnProps")}</Link>
             </Button>
@@ -955,8 +955,8 @@ function PropertyDetailPage() {
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("dash.payment")}</span>
                         <span className="font-semibold text-primary">
-                          <Money value={Number(mortgageQ.data.monthly_payment ?? 0)} />
-                          /{t("dash.mo")}
+                          <Money value={Number(mortgageQ.data.monthly_payment ?? 0)} />/
+                          {t("dash.mo")}
                         </span>
                       </div>
                     </div>
@@ -973,12 +973,14 @@ function PropertyDetailPage() {
 
             {/* 2. CAPITAL GROWTH */}
             <div className="space-y-4 mt-8">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">{t("dash.capitalGrowth")}</h2>
-              
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                {t("dash.capitalGrowth")}
+              </h2>
+
               <div className="grid gap-6 lg:grid-cols-2">
-                <SectionCard 
-                  title={t("dash.assetAppreciation")} 
-                  description={t("dash.propValEvol")} 
+                <SectionCard
+                  title={t("dash.assetAppreciation")}
+                  description={t("dash.propValEvol")}
                   className="rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between h-full"
                   action={
                     <UpdatePropertyValueDialog
@@ -1064,9 +1066,9 @@ function PropertyDetailPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Left: Rental Performance */}
                 <div className="flex flex-col h-full">
-                  <SectionCard 
-                    title={t("dash.rentalPerf")} 
-                    description={t("dash.rentalPerfDesc")} 
+                  <SectionCard
+                    title={t("dash.rentalPerf")}
+                    description={t("dash.rentalPerfDesc")}
                     className="flex-1 rounded-3xl shadow-sm border border-border/50"
                     action={
                       <UpdateRentDialog
@@ -1085,8 +1087,17 @@ function PropertyDetailPage() {
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1 flex items-center gap-2">
                           {t("dash.currentRent")}
-                          <span className={cn("inline-flex items-center rounded-full px-2 py-0 text-[10px] font-semibold uppercase tracking-wider", property.usage_status === "rented" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground")}>
-                            {property.usage_status ? USAGE_STATUS_LABELS[property.usage_status] : t("dash.unset")}
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2 py-0 text-[10px] font-semibold uppercase tracking-wider",
+                              property.usage_status === "rented"
+                                ? "bg-success/20 text-success"
+                                : "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {property.usage_status
+                              ? USAGE_STATUS_LABELS[property.usage_status]
+                              : t("dash.unset")}
                           </span>
                         </div>
                         <div className="text-2xl font-bold tracking-tight text-foreground tabular-nums mt-0.5">
@@ -1094,16 +1105,26 @@ function PropertyDetailPage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">{t("dash.rentGrowth")}</div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                          {t("dash.rentGrowth")}
+                        </div>
                         <div className="flex flex-col">
-                          <div className={cn("text-xl font-bold tabular-nums", rentalMetrics.diff >= 0 ? "text-success" : "text-destructive")}>
-                            {rentalMetrics.diff >= 0 ? "+" : ""}<Money value={rentalMetrics.diff} />
+                          <div
+                            className={cn(
+                              "text-xl font-bold tabular-nums",
+                              rentalMetrics.diff >= 0 ? "text-success" : "text-destructive",
+                            )}
+                          >
+                            {rentalMetrics.diff >= 0 ? "+" : ""}
+                            <Money value={rentalMetrics.diff} />
                             <span className="text-xs font-normal ml-1">
-                              ({rentalMetrics.growthPct >= 0 ? "+" : ""}{rentalMetrics.growthPct.toFixed(1)}%)
+                              ({rentalMetrics.growthPct >= 0 ? "+" : ""}
+                              {rentalMetrics.growthPct.toFixed(1)}%)
                             </span>
                           </div>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            {t("dash.fromStartingRent")} <Money value={rentalMetrics.startingRent} />
+                            {t("dash.fromStartingRent")}{" "}
+                            <Money value={rentalMetrics.startingRent} />
                           </div>
                         </div>
                       </div>
@@ -1125,213 +1146,217 @@ function PropertyDetailPage() {
                     description={t("dash.rentalHistoryDesc")}
                     className="flex-1 rounded-3xl border border-border/50 shadow-sm"
                   >
+                    {(() => {
+                      let periods = property.rental_periods || [];
 
-                            {(() => {
-                              let periods = property.rental_periods || [];
-                              
-                              // 1. Sort & Filter duplicate/overlapping same-amount periods
-                              if (periods.length > 0) {
-                                const sorted = [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
-                                const filtered: typeof periods = [];
-                                for (let i = 0; i < sorted.length; i++) {
-                                  const current = sorted[i];
-                                  const prev = filtered[filtered.length - 1];
-                                  if (prev && Number(current.amount) === Number(prev.amount)) {
-                                    prev.endDate = current.endDate;
-                                    continue;
-                                  }
-                                  filtered.push({ ...current });
-                                }
-                                periods = filtered;
-                              }
-              
-                              if (periods.length === 0) {
-                                const startDate =
-                                  property.rental_start_date ||
-                                  property.purchase_date ||
-                                  new Date(property.created_at).toISOString().slice(0, 10);
-                                periods = [
-                                  {
-                                    id: "initial",
-                                    amount: property.estimated_monthly_rent || 0,
-                                    startDate: startDate,
-                                    endDate: null,
-                                  },
-                                ];
-                              }
-              
-                              const formatMonth = (dateStr: string) => {
-                                if (!dateStr) return "";
-                                const d = new Date(dateStr);
-                                if (isNaN(d.getTime())) return dateStr;
-                                return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
-                              };
-              
-                              // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
-                              // but order them newest-first for presentation.
-                              const reversedPeriods = periods.slice().reverse();
-                              const items = reversedPeriods.map((period, idx) => {
-                                const prevPeriod = reversedPeriods[idx + 1];
-                                const isFirst = !prevPeriod;
-              
-                                let label = t("dash.leaseStarted");
-                                let deltaText = null;
-              
-                                if (!isFirst) {
-                                  const diff = period.amount - prevPeriod.amount;
-                                  if (diff > 0) {
-                                    label = t("dash.rentUpdatedInc");
-                                  } else if (diff < 0) {
-                                    label = t("dash.rentUpdatedDec");
-                                  } else {
-                                    label = t("dash.leaseRenewed");
-                                  }
-                                  if (diff !== 0) {
-                                    deltaText = (
-                                      <span className="flex items-center gap-1.5 font-bold text-foreground">
-                                        <span className="text-muted-foreground line-through font-normal">
-                                          <Money value={prevPeriod.amount} />
-                                        </span>
-                                        <span>→</span>
-                                        <span className="text-primary font-bold">
-                                          <Money value={period.amount} />
-                                        </span>
-                                      </span>
-                                    );
-                                  } else {
-                                    deltaText = (
-                                      <span className="text-primary font-bold">
-                                        <Money value={period.amount} />
-                                      </span>
-                                    );
-                                  }
-                                } else {
-                                  deltaText = (
-                                    <span className="text-primary font-bold">
-                                      <Money value={period.amount} />
-                                    </span>
-                                  );
-                                }
-              
-                                return {
-                                  period,
-                                  label,
-                                  deltaText,
-                                };
-                              });
-              
-                              const initialCutoff = 4;
-                              const shouldTruncate = items.length > initialCutoff + 1;
-                              const displayItems = (!isRentHistoryExpanded && shouldTruncate)
-                                ? items.slice(0, initialCutoff)
-                                : items;
-              
+                      // 1. Sort & Filter duplicate/overlapping same-amount periods
+                      if (periods.length > 0) {
+                        const sorted = [...periods].sort((a, b) =>
+                          a.startDate.localeCompare(b.startDate),
+                        );
+                        const filtered: typeof periods = [];
+                        for (let i = 0; i < sorted.length; i++) {
+                          const current = sorted[i];
+                          const prev = filtered[filtered.length - 1];
+                          if (prev && Number(current.amount) === Number(prev.amount)) {
+                            prev.endDate = current.endDate;
+                            continue;
+                          }
+                          filtered.push({ ...current });
+                        }
+                        periods = filtered;
+                      }
+
+                      if (periods.length === 0) {
+                        const startDate =
+                          property.rental_start_date ||
+                          property.purchase_date ||
+                          new Date(property.created_at).toISOString().slice(0, 10);
+                        periods = [
+                          {
+                            id: "initial",
+                            amount: property.estimated_monthly_rent || 0,
+                            startDate: startDate,
+                            endDate: null,
+                          },
+                        ];
+                      }
+
+                      const formatMonth = (dateStr: string) => {
+                        if (!dateStr) return "";
+                        const d = new Date(dateStr);
+                        if (isNaN(d.getTime())) return dateStr;
+                        return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+                      };
+
+                      // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
+                      // but order them newest-first for presentation.
+                      const reversedPeriods = periods.slice().reverse();
+                      const items = reversedPeriods.map((period, idx) => {
+                        const prevPeriod = reversedPeriods[idx + 1];
+                        const isFirst = !prevPeriod;
+
+                        let label = t("dash.leaseStarted");
+                        let deltaText = null;
+
+                        if (!isFirst) {
+                          const diff = period.amount - prevPeriod.amount;
+                          if (diff > 0) {
+                            label = t("dash.rentUpdatedInc");
+                          } else if (diff < 0) {
+                            label = t("dash.rentUpdatedDec");
+                          } else {
+                            label = t("dash.leaseRenewed");
+                          }
+                          if (diff !== 0) {
+                            deltaText = (
+                              <span className="flex items-center gap-1.5 font-bold text-foreground">
+                                <span className="text-muted-foreground line-through font-normal">
+                                  <Money value={prevPeriod.amount} />
+                                </span>
+                                <span>→</span>
+                                <span className="text-primary font-bold">
+                                  <Money value={period.amount} />
+                                </span>
+                              </span>
+                            );
+                          } else {
+                            deltaText = (
+                              <span className="text-primary font-bold">
+                                <Money value={period.amount} />
+                              </span>
+                            );
+                          }
+                        } else {
+                          deltaText = (
+                            <span className="text-primary font-bold">
+                              <Money value={period.amount} />
+                            </span>
+                          );
+                        }
+
+                        return {
+                          period,
+                          label,
+                          deltaText,
+                        };
+                      });
+
+                      const initialCutoff = 4;
+                      const shouldTruncate = items.length > initialCutoff + 1;
+                      const displayItems =
+                        !isRentHistoryExpanded && shouldTruncate
+                          ? items.slice(0, initialCutoff)
+                          : items;
+
+                      return (
+                        <div className="relative">
+                          <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
+                            {displayItems.map(({ period, label, deltaText }, idx) => {
                               return (
-                                <div className="relative">
-                                  <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
-                                    {displayItems.map(({ period, label, deltaText }, idx) => {
-                                      return (
-                                        <div key={period.id || idx} className="relative group/period">
-                                          {/* Dot indicator */}
-                                          <div
-                                            className={cn(
-                                              "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
-                                              period.endDate === null ? "border-primary" : "border-border",
-                                            )}
-                                          >
-                                            <div
-                                              className={cn(
-                                                "size-1.5 rounded-full",
-                                                period.endDate === null ? "bg-primary" : "bg-muted-foreground/30",
-                                              )}
-                                            />
-                                          </div>
-              
-                                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
-                                            <div>
-                                              <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
-                                                <span>{label}</span>
-                                                {deltaText}
-                                              </div>
-                                              <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
-                                                {formatMonth(period.startDate)} —{" "}
-                                                {period.endDate
-                                                  ? formatMonth(period.endDate)
-                                                  : (() => {
-                                                      if (
-                                                        !property?.usage_status ||
-                                                        property.usage_status === "rented"
-                                                      ) {
-                                                        return (
-                                                          <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
-                                                            {t("dash.active")}
-                                                          </span>
-                                                        );
-                                                      }
-                                                      if (
-                                                        property.usage_status === "renovating" ||
-                                                        property.usage_status === "not_ready"
-                                                      ) {
-                                                        return (
-                                                          <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
-                                                            {t("dash.expected")}
-                                                          </span>
-                                                        );
-                                                      }
-                                                      if (property.usage_status === "vacant") {
-                                                        return (
-                                                          <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
-                                                            {t("dash.vacant")}
-                                                          </span>
-                                                        );
-                                                      }
-                                                      return (
-                                                        <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
-                                                          {t("dash.personal")}
-                                                        </span>
-                                                      );
-                                                    })()}
-                                              </div>
-                                            </div>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
-                                              onClick={() => setEditingRentPeriod(period)}
-                                            >
-                                              <Pencil className="size-3" />
-                                            </Button>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
+                                <div key={period.id || idx} className="relative group/period">
+                                  {/* Dot indicator */}
+                                  <div
+                                    className={cn(
+                                      "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
+                                      period.endDate === null ? "border-primary" : "border-border",
+                                    )}
+                                  >
+                                    <div
+                                      className={cn(
+                                        "size-1.5 rounded-full",
+                                        period.endDate === null
+                                          ? "bg-primary"
+                                          : "bg-muted-foreground/30",
+                                      )}
+                                    />
                                   </div>
-              
-                                  {!isRentHistoryExpanded && shouldTruncate && (
-                                    <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm" 
-                                        onClick={() => setIsRentHistoryExpanded(true)} 
-                                        className="rounded-full bg-card shadow-sm border-border text-xs h-8"
-                                      >
-                                        <ChevronDown className="w-3.5 h-3.5 mr-1.5" /> 
-                                        {t("dash.showFullHistory")}
-                                      </Button>
+
+                                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
+                                    <div>
+                                      <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
+                                        <span>{label}</span>
+                                        {deltaText}
+                                      </div>
+                                      <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
+                                        {formatMonth(period.startDate)} —{" "}
+                                        {period.endDate
+                                          ? formatMonth(period.endDate)
+                                          : (() => {
+                                              if (
+                                                !property?.usage_status ||
+                                                property.usage_status === "rented"
+                                              ) {
+                                                return (
+                                                  <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
+                                                    {t("dash.active")}
+                                                  </span>
+                                                );
+                                              }
+                                              if (
+                                                property.usage_status === "renovating" ||
+                                                property.usage_status === "not_ready"
+                                              ) {
+                                                return (
+                                                  <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
+                                                    {t("dash.expected")}
+                                                  </span>
+                                                );
+                                              }
+                                              if (property.usage_status === "vacant") {
+                                                return (
+                                                  <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
+                                                    {t("dash.vacant")}
+                                                  </span>
+                                                );
+                                              }
+                                              return (
+                                                <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
+                                                  {t("dash.personal")}
+                                                </span>
+                                              );
+                                            })()}
+                                      </div>
                                     </div>
-                                  )}
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
+                                      onClick={() => setEditingRentPeriod(period)}
+                                    >
+                                      <Pencil className="size-3" />
+                                    </Button>
+                                  </div>
                                 </div>
                               );
-                            })()}
-                            
-                            {editingRentPeriod && (
-                              <UpdateRentDialog
-                                property={property}
-                                open={!!editingRentPeriod}
-                                onOpenChange={(open) => !open && setEditingRentPeriod(null)}
-                                editingPeriod={editingRentPeriod}
-                              />
-                            )}
+                            })}
+                          </div>
+
+                          {!isRentHistoryExpanded && shouldTruncate && (
+                            <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsRentHistoryExpanded(true)}
+                                className="rounded-full bg-card shadow-sm border-border text-xs h-8"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5 mr-1.5" />
+                                {t("dash.showFullHistory")}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {editingRentPeriod && (
+                      <UpdateRentDialog
+                        property={property}
+                        open={!!editingRentPeriod}
+                        onOpenChange={(open) => !open && setEditingRentPeriod(null)}
+                        editingPeriod={editingRentPeriod}
+                      />
+                    )}
                   </SectionCard>
                 </div>
               </div>
@@ -1342,35 +1367,52 @@ function PropertyDetailPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Left: Expense Overview */}
                 <div className="flex flex-col h-full">
-                  <SectionCard 
-                    title={t("dash.expOverview")} 
-                    description={t("dash.expOverviewDesc")} 
+                  <SectionCard
+                    title={t("dash.expOverview")}
+                    description={t("dash.expOverviewDesc")}
                     className="flex-1 rounded-3xl shadow-sm border border-border/50 flex flex-col justify-between"
                     action={
-                      <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs" onClick={() => navigate({ to: '/expenses' })}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="rounded-xl h-8 text-xs"
+                        onClick={() => navigate({ to: "/expenses" })}
+                      >
                         <Briefcase className="size-3.5 mr-1" /> {t("dash.viewAll")}
                       </Button>
                     }
                   >
                     <div className="mt-2 space-y-4">
                       <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">{t("dash.totExpenses")}</div>
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
+                          {t("dash.totExpenses")}
+                        </div>
                         <div className="text-2xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
                           <Money value={expenseMetrics.totalLast12m} />
                         </div>
                       </div>
                       <div className="space-y-2">
                         {expenseMetrics.categoryList.length > 0 ? (
-                          expenseMetrics.categoryList.map(cat => (
-                            <div key={cat.name} className="flex items-center justify-between text-sm">
-                              <span className="capitalize text-muted-foreground">{cat.name.replace('_', ' ')}</span>
+                          expenseMetrics.categoryList.map((cat) => (
+                            <div
+                              key={cat.name}
+                              className="flex items-center justify-between text-sm"
+                            >
+                              <span className="capitalize text-muted-foreground">
+                                {cat.name.replace("_", " ")}
+                              </span>
                               <span className="font-medium text-foreground">
-                                <Money value={cat.amount} /> <span className="text-xs text-muted-foreground w-10 inline-block text-right ml-1">{Math.round(cat.pct)}%</span>
+                                <Money value={cat.amount} />{" "}
+                                <span className="text-xs text-muted-foreground w-10 inline-block text-right ml-1">
+                                  {Math.round(cat.pct)}%
+                                </span>
                               </span>
                             </div>
                           ))
                         ) : (
-                          <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">{t("dash.noExpenses")}</div>
+                          <div className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border/50 rounded-xl">
+                            {t("dash.noExpenses")}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1379,9 +1421,9 @@ function PropertyDetailPage() {
 
                 {/* Right: Income vs Expenses Trend */}
                 <div className="flex flex-col h-full">
-                  <SectionCard 
-                    title={t("dash.incVsExpTrend")} 
-                    description={t("dash.incVsExpDesc")} 
+                  <SectionCard
+                    title={t("dash.incVsExpTrend")}
+                    description={t("dash.incVsExpDesc")}
                     className="flex-1 rounded-3xl shadow-sm border border-border/50"
                     action={
                       <ExpenseFormDialog
@@ -1417,8 +1459,6 @@ function PropertyDetailPage() {
                 />
               </div>
             </SectionCard>
-
-
 
             {/* Edit Modal Component */}
             <PropertyFormDialog property={property} open={editOpen} onOpenChange={setEditOpen} />
