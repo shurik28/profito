@@ -216,9 +216,6 @@ function SettingsPage() {
         const text = event.target?.result as string;
         const backup = JSON.parse(text);
 
-
-
-
         const uuid = z.string().uuid();
         const numericNonNeg = z.coerce.number().finite().min(0).max(1e12);
         const dateStr = z.string().max(40);
@@ -291,7 +288,9 @@ function SettingsPage() {
           return list.map((row, i) => {
             const r = schema.safeParse(row);
             if (!r.success) {
-              throw new Error(`Invalid ${name} record at index ${i}: ${r.error.issues[0]?.message}`);
+              throw new Error(
+                `Invalid ${name} record at index ${i}: ${r.error.issues[0]?.message}`,
+              );
             }
             return r.data;
           });
@@ -330,9 +329,7 @@ function SettingsPage() {
           rows.filter((r) => {
             if (!r.property_id) return name === "expenses" || name === "recurring_expenses";
             if (!ownedIds.has(r.property_id)) {
-              throw new Error(
-                `${name} references a property you don't own (${r.property_id})`,
-              );
+              throw new Error(`${name} references a property you don't own (${r.property_id})`);
             }
             return true;
           });

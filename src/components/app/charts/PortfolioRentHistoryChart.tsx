@@ -9,7 +9,7 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
 
     // Extract all unique dates where rent might have changed
     const datesSet = new Set<string>();
-    
+
     properties.forEach((p) => {
       const periods = p.rental_periods || [];
       periods.forEach((period) => {
@@ -23,26 +23,27 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
     });
 
     const sortedDates = Array.from(datesSet).sort((a, b) => a.localeCompare(b));
-    
+
     if (sortedDates.length === 0) return [];
 
     // For each date, compute total active rent across the portfolio
     const points = sortedDates.map((dateStr) => {
       let totalRent = 0;
-      
+
       properties.forEach((p) => {
         const periods = p.rental_periods || [];
-        
+
         // Find the period active at this date (inclusive of startDate, exclusive of endDate)
         // Or if we want to show point-in-time at the start of the day:
         // Rent is active if dateStr >= startDate and (endDate is null or dateStr < endDate)
         // Wait, if dateStr == endDate, the period is over, so it should not be active.
         const activePeriod = periods.find(
-          (period) => 
-            period.startDate && new Date(period.startDate).toISOString() <= dateStr &&
-            (!period.endDate || new Date(period.endDate).toISOString() > dateStr)
+          (period) =>
+            period.startDate &&
+            new Date(period.startDate).toISOString() <= dateStr &&
+            (!period.endDate || new Date(period.endDate).toISOString() > dateStr),
         );
-        
+
         if (activePeriod) {
           totalRent += Number(activePeriod.amount);
         }
@@ -56,7 +57,7 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
     });
 
     // Clean up points to drop intermediate dates if value didn't change (optional, but AreaChart handles it well)
-    
+
     // Add "Now" point to continue the line to present if the last point isn't already in the future
     const nowISO = new Date().toISOString();
     if (points[points.length - 1].dateStr < nowISO) {
@@ -66,7 +67,7 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
         value: points[points.length - 1].value, // current active rent carries over
       });
     } else if (points.length === 1) {
-       points.push({
+      points.push({
         dateStr: nowISO,
         label: "Now",
         value: points[0].value,
@@ -113,10 +114,7 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
             dy={10}
             minTickGap={20}
           />
-          <YAxis
-            hide
-            domain={["auto", "auto"]}
-          />
+          <YAxis hide domain={["auto", "auto"]} />
           <Tooltip
             content={({ active, payload }) => {
               if (active && payload && payload.length) {

@@ -297,9 +297,7 @@ function QuickPhotoDialog({
             <ImagePlus className="size-8 text-muted-foreground/50" />
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">{t("dialog.clickToSelect")}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("dialog.photoLimits")}
-              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("dialog.photoLimits")}</p>
             </div>
           </label>
 
@@ -404,10 +402,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
         ? t("dash.health.bodyEven")
         : t("dash.health.bodyLow");
 
-  const healthExplanation =
-    cf > 0
-      ? t("dash.health.expWell")
-      : t("dash.health.expEven");
+  const healthExplanation = cf > 0 ? t("dash.health.expWell") : t("dash.health.expEven");
 
   const healthScore =
     cf > 0
@@ -577,7 +572,8 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground pt-3 border-t">
             {p.area_sqm && (
               <div>
-                {t("dash.size")} <span className="font-semibold text-foreground">{p.area_sqm} m²</span>
+                {t("dash.size")}{" "}
+                <span className="font-semibold text-foreground">{p.area_sqm} m²</span>
               </div>
             )}
             {p.rooms && (
@@ -587,7 +583,8 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             )}
             {p.furnished && (
               <div>
-                {t("dash.furnished")} <span className="font-semibold text-foreground">{t("dash.yes")}</span>
+                {t("dash.furnished")}{" "}
+                <span className="font-semibold text-foreground">{t("dash.yes")}</span>
               </div>
             )}
           </div>
@@ -606,12 +603,15 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           label="Monthly Profit"
           value={
             p.usage_status && p.usage_status !== "rented" ? (
-              <span className="text-muted-foreground font-medium text-lg">{t("dash.noActiveIncome")}</span>
+              <span className="text-muted-foreground font-medium text-lg">
+                {t("dash.noActiveIncome")}
+              </span>
             ) : cf === 0 ? (
               <span className="text-muted-foreground">{t("dash.breakEven")}</span>
             ) : (
               <span className={cf > 0 ? "text-success" : "text-destructive"}>
-                {cf > 0 ? "+" : ""}<Money value={cf} />
+                {cf > 0 ? "+" : ""}
+                <Money value={cf} />
               </span>
             )
           }
@@ -741,8 +741,8 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
           {t("dash.invTimeline")}
         </h4>
-        <ActivityTimeline 
-          events={data.recentEvents ?? []} 
+        <ActivityTimeline
+          events={data.recentEvents ?? []}
           limit={5}
           properties={data.properties}
           onEditProperty={() => setEditOpen(true)}
@@ -804,7 +804,9 @@ function DashboardPage() {
   const allProperties = data?.byProperty ?? [];
 
   const editProperty = allProperties.find((p) => p.property.id === editPropertyId)?.property;
-  const editRentProperty = allProperties.find((p) => p.property.id === editRentPropertyId)?.property;
+  const editRentProperty = allProperties.find(
+    (p) => p.property.id === editRentPropertyId,
+  )?.property;
 
   const cf = data?.netCashFlow ?? 0;
   const inc = data?.monthlyIncome ?? 0;
@@ -814,7 +816,7 @@ function DashboardPage() {
   const totalValue = data?.totalValue ?? 0;
   const combinedPurchasePrice = allProperties.reduce(
     (sum, p) => sum + Number(p.property.purchase_price ?? 0),
-    0
+    0,
   );
   const portfolioGain = totalValue - combinedPurchasePrice;
   const portfolioGainPct =
@@ -874,7 +876,7 @@ function DashboardPage() {
                             ? "text-success"
                             : portfolioGain < 0
                               ? "text-destructive"
-                              : "text-muted-foreground"
+                              : "text-muted-foreground",
                         )}
                       >
                         {portfolioGain > 0 ? "+" : ""}
@@ -901,13 +903,18 @@ function DashboardPage() {
               <KpiCard
                 label={t("dash.netCashFlow")}
                 value={
-                  data?.byProperty.every(p => p.property.usage_status && p.property.usage_status !== "rented") ? (
-                    <span className="text-muted-foreground font-medium text-lg">{t("dash.noActiveIncome")}</span>
+                  data?.byProperty.every(
+                    (p) => p.property.usage_status && p.property.usage_status !== "rented",
+                  ) ? (
+                    <span className="text-muted-foreground font-medium text-lg">
+                      {t("dash.noActiveIncome")}
+                    </span>
                   ) : cf === 0 ? (
                     <span className="text-muted-foreground">{t("dash.breakEven")}</span>
                   ) : (
                     <span className={cf > 0 ? "text-success" : "text-destructive"}>
-                      {cf > 0 ? "+" : ""}<Money value={cf} />
+                      {cf > 0 ? "+" : ""}
+                      <Money value={cf} />
                     </span>
                   )
                 }
@@ -931,20 +938,24 @@ function DashboardPage() {
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
                 {t("dash.invTimeline")}
               </h4>
-              <ActivityTimeline 
-                events={data?.recentEvents ?? []} 
+              <ActivityTimeline
+                events={data?.recentEvents ?? []}
                 limit={5}
                 properties={data?.properties ?? []}
                 onEditProperty={(pid) => setEditPropertyId(pid ?? null)}
                 onEditRent={(pid, event) => {
                   setEditRentPropertyId(pid ?? null);
-                  if (event?.id?.startsWith('rent_')) {
-                    const periodIdOrIdx = event.id.replace('rent_', '');
+                  if (event?.id?.startsWith("rent_")) {
+                    const periodIdOrIdx = event.id.replace("rent_", "");
                     const prop = data?.byProperty.find((p) => p.property.id === pid)?.property;
                     if (prop && prop.rental_periods) {
                       let period = prop.rental_periods.find((p) => p.id === periodIdOrIdx);
                       if (!period) {
-                        period = prop.rental_periods.find((p) => new Date(p.startDate).toISOString() === new Date(event.occurred_at).toISOString());
+                        period = prop.rental_periods.find(
+                          (p) =>
+                            new Date(p.startDate).toISOString() ===
+                            new Date(event.occurred_at).toISOString(),
+                        );
                       }
                       setEditingRentPeriod(period ?? null);
                     } else setEditingRentPeriod(null);
@@ -959,9 +970,7 @@ function DashboardPage() {
                 <Sparkles className="mt-0.5 size-4 text-primary" />
                 <div>
                   <h3 className="text-sm font-medium">{t("dash.advInvAnalytics")}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t("dash.advInvAnalyticsDesc")}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("dash.advInvAnalyticsDesc")}</p>
                 </div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
@@ -1007,7 +1016,7 @@ function DashboardPage() {
           </>
         )}
       </main>
-      
+
       {editProperty && (
         <PropertyFormDialog
           property={editProperty}

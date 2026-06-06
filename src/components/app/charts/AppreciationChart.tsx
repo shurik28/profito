@@ -9,7 +9,9 @@ export function AppreciationChart({ property }: { property: Property }) {
 
     // Start with purchase price if available
     if (property.purchase_price) {
-      const d = property.purchase_date ? new Date(property.purchase_date) : new Date(property.created_at);
+      const d = property.purchase_date
+        ? new Date(property.purchase_date)
+        : new Date(property.created_at);
       points.push({
         dateStr: d.toISOString(),
         label: d.toLocaleDateString(undefined, { month: "short", year: "numeric" }),
@@ -19,7 +21,9 @@ export function AppreciationChart({ property }: { property: Property }) {
 
     // Add all history points
     const history = property.property_value_history || [];
-    const sortedHistory = [...history].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
+    const sortedHistory = [...history].sort((a, b) =>
+      a.effectiveDate.localeCompare(b.effectiveDate),
+    );
 
     for (const h of sortedHistory) {
       const d = new Date(h.effectiveDate);
@@ -81,10 +85,7 @@ export function AppreciationChart({ property }: { property: Property }) {
             dy={10}
             minTickGap={20}
           />
-          <YAxis
-            hide
-            domain={["auto", "auto"]}
-          />
+          <YAxis hide domain={["auto", "auto"]} />
           <Tooltip
             content={({ active, payload }) => {
               if (active && payload && payload.length) {

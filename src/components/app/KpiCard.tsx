@@ -34,7 +34,10 @@ export function KpiCard({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" className="text-muted-foreground hover:text-foreground transition-colors">
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   <Info className="size-3.5" />
                 </button>
               </TooltipTrigger>

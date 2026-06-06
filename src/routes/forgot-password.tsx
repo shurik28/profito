@@ -54,7 +54,8 @@ function ForgotPasswordPage() {
         <div className="rounded-xl border bg-card p-5 text-sm">
           <p className="font-medium">{t("auth.checkInbox")}</p>
           <p className="mt-1 text-muted-foreground">
-            {t("auth.accountExistsPrefix")} <span className="font-medium text-foreground">{email}</span>
+            {t("auth.accountExistsPrefix")}{" "}
+            <span className="font-medium text-foreground">{email}</span>
             {t("auth.accountExistsSuffix")}
           </p>
         </div>

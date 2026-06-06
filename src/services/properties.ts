@@ -108,15 +108,15 @@ export function mapProperty(row: any): Property {
 
 export function getActiveRent(property: Property): number {
   if (!property.rental_periods || property.rental_periods.length === 0) return 0;
-  
+
   const now = new Date().toISOString().slice(0, 10);
   // Sort by startDate descending to get the most recently started active period
-  const sorted = [...property.rental_periods].sort((a, b) => b.startDate.localeCompare(a.startDate));
-  
-  const activePeriod = sorted.find(
-    (p) => p.startDate <= now && (!p.endDate || p.endDate >= now)
+  const sorted = [...property.rental_periods].sort((a, b) =>
+    b.startDate.localeCompare(a.startDate),
   );
-  
+
+  const activePeriod = sorted.find((p) => p.startDate <= now && (!p.endDate || p.endDate >= now));
+
   return activePeriod ? activePeriod.amount : 0;
 }
 

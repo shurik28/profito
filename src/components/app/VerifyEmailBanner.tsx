@@ -60,9 +60,7 @@ export function VerifyEmailBanner() {
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-medium">{t("dash.verifyEmail")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("dash.verifyEmailDesc")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("dash.verifyEmailDesc")}</p>
       </div>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="outline" onClick={onResend} disabled={sending}>

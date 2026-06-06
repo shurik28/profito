@@ -21,9 +21,12 @@ import { listIncome } from "@/services/income";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useInflationMap } from "@/hooks/useInflation";
-import { weightedPortfolioInflation, realCapitalGrowthPct, realTotalReturnPct } from "@/analytics/finance";
+import {
+  weightedPortfolioInflation,
+  realCapitalGrowthPct,
+  realTotalReturnPct,
+} from "@/analytics/finance";
 import { inflationMonthLabel } from "@/services/inflation";
-
 
 export const Route = createFileRoute("/_authenticated/analytics")({
   head: () => ({ meta: [{ title: "Analytics — Profito" }] }),
@@ -37,27 +40,28 @@ function AnalyticsPage() {
   const incQ = useQuery({ queryKey: ["income"], queryFn: () => listIncome() });
 
   const propertiesCount = dashQ.data?.properties.length ?? 0;
-  
+
   // Capital Growth
   const totalValue = dashQ.data?.totalValue ?? 0;
-  const totalInvested = dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price || 0), 0) ?? 0;
+  const totalInvested =
+    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price || 0), 0) ?? 0;
   const capitalGrowth = totalValue - totalInvested;
   const capitalGrowthPct = totalInvested > 0 ? (capitalGrowth / totalInvested) * 100 : 0;
-  
+
   // Rental Performance
   let startingRent = 0;
   let rentedPropertiesCount = 0;
-  dashQ.data?.properties.forEach(p => {
+  dashQ.data?.properties.forEach((p) => {
     if (p.rental_periods && p.rental_periods.length > 0) {
-       const sorted = [...p.rental_periods].sort((a,b) => a.startDate.localeCompare(b.startDate));
-       startingRent += Number(sorted[0].amount);
+      const sorted = [...p.rental_periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      startingRent += Number(sorted[0].amount);
     }
     if (p.usage_status === "rented") rentedPropertiesCount++;
   });
   const currentRent = dashQ.data?.monthlyIncome ?? 0;
   const rentalGrowth = currentRent - startingRent;
   const rentalGrowthPct = startingRent > 0 ? (rentalGrowth / startingRent) * 100 : 0;
-  
+
   // Total Return
   const totalHistoricalIncome = incQ.data?.reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
   const totalHistoricalExpenses = expQ.data?.reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
@@ -92,23 +96,31 @@ function AnalyticsPage() {
   }, [expQ.data]);
 
   const comparison = useMemo(() => {
-    return (dashQ.data?.byProperty ?? []).map((s) => {
-       const p = s.property;
-       const pPurchasePrice = Number(p.purchase_price || 0);
-       const pCurrentValue = Number(p.estimated_value || p.current_value || p.purchase_price || 0);
-       const pCapGrowth = pCurrentValue - pPurchasePrice;
-       
-       const pInc = incQ.data?.filter(i => i.property_id === p.id).reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
-       const pExp = expQ.data?.filter(e => e.property_id === p.id).reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
-       const pProfit = pInc - pExp;
-       
-       return {
-         name: p.name,
-         totalReturn: pProfit + pCapGrowth,
-         capitalGrowth: pCapGrowth,
-         cashFlow: s.cashFlow,
-       }
-    }).sort((a,b) => b.totalReturn - a.totalReturn);
+    return (dashQ.data?.byProperty ?? [])
+      .map((s) => {
+        const p = s.property;
+        const pPurchasePrice = Number(p.purchase_price || 0);
+        const pCurrentValue = Number(p.estimated_value || p.current_value || p.purchase_price || 0);
+        const pCapGrowth = pCurrentValue - pPurchasePrice;
+
+        const pInc =
+          incQ.data
+            ?.filter((i) => i.property_id === p.id)
+            .reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
+        const pExp =
+          expQ.data
+            ?.filter((e) => e.property_id === p.id)
+            .reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
+        const pProfit = pInc - pExp;
+
+        return {
+          name: p.name,
+          totalReturn: pProfit + pCapGrowth,
+          capitalGrowth: pCapGrowth,
+          cashFlow: s.cashFlow,
+        };
+      })
+      .sort((a, b) => b.totalReturn - a.totalReturn);
   }, [dashQ.data, incQ.data, expQ.data]);
 
   const isLoading = dashQ.isLoading || expQ.isLoading || incQ.isLoading;
@@ -118,29 +130,38 @@ function AnalyticsPage() {
   // Fetches inflation for all property countries.
   // IMPORTANT: These rates do NOT modify any property values, capital growth,
   // total return, or portfolio values. They only provide real-return context.
-  const allCountryCodes = (dashQ.data?.properties ?? []).map((p) => p.country).filter(Boolean) as string[];
+  const allCountryCodes = (dashQ.data?.properties ?? [])
+    .map((p) => p.country)
+    .filter(Boolean) as string[];
   const inflationMapQ = useInflationMap(allCountryCodes);
-  const inflationMap = inflationMapQ.data ?? {};
+  const inflationMap = useMemo(() => inflationMapQ.data ?? {}, [inflationMapQ.data]);
 
   // Weighted average inflation across the portfolio (weighted by purchase price / invested capital)
   const portfolioInflationRate = useMemo(() => {
     const props = dashQ.data?.properties ?? [];
     return weightedPortfolioInflation(
       props.map((p) => ({
-        inflationRate: p.country ? (inflationMap[p.country.toUpperCase()]?.inflation_rate ?? null) : null,
+        inflationRate: p.country
+          ? (inflationMap[p.country.toUpperCase()]?.inflation_rate ?? null)
+          : null,
         investedCapital: Number(p.purchase_price || 0),
-      }))
+      })),
     );
   }, [dashQ.data, inflationMap]);
 
   // Real returns — purely additive context. Nominals below are NEVER changed.
-  const realCapGrowthPctVal = portfolioInflationRate !== null ? realCapitalGrowthPct(capitalGrowthPct, portfolioInflationRate) : null;
+  const realCapGrowthPctVal =
+    portfolioInflationRate !== null
+      ? realCapitalGrowthPct(capitalGrowthPct, portfolioInflationRate)
+      : null;
   const totalReturnPct = totalInvested > 0 ? (totalReturn / totalInvested) * 100 : null;
-  const realTotalReturnPctVal = (portfolioInflationRate !== null && totalReturnPct !== null) ? realTotalReturnPct(totalReturnPct, portfolioInflationRate) : null;
+  const realTotalReturnPctVal =
+    portfolioInflationRate !== null && totalReturnPct !== null
+      ? realTotalReturnPct(totalReturnPct, portfolioInflationRate)
+      : null;
 
   // Find a representative inflation record to show the data date
   const sampleInflationRecord = Object.values(inflationMap)[0] ?? null;
-
 
   return (
     <>
@@ -165,7 +186,9 @@ function AnalyticsPage() {
         ) : (
           <>
             {/* Investment Snapshot */}
-            <h2 className="text-sm font-semibold tracking-wide text-foreground uppercase mt-2">Investment Snapshot</h2>
+            <h2 className="text-sm font-semibold tracking-wide text-foreground uppercase mt-2">
+              Investment Snapshot
+            </h2>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <KpiCard
                 label="Portfolio Value"
@@ -178,16 +201,32 @@ function AnalyticsPage() {
                 loading={isLoading}
                 tooltip="Nominal growth based on your property valuations. Real growth (after inflation) is shown below."
                 value={
-                  <div className={cn("flex items-center gap-1.5", capitalGrowth >= 0 ? "text-success" : "text-destructive")}>
-                    {capitalGrowth >= 0 ? "+" : ""}<Money value={capitalGrowth} />
+                  <div
+                    className={cn(
+                      "flex items-center gap-1.5",
+                      capitalGrowth >= 0 ? "text-success" : "text-destructive",
+                    )}
+                  >
+                    {capitalGrowth >= 0 ? "+" : ""}
+                    <Money value={capitalGrowth} />
                   </div>
                 }
                 hint={
                   <span className="flex flex-col gap-0.5">
-                    <span>{capitalGrowth >= 0 ? "+" : ""}{formatPercent(capitalGrowthPct, 1)} nominal</span>
+                    <span>
+                      {capitalGrowth >= 0 ? "+" : ""}
+                      {formatPercent(capitalGrowthPct, 1)} nominal
+                    </span>
                     {realCapGrowthPctVal !== null && (
-                      <span className={cn("font-medium", realCapGrowthPctVal >= 0 ? "text-success" : "text-destructive")}>
-                        Real: {realCapGrowthPctVal >= 0 ? "+" : ""}{formatPercent(realCapGrowthPctVal, 1)} after {portfolioInflationRate!.toFixed(1)}% inflation
+                      <span
+                        className={cn(
+                          "font-medium",
+                          realCapGrowthPctVal >= 0 ? "text-success" : "text-destructive",
+                        )}
+                      >
+                        Real: {realCapGrowthPctVal >= 0 ? "+" : ""}
+                        {formatPercent(realCapGrowthPctVal, 1)} after{" "}
+                        {portfolioInflationRate!.toFixed(1)}% inflation
                       </span>
                     )}
                   </span>
@@ -198,16 +237,32 @@ function AnalyticsPage() {
                 loading={isLoading}
                 tooltip="Nominal total return. Real return (after inflation) is shown below."
                 value={
-                  <div className={cn("flex items-center gap-1.5", totalReturn >= 0 ? "text-primary" : "text-destructive")}>
+                  <div
+                    className={cn(
+                      "flex items-center gap-1.5",
+                      totalReturn >= 0 ? "text-primary" : "text-destructive",
+                    )}
+                  >
                     <Money value={totalReturn} />
                   </div>
                 }
                 hint={
                   <span className="flex flex-col gap-0.5">
-                    <span>{totalReturnPct !== null ? `${totalReturnPct >= 0 ? "+" : ""}${formatPercent(totalReturnPct, 1)} nominal` : "Profit + Growth"}</span>
+                    <span>
+                      {totalReturnPct !== null
+                        ? `${totalReturnPct >= 0 ? "+" : ""}${formatPercent(totalReturnPct, 1)} nominal`
+                        : "Profit + Growth"}
+                    </span>
                     {realTotalReturnPctVal !== null && (
-                      <span className={cn("font-medium", realTotalReturnPctVal >= 0 ? "text-success" : "text-destructive")}>
-                        Real: {realTotalReturnPctVal >= 0 ? "+" : ""}{formatPercent(realTotalReturnPctVal, 1)} after {portfolioInflationRate!.toFixed(1)}% inflation
+                      <span
+                        className={cn(
+                          "font-medium",
+                          realTotalReturnPctVal >= 0 ? "text-success" : "text-destructive",
+                        )}
+                      >
+                        Real: {realTotalReturnPctVal >= 0 ? "+" : ""}
+                        {formatPercent(realTotalReturnPctVal, 1)} after{" "}
+                        {portfolioInflationRate!.toFixed(1)}% inflation
                       </span>
                     )}
                   </span>
@@ -227,92 +282,173 @@ function AnalyticsPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 border-b border-border/40 pb-4">
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Purchase Price</div>
-                      <div className="font-bold tabular-nums text-foreground"><Money value={totalInvested} /></div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Purchase Price
+                      </div>
+                      <div className="font-bold tabular-nums text-foreground">
+                        <Money value={totalInvested} />
+                      </div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Current Estimated Value</div>
-                      <div className="font-bold tabular-nums text-foreground"><Money value={totalValue} /></div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Current Estimated Value
+                      </div>
+                      <div className="font-bold tabular-nums text-foreground">
+                        <Money value={totalValue} />
+                      </div>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Gain / Loss</div>
+                    <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                      Gain / Loss
+                    </div>
                     <div className="flex items-center gap-2">
-                      <div className={cn("text-xl font-bold tabular-nums", capitalGrowth >= 0 ? "text-success" : "text-destructive")}>
-                        {capitalGrowth >= 0 ? "+" : ""}<Money value={capitalGrowth} />
+                      <div
+                        className={cn(
+                          "text-xl font-bold tabular-nums",
+                          capitalGrowth >= 0 ? "text-success" : "text-destructive",
+                        )}
+                      >
+                        {capitalGrowth >= 0 ? "+" : ""}
+                        <Money value={capitalGrowth} />
                       </div>
-                      <div className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", capitalGrowth >= 0 ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
-                        {capitalGrowth >= 0 ? "+" : ""}{formatPercent(capitalGrowthPct, 1)}
+                      <div
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
+                          capitalGrowth >= 0
+                            ? "bg-success/15 text-success"
+                            : "bg-destructive/15 text-destructive",
+                        )}
+                      >
+                        {capitalGrowth >= 0 ? "+" : ""}
+                        {formatPercent(capitalGrowthPct, 1)}
                       </div>
                     </div>
                   </div>
-                  {isLoading ? <Skeleton className="h-[200px] w-full" /> : <PortfolioAppreciationChart properties={dashQ.data?.properties ?? []} />}
+                  {isLoading ? (
+                    <Skeleton className="h-[200px] w-full" />
+                  ) : (
+                    <PortfolioAppreciationChart properties={dashQ.data?.properties ?? []} />
+                  )}
                 </div>
               </SectionCard>
 
-
-
-              <SectionCard title="Rental Performance" description="Evolution of your rental income over time.">
+              <SectionCard
+                title="Rental Performance"
+                description="Evolution of your rental income over time."
+              >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 border-b border-border/40 pb-4">
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Starting Rent</div>
-                      <div className="font-bold tabular-nums text-foreground"><Money value={startingRent} /> <span className="text-xs text-muted-foreground font-normal">/mo</span></div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Starting Rent
+                      </div>
+                      <div className="font-bold tabular-nums text-foreground">
+                        <Money value={startingRent} />{" "}
+                        <span className="text-xs text-muted-foreground font-normal">/mo</span>
+                      </div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Current Rent</div>
-                      <div className="font-bold tabular-nums text-foreground"><Money value={currentRent} /> <span className="text-xs text-muted-foreground font-normal">/mo</span></div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Current Rent
+                      </div>
+                      <div className="font-bold tabular-nums text-foreground">
+                        <Money value={currentRent} />{" "}
+                        <span className="text-xs text-muted-foreground font-normal">/mo</span>
+                      </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Rental Growth</div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Rental Growth
+                      </div>
                       <div className="flex items-center gap-2">
-                        <div className={cn("text-xl font-bold tabular-nums", rentalGrowth >= 0 ? "text-success" : "text-destructive")}>
-                          {rentalGrowth >= 0 ? "+" : ""}<Money value={rentalGrowth} />
+                        <div
+                          className={cn(
+                            "text-xl font-bold tabular-nums",
+                            rentalGrowth >= 0 ? "text-success" : "text-destructive",
+                          )}
+                        >
+                          {rentalGrowth >= 0 ? "+" : ""}
+                          <Money value={rentalGrowth} />
                         </div>
-                        <div className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", rentalGrowth >= 0 ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
-                          {rentalGrowth >= 0 ? "+" : ""}{formatPercent(rentalGrowthPct, 1)}
+                        <div
+                          className={cn(
+                            "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
+                            rentalGrowth >= 0
+                              ? "bg-success/15 text-success"
+                              : "bg-destructive/15 text-destructive",
+                          )}
+                        >
+                          {rentalGrowth >= 0 ? "+" : ""}
+                          {formatPercent(rentalGrowthPct, 1)}
                         </div>
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">Rental Status</div>
+                      <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
+                        Rental Status
+                      </div>
                       <div className="text-sm font-medium text-foreground mt-1">
                         {rentedPropertiesCount} of {propertiesCount} properties rented
                       </div>
                     </div>
                   </div>
-                  {isLoading ? <Skeleton className="h-[200px] w-full" /> : <PortfolioRentHistoryChart properties={dashQ.data?.properties ?? []} />}
+                  {isLoading ? (
+                    <Skeleton className="h-[200px] w-full" />
+                  ) : (
+                    <PortfolioRentHistoryChart properties={dashQ.data?.properties ?? []} />
+                  )}
                 </div>
               </SectionCard>
             </div>
 
             {/* NEW SECTION 4: Total Return */}
-            <SectionCard title="Total Return" description="The complete result of your investment journey.">
+            <SectionCard
+              title="Total Return"
+              description="The complete result of your investment journey."
+            >
               <div className="flex flex-col md:flex-row items-center gap-4 bg-muted/20 p-6 rounded-2xl border border-border/50">
                 <div className="flex-1 text-center md:text-left">
-                  <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">Rental Profit Earned</div>
-                  <div className="text-2xl font-bold text-foreground tabular-nums"><Money value={rentalProfitEarned} /></div>
+                  <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">
+                    Rental Profit Earned
+                  </div>
+                  <div className="text-2xl font-bold text-foreground tabular-nums">
+                    <Money value={rentalProfitEarned} />
+                  </div>
                 </div>
-                <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">+</div>
+                <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">
+                  +
+                </div>
                 <div className="flex-1 text-center md:text-left">
-                  <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">Capital Growth</div>
-                  <div className="text-2xl font-bold text-foreground tabular-nums"><Money value={capitalGrowth} /></div>
+                  <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">
+                    Capital Growth
+                  </div>
+                  <div className="text-2xl font-bold text-foreground tabular-nums">
+                    <Money value={capitalGrowth} />
+                  </div>
                 </div>
-                <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">=</div>
+                <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">
+                  =
+                </div>
                 <div className="flex-[1.5] text-center md:text-right bg-primary/5 rounded-xl p-4 border border-primary/10">
-                  <div className="text-xs font-semibold text-primary mb-1 uppercase tracking-wider">Total Return</div>
-                  <div className="text-3xl font-extrabold text-primary tabular-nums"><Money value={totalReturn} /></div>
+                  <div className="text-xs font-semibold text-primary mb-1 uppercase tracking-wider">
+                    Total Return
+                  </div>
+                  <div className="text-3xl font-extrabold text-primary tabular-nums">
+                    <Money value={totalReturn} />
+                  </div>
                 </div>
               </div>
             </SectionCard>
 
-
-
             {/* Cash Flow Trend */}
             <div className="grid gap-6">
-              <SectionCard title="Income & Expenses Over Time" description="Monthly cash flow evolution across the portfolio.">
+              <SectionCard
+                title="Income & Expenses Over Time"
+                description="Monthly cash flow evolution across the portfolio."
+              >
                 {isLoading ? (
                   <Skeleton className="h-[260px] w-full" />
                 ) : (
@@ -338,7 +474,10 @@ function AnalyticsPage() {
               )}
 
               {propertiesCount >= 2 && (
-                <SectionCard title="Property Comparison" description="Identify your strongest and weakest investments.">
+                <SectionCard
+                  title="Property Comparison"
+                  description="Identify your strongest and weakest investments."
+                >
                   {isLoading ? (
                     <Skeleton className="h-[300px] w-full" />
                   ) : (
@@ -353,23 +492,31 @@ function AnalyticsPage() {
               <Sparkles className="size-4 text-primary" /> Future Premium Capabilities
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-70">
-               {["Market Intelligence", "Comparable Property Analysis", "Inflation Adjusted Returns", "Sell / Hold Signals", "AI Market Valuation"].map((title, i) => (
-                 <div key={i} className="rounded-2xl border border-border bg-card p-5 relative overflow-hidden group">
-                   <div className="absolute inset-0 bg-muted/40 backdrop-blur-[1px] flex items-center justify-center z-10 transition-all group-hover:backdrop-blur-0 group-hover:bg-transparent/0">
-                     <div className="flex items-center gap-1.5 bg-background/90 px-3 py-1.5 rounded-full text-xs font-semibold border shadow-sm text-muted-foreground group-hover:opacity-0 transition-opacity">
-                       <Lock className="size-3" /> Coming Soon
-                     </div>
-                   </div>
-                   <h3 className="text-sm font-semibold text-foreground mb-2">{title}</h3>
-                   <div className="space-y-2">
-                     <Skeleton className="h-2 w-full rounded-full" />
-                     <Skeleton className="h-2 w-4/5 rounded-full" />
-                     <Skeleton className="h-2 w-5/6 rounded-full" />
-                   </div>
-                 </div>
-               ))}
+              {[
+                "Market Intelligence",
+                "Comparable Property Analysis",
+                "Inflation Adjusted Returns",
+                "Sell / Hold Signals",
+                "AI Market Valuation",
+              ].map((title, i) => (
+                <div
+                  key={i}
+                  className="rounded-2xl border border-border bg-card p-5 relative overflow-hidden group"
+                >
+                  <div className="absolute inset-0 bg-muted/40 backdrop-blur-[1px] flex items-center justify-center z-10 transition-all group-hover:backdrop-blur-0 group-hover:bg-transparent/0">
+                    <div className="flex items-center gap-1.5 bg-background/90 px-3 py-1.5 rounded-full text-xs font-semibold border shadow-sm text-muted-foreground group-hover:opacity-0 transition-opacity">
+                      <Lock className="size-3" /> Coming Soon
+                    </div>
+                  </div>
+                  <h3 className="text-sm font-semibold text-foreground mb-2">{title}</h3>
+                  <div className="space-y-2">
+                    <Skeleton className="h-2 w-full rounded-full" />
+                    <Skeleton className="h-2 w-4/5 rounded-full" />
+                    <Skeleton className="h-2 w-5/6 rounded-full" />
+                  </div>
+                </div>
+              ))}
             </div>
-
           </>
         )}
       </main>

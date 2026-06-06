@@ -10,7 +10,7 @@ import {
   resolvePhotoUrl,
   setPropertyCoverPhoto,
 } from "@/services/properties";
-import { getLocale, useTranslation, t } from "@/i18n";
+import { useTranslation } from "@/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,20 +25,20 @@ export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
 
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
-      const imageCompression = (await import('browser-image-compression')).default;
+      const imageCompression = (await import("browser-image-compression")).default;
       const compressedFiles = await Promise.all(
         files.map(async (file) => {
           const options = {
             maxSizeMB: 0.8,
             maxWidthOrHeight: 1920,
             useWebWorker: true,
-            fileType: 'image/webp',
+            fileType: "image/webp",
           };
           const compressedFile = await imageCompression(file, options);
           return new File([compressedFile], file.name.replace(/\.[^/.]+$/, "") + ".webp", {
             type: "image/webp",
           });
-        })
+        }),
       );
       return addPhotosToProperty(propertyId, compressedFiles);
     },
@@ -63,10 +63,10 @@ export function PhotoUploadButton({ propertyId }: { propertyId: string }) {
 
   return (
     <>
-      <Button 
-        size="sm" 
-        variant="outline" 
-        className="rounded-xl h-8 text-xs" 
+      <Button
+        size="sm"
+        variant="outline"
+        className="rounded-xl h-8 text-xs"
         onClick={() => fileInputRef.current?.click()}
         disabled={upload.isPending}
       >
@@ -142,7 +142,7 @@ export function PropertyPhotoGallery({
   if (photos.length === 0) {
     return (
       <div className="py-8 text-center border border-dashed border-border/50 rounded-xl bg-muted/10">
-        <p className="text-sm text-muted-foreground">{getLocale() === "uk" ? "Поки немає завантажених фото." : "No photos uploaded yet."}</p>
+        <p className="text-sm text-muted-foreground">{t("gallery.noPhotos")}</p>
       </div>
     );
   }
@@ -166,24 +166,30 @@ export function PropertyPhotoGallery({
 
               {p === currentCover && (
                 <span className="absolute left-2 top-2 rounded-md bg-primary/95 px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-sm backdrop-blur-sm">
-                  {getLocale() === "uk" ? "Обкладинка" : "Cover"}
+                  {t("gallery.cover")}
                 </span>
               )}
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40 rounded-xl">
-            <DropdownMenuItem onClick={() => {
-              if (urls[p]) window.open(urls[p]!, '_blank');
-            }}>
-              <Eye className="mr-2 size-4" /> {getLocale() === "uk" ? "Переглянути" : "View"}
+            <DropdownMenuItem
+              onClick={() => {
+                if (urls[p]) window.open(urls[p]!, "_blank");
+              }}
+            >
+              <Eye className="mr-2 size-4" /> {t("gallery.view")}
             </DropdownMenuItem>
             {p !== currentCover && (
               <DropdownMenuItem onClick={() => setCover.mutate(p)} disabled={setCover.isPending}>
-                <Star className="mr-2 size-4" /> {getLocale() === "uk" ? "Зробити обкладинкою" : "Set as Cover"}
+                <Star className="mr-2 size-4" /> {t("gallery.setCover")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={() => remove.mutate(p)} disabled={remove.isPending}>
-              <Trash2 className="mr-2 size-4" /> {getLocale() === "uk" ? "Видалити" : "Delete"}
+            <DropdownMenuItem
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+              onClick={() => remove.mutate(p)}
+              disabled={remove.isPending}
+            >
+              <Trash2 className="mr-2 size-4" /> {t("gallery.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

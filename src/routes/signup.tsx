@@ -135,9 +135,7 @@ function SignupPage() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
           </Button>
-          <p className="text-center text-[11px] text-muted-foreground">
-            {t("auth.termsPrivacy")}
-          </p>
+          <p className="text-center text-[11px] text-muted-foreground">{t("auth.termsPrivacy")}</p>
         </form>
       </div>
     </AuthLayout>

@@ -40,15 +40,17 @@ export function UpdatePropertyValueDialog({
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
   const { t } = useTranslation();
-  
+
   const [amount, setAmount] = useState("");
   const [effectiveDate, setEffectiveDate] = useState("");
   const [source, setSource] = useState("");
   const [notes, setNotes] = useState("");
-  
+
   useEffect(() => {
     if (open) {
-      setAmount(property?.estimated_value?.toString() ?? property?.purchase_price?.toString() ?? "");
+      setAmount(
+        property?.estimated_value?.toString() ?? property?.purchase_price?.toString() ?? "",
+      );
       setEffectiveDate(new Date().toISOString().slice(0, 10));
       setSource("Owner Estimate");
       setNotes("");
@@ -155,7 +157,7 @@ export function UpdatePropertyValueDialog({
               </span>
             </div>
           </div>
-          
+
           <div className="space-y-1.5">
             <Label htmlFor="effective-date" className="text-xs">
               Effective Date
@@ -186,7 +188,7 @@ export function UpdatePropertyValueDialog({
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs">
               Optional Notes

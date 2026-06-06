@@ -503,7 +503,7 @@ export const uk: Record<string, string> = {
   "dialog.purchasePrice": "Ціна купівлі",
   "dialog.saveProperty": "Зберегти об'єкт",
   "dialog.cancel": "Скасувати",
-  
+
   "dialog.addExpense": "Додати витрату",
   "dialog.editExpense": "Редагувати витрату",
   "dialog.selectProperty": "Оберіть об'єкт",
@@ -543,7 +543,8 @@ export const uk: Record<string, string> = {
 
   // Dashboard & Components
   "dash.premiumTitle": "Відкрийте розширену інвестиційну аналітику",
-  "dash.premiumDesc": "Отримайте аналітику портфеля, порівняння об'єктів, ринкові орієнтири та детальне відстеження ефективності.",
+  "dash.premiumDesc":
+    "Отримайте аналітику портфеля, порівняння об'єктів, ринкові орієнтири та детальне відстеження ефективності.",
   "dash.explorePremium": "Дослідити Premium",
   "dash.editDetails": "Редагувати деталі",
   "dash.addPhoto": "Додати фото",
@@ -560,25 +561,27 @@ export const uk: Record<string, string> = {
   "dash.latestValuation": "На основі останньої оцінки вартості",
   "dash.noActiveIncome": "— Немає активного доходу",
   "dash.breakEven": "Беззбитковість (0)",
-  
+
   "dash.health.perfWell": "Ваш об'єкт працює добре",
   "dash.health.perfEven": "Ваш об'єкт працює без збитків",
   "dash.health.perfLow": "Слідкуйте за витратами на об'єкт",
   "dash.health.bodyWell": "Здоровий грошовий потік і стабільні витрати.",
-  "dash.health.bodyEven": "Доходи точно відповідають витратам. Невеликі зміни можуть вивести вас у плюс.",
+  "dash.health.bodyEven":
+    "Доходи точно відповідають витратам. Невеликі зміни можуть вивести вас у плюс.",
   "dash.health.bodyLow": "Витрати перевищують доходи. Давайте подивимось, куди йдуть гроші.",
   "dash.health.expWell": "Високий дохід від оренди та низькі витрати сприяють цьому показнику.",
   "dash.health.expEven": "На основі грошового потоку, заповненості та рівня витрат.",
   "dash.health.expLow": "На основі грошового потоку, заповненості та рівня витрат.",
-  
+
   "dash.perfTitle": "Ефективність об'єкта",
   "dash.monthlySummary": "Місячний фінансовий підсумок",
   "dash.netProfit": "Чистий місячний прибуток",
   "dash.keepPct": "Ви зберігаєте близько {pct}% свого місячного доходу.",
   "dash.invTips": "Інвестиційні поради",
   "dash.invTimeline": "Хронологія інвестиції",
-  "dash.tipsGen": "Поради формуються на основі профілю вашого об'єкта та останніх фінансових записів, щоб допомогти оптимізувати ваш портфель.",
-  
+  "dash.tipsGen":
+    "Поради формуються на основі профілю вашого об'єкта та останніх фінансових записів, щоб допомогти оптимізувати ваш портфель.",
+
   "dash.tip.strongCF": "Ваш об'єкт генерує сильний грошовий потік.",
   "dash.tip.negCF": "Ваші витрати перевищують доходи. Слідкуйте за активними витратами на об'єкт.",
   "dash.tip.noVal": "Подумайте про оновлення оціночної вартості об'єкта.",
@@ -587,11 +590,12 @@ export const uk: Record<string, string> = {
   "dash.tip.recExp": "Регулярне внесення витрат допомагає Profito точніше прогнозувати прибуток.",
 
   "dash.advPreviewTitle": "Розширена інвестиційна аналітика",
-  "dash.advPreviewDesc": "Розумійте не лише те, скільки ваші об'єкти заробляють сьогодні, а й як ваші інвестиції зростають з часом.",
+  "dash.advPreviewDesc":
+    "Розумійте не лише те, скільки ваші об'єкти заробляють сьогодні, а й як ваші інвестиції зростають з часом.",
   "dash.seeComing": "Подивитись, що буде",
   "dash.hidePreview": "Сховати прев'ю",
   "dash.comingSoon": "Незабаром",
-  
+
   "dash.adv.rentGrowth": "Зростання оренди",
   "dash.adv.rentGrowthD": "Відстежуйте, як змінюється дохід від оренди з часом.",
   "dash.adv.propAppr": "Приріст вартості нерухомості",
@@ -609,10 +613,11 @@ export const uk: Record<string, string> = {
   "timeline.noActivity": "Поки немає зафіксованої активності.",
   "timeline.showFull": "Показати повну історію",
   "timeline.edit": "Редагувати",
-  
+
   // Completeness
   "comp.profile": "Інвестиційний профіль",
-  "comp.desc": "Додайте більше інформації, щоб відкрити глибші інвестиційні інсайти. Що повніші дані, то ціннішою стає аналітика.",
+  "comp.desc":
+    "Додайте більше інформації, щоб відкрити глибші інвестиційні інсайти. Що повніші дані, то ціннішою стає аналітика.",
   "comp.suggested": "Рекомендовані дії",
   "comp.addType": "Додати тип об'єкта",
   "comp.addSqm": "Додати квадратні метри",
@@ -636,7 +641,7 @@ export const uk: Record<string, string> = {
   "toast.photoRemoved": "Фото видалено",
   "toast.coverUpdated": "Обкладинку оновлено",
   "toast.imgSize": "Фотографії мають бути зображеннями ≤ 1 МБ",
-  
+
   "toast.accountReady": "Акаунт готовий. Ласкаво просимо до Profito.",
   "toast.welcomeBack": "З поверненням",
   "toast.passUpdated": "Пароль оновлено.",
@@ -650,19 +655,19 @@ export const uk: Record<string, string> = {
   "toast.verifError": "Не вдалося надіслати лист для підтвердження",
   "toast.recUpdated": "Регулярність оновлено",
   "toast.recDeleted": "Регулярну витрату видалено",
-  
+
   "toast.errValidEmail": "Введіть дійсну електронну пошту",
   "toast.errPassLen": "Використовуйте принаймні 8 символів",
   "toast.errImport": "Помилка імпорту: {msg}",
   "toast.errUnauth": "Користувач не авторизований",
-  
+
   "health.strong": "Чудово",
   "health.stable": "Стабільно",
   "health.moderate": "Посередньо",
   "health.attention": "Потребує уваги",
 
   // Backfilled from Audit
-  "one_time": "One_time (UK)",
+  one_time: "One_time (UK)",
   "browser-image-compression": "Browser-image-compression (UK)",
   "toast.recurrenceUpdated": "Повторення оновлено",
   "toast.recurrenceDeleted": "Постійні витрати видалено",
@@ -679,7 +684,8 @@ export const uk: Record<string, string> = {
   "toast.verifyEmailSent": "Лист для перевірки надіслано",
   "toast.check": "Перевірте",
   "dash.verifyEmail": "Підтвердіть електронну пошту, щоб захистити своє портфоліо",
-  "dash.verifyEmailDesc": "Увімкне хмарну синхронізацію та відновлення акаунту. Ви можете продовжувати користуватись Profito.",
+  "dash.verifyEmailDesc":
+    "Увімкне хмарну синхронізацію та відновлення акаунту. Ви можете продовжувати користуватись Profito.",
   "dash.resendLink": "Надіслати посилання ще раз",
   "dash.sugPropType": "Додати тип нерухомості",
   "dash.sugArea": "Додати площу",
@@ -696,7 +702,7 @@ export const uk: Record<string, string> = {
   "dash.noActivity": "Ще немає записаної активності.",
   "dash.edit": "Редагувати",
   "dash.showFullHistory": "Показати всю історію",
-  "authorization": "Authorization (UK)",
+  authorization: "Authorization (UK)",
   "dash.portfolio": "Портфоліо",
   "dash.descSingle": "1 об'єкт у вашому портфоліо",
   "dash.descMultiple": "{n} об'єктів у вашому портфоліо",
@@ -828,7 +834,13 @@ export const uk: Record<string, string> = {
   "auth.signUpGoogle": "Увійти за допомогою Google",
   "auth.orWithEmail": "або через email",
   "auth.creatingAccount": "Створення акаунту…",
-  "auth.termsPrivacy": "Продовжуючи, ви погоджуєтеся з нашими Умовами та Політикою конфіденційності.",
+  "auth.termsPrivacy":
+    "Продовжуючи, ви погоджуєтеся з нашими Умовами та Політикою конфіденційності.",
   "content-type": "Content-type (UK)",
   ".": " (UK)",
+  "gallery.noPhotos": "Поки немає завантажених фото.",
+  "gallery.cover": "Обкладинка",
+  "gallery.view": "Переглянути",
+  "gallery.setCover": "Зробити обкладинкою",
+  "gallery.delete": "Видалити",
 };

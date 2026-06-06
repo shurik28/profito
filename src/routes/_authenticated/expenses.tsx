@@ -85,7 +85,9 @@ function ExpensesPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <SectionCard title={t("dash.total")}>
             <Money value={total} className="text-2xl font-semibold" />
-            <p className="mt-1 text-xs text-muted-foreground">{filtered.length} {t("dash.entries")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {filtered.length} {t("dash.entries")}
+            </p>
           </SectionCard>
           <div className="rounded-2xl border bg-card p-4 ring-1 ring-black/[0.02] sm:col-span-2 dark:ring-white/[0.04]">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -161,7 +163,8 @@ function ExpensesPage() {
                         )}
                       </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {new Date(e.spent_on).toLocaleDateString()} · {p?.name ?? t("dash.unassigned")}
+                        {new Date(e.spent_on).toLocaleDateString()} ·{" "}
+                        {p?.name ?? t("dash.unassigned")}
                         {e.notes ? ` · ${e.notes}` : ""}
                       </div>
                     </div>
