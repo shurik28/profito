@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
+    "build": "rm -rf dist && vite build",
+    "build:dev": "rm -rf dist && vite build --mode development",
     "preview": "vite preview",
     "start": "node start-server.js",
     "lint": "eslint .",
