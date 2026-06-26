@@ -8,7 +8,7 @@
     "build": "rm -rf dist && vite build",
     "build:dev": "rm -rf dist && vite build --mode development",
     "preview": "vite preview",
-    "start": "node app.js",
+    "start": "node app.cjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
