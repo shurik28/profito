@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { AuthLayout } from "@/components/auth/AuthLayout";
-import { GoogleButton } from "@/components/auth/GoogleButton";
-import { supabase } from "@/integrations/supabase/client";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { GoogleButton } from "@/features/auth/components/GoogleButton";
+import { supabase } from "@/shared/supabase/client";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),

@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { TopBar } from "@/components/app/TopBar";
-import { SectionCard } from "@/components/app/SectionCard";
+import { TopBar } from "@/components/shared/TopBar";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,13 +29,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useProfile } from "@/hooks/use-profile";
-import { updateProfile } from "@/services/profile";
-import { recalculatePortfolioCurrency } from "@/services/conversion";
-import { supabase } from "@/integrations/supabase/client";
+import { updateProfile } from "@/features/settings/services/profile";
+import { recalculatePortfolioCurrency } from "@/features/settings/services/conversion";
+import { supabase } from "@/shared/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
-import { seedDemoData, clearDemoData } from "@/services/demo";
+import { seedDemoData, clearDemoData } from "@/features/dashboard/services/demo";
 import { Sparkles, Loader2 } from "lucide-react";
-import { useTranslation, type Locale } from "@/i18n";
+import { useTranslation, type Locale } from "@/shared/i18n";
 
 const CURRENCIES = ["USD", "EUR", "ISK"];
 const LANGUAGES = [

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { resolvePhotoUrl } from "@/services/properties";
+import { resolvePhotoUrl } from "@/features/properties/services/properties";
 
 export function usePropertyPhoto(value: string | null | undefined) {
   return useQuery({

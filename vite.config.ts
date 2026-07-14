@@ -1,38 +1,52 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, cloudflare (build-only),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... } }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { defineConfig, loadEnv } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsconfigPaths from "vite-tsconfig-paths";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
-// Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-// @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
-export default defineConfig({
-  cloudflare: false,
-  tanstackStart: {
-    server: { entry: "server" },
-  },
-  vite: {
+export default defineConfig(({ mode }) => {
+  // Load VITE_* env vars so they are available at build time
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const envDefine: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    envDefine[`import.meta.env.${key}`] = JSON.stringify(value);
+  }
+
+  return {
+    define: envDefine,
+    plugins: [
+      tanstackStart({
+        server: { entry: "server" },
+      }),
+      react(),
+      tailwindcss(),
+      tsconfigPaths({ projects: ["./tsconfig.json"] }),
+    ],
+    resolve: {
+      alias: {
+        "@": `${process.cwd()}/src`,
+      },
+      dedupe: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "@tanstack/react-query",
+        "@tanstack/query-core",
+      ],
+    },
     server: {
+      host: "::",
+      port: 8080,
       watch: {
         ignored: [
-          "**/routeTree.gen.ts", // Ігнорувати автогенеровані маршрути TanStack
-          "**/.cache/**", // Ігнорувати тимчасовий кеш
-          "**/dist/**", // Ігнорувати папки фінальної збірки
+          "**/routeTree.gen.ts",
+          "**/.cache/**",
+          "**/dist/**",
         ],
-      },
-      proxy: {
-        "/__l5e": {
-          target: "https://profito.lovable.app",
-          changeOrigin: true,
-          secure: false,
-        },
       },
     },
     optimizeDeps: {
-      // Pre-bundle to avoid mid-session re-optimize + reload cycles that briefly
-      // null out React and crash radix providers (TooltipProvider useRef error).
       include: [
         "@radix-ui/react-tooltip",
         "@radix-ui/react-dialog",
@@ -53,5 +67,5 @@ export default defineConfig({
         "zod",
       ],
     },
-  },
+  };
 });

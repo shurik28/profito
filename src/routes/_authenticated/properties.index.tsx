@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Building2 } from "lucide-react";
 
-import { TopBar } from "@/components/app/TopBar";
+import { TopBar } from "@/components/shared/TopBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/app/EmptyState";
-import { PropertyCard } from "@/components/app/PropertyCard";
-import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
-import { getDashboard } from "@/services/dashboard";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PropertyCard } from "@/features/properties/components/PropertyCard";
+import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
+import { getDashboard } from "@/features/dashboard/services/dashboard";
 
 export const Route = createFileRoute("/_authenticated/properties/")({
   head: () => ({ meta: [{ title: "Properties — Profito" }] }),

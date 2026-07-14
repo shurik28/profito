@@ -3,30 +3,30 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Sparkles, TrendingUp, TrendingDown, Lock } from "lucide-react";
 
-import { TopBar } from "@/components/app/TopBar";
-import { SectionCard } from "@/components/app/SectionCard";
-import { KpiCard } from "@/components/app/KpiCard";
-import { Money } from "@/components/app/Money";
-import { EmptyState } from "@/components/app/EmptyState";
-import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
-import { ExpenseBreakdownChart } from "@/components/app/charts/ExpenseBreakdownChart";
-import { PropertyComparisonChart } from "@/components/app/charts/PropertyComparisonChart";
-import { PortfolioAppreciationChart } from "@/components/app/charts/PortfolioAppreciationChart";
-import { PortfolioRentHistoryChart } from "@/components/app/charts/PortfolioRentHistoryChart";
+import { TopBar } from "@/components/shared/TopBar";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { Money } from "@/components/shared/Money";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
+import { ExpenseBreakdownChart } from "@/features/analytics/components/charts/ExpenseBreakdownChart";
+import { PropertyComparisonChart } from "@/features/analytics/components/charts/PropertyComparisonChart";
+import { PortfolioAppreciationChart } from "@/features/analytics/components/charts/PortfolioAppreciationChart";
+import { PortfolioRentHistoryChart } from "@/features/analytics/components/charts/PortfolioRentHistoryChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getDashboard } from "@/services/dashboard";
-import { listExpenses } from "@/services/expenses";
-import { listIncome } from "@/services/income";
-import { formatPercent } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { useInflationMap } from "@/hooks/useInflation";
+import { getDashboard } from "@/features/dashboard/services/dashboard";
+import { listExpenses } from "@/features/expenses/services/expenses";
+import { listIncome } from "@/features/expenses/services/income";
+import { formatPercent } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
+import { useInflationMap } from "@/features/settings/hooks/useInflation";
 import {
   weightedPortfolioInflation,
   realCapitalGrowthPct,
   realTotalReturnPct,
-} from "@/analytics/finance";
-import { inflationMonthLabel } from "@/services/inflation";
+} from "@/features/analytics/logic/finance";
+import { inflationMonthLabel } from "@/features/settings/services/inflation";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
   head: () => ({ meta: [{ title: "Analytics — Profito" }] }),

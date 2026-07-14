@@ -2,9 +2,9 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRight, LineChart, Receipt, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TrustSection } from "@/components/landing/TrustSection";
-import { supabase } from "@/integrations/supabase/client";
-import { useTranslation } from "@/i18n";
+import { TrustSection } from "@/features/landing/components/TrustSection";
+import { supabase } from "@/shared/supabase/client";
+import { useTranslation } from "@/shared/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({

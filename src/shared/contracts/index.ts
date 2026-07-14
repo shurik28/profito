@@ -1,0 +1,8 @@
+/**
+ * Shared contracts — Zod schemas for API request/response validation.
+ *
+ * These schemas define the data contracts between web app and future mobile app.
+ * Both platforms validate against the same schemas for type safety.
+ */
+export { propertyContracts } from "./property";
+export { authContracts } from "./auth";

@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthLayout } from "@/components/auth/AuthLayout";
-import { supabase } from "@/integrations/supabase/client";
-import { useTranslation } from "@/i18n";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { supabase } from "@/shared/supabase/client";
+import { useTranslation } from "@/shared/i18n";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [{ title: "Set new password — Profito" }] }),

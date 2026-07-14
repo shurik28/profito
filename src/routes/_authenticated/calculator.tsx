@@ -15,20 +15,20 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-import { TopBar } from "@/components/app/TopBar";
-import { Money } from "@/components/app/Money";
+import { TopBar } from "@/components/shared/TopBar";
+import { Money } from "@/components/shared/Money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { cn } from "@/lib/utils";
-import { simulate, type CalculatorInputs } from "@/analytics/finance";
-import { formatPercent, formatMoney } from "@/lib/format";
-import { useTranslation, t, type TranslationKey } from "@/i18n";
+import { cn } from "@/shared/lib/utils";
+import { simulate, type CalculatorInputs } from "@/features/analytics/logic/finance";
+import { formatPercent, formatMoney } from "@/shared/lib/format";
+import { useTranslation, t, type TranslationKey } from "@/shared/i18n";
 import { useCurrency } from "@/hooks/use-profile";
-import { ChoiceCard } from "@/components/app/ChoiceCard";
+import { ChoiceCard } from "@/components/shared/ChoiceCard";
 
 export const Route = createFileRoute("/_authenticated/calculator")({
   head: () => ({ meta: [{ title: t("calc.pageTitle") }] }),

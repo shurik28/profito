@@ -126,19 +126,21 @@ Not:
 
 > I am reading a financial terminal.
 
-## Technical Rules
+## Technical Rules & Architecture
 
-1. Keep clean architecture.
-2. Use reusable components.
-3. Keep business logic separated.
-4. No Supabase calls inside UI components.
-5. Use service-based architecture.
-6. Use typed interfaces.
-7. Avoid duplicated components.
-8. Avoid duplicated logic.
-9. Keep analytics isolated in `src/analytics/`.
-10. Future AI/intelligence logic goes into `src/intelligence/`.
-11. Do NOT run build or test commands (npm run build, npm run test) automatically after changes. Only run them if explicitly requested by the user, or suggest that the user run them manually.
+1. **Feature-based Architecture (Vibe Pattern)**: The app is divided into features (`src/features/`) and shared code (`src/shared/`).
+2. **Contracts**: Use Zod schemas in `src/shared/contracts/` for defining data boundaries that will be shared with the future mobile app.
+3. **Keep clean architecture**: Components should only contain UI logic. Data access and business logic belong in feature services.
+4. **No Supabase calls inside UI components**. Use feature services instead.
+5. **Directory Strictness**:
+   - `src/features/`: Isolated modules (e.g., properties, dashboard, auth). Each has its own components, services, and hooks. Features can depend on `shared/` but should minimize cross-feature dependencies.
+   - `src/shared/`: Global utilities, Supabase client, i18n, common UI components, contracts, and types.
+   - `src/components/shared/`: App-wide UI components (TopBar, AppSidebar).
+   - `src/components/ui/`: shadcn/ui generic primitives.
+   - `src/routes/`: TanStack Start routing layer.
+6. **Analytics logic**: Put feature-specific analytics logic in `src/features/analytics/logic/`.
+7. **Future AI/intelligence logic**: Goes into `src/features/intelligence/`.
+8. Do NOT run build or test commands (npm run build, npm run test) automatically after changes. Only run them if explicitly requested by the user.
 
 ## Engineering Rules
 

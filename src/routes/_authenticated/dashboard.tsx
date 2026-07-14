@@ -19,38 +19,38 @@ import {
   CalendarClock,
 } from "lucide-react";
 
-import { TopBar } from "@/components/app/TopBar";
-import { KpiCard } from "@/components/app/KpiCard";
-import { SectionCard } from "@/components/app/SectionCard";
-import { Money } from "@/components/app/Money";
-import { EmptyState } from "@/components/app/EmptyState";
-import { PropertyCard } from "@/components/app/PropertyCard";
-import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
-import { ProfitTrendChart } from "@/components/app/charts/ProfitTrendChart";
-import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
-import { OnboardingHero } from "@/components/app/OnboardingHero";
-import { VerifyEmailBanner } from "@/components/app/VerifyEmailBanner";
-import { UpdateRentDialog, type RentPeriod } from "@/components/app/UpdateRentDialog";
+import { TopBar } from "@/components/shared/TopBar";
+import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { Money } from "@/components/shared/Money";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PropertyCard } from "@/features/properties/components/PropertyCard";
+import { ActivityTimeline } from "@/features/dashboard/components/ActivityTimeline";
+import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
+import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
+import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
+import { VerifyEmailBanner } from "@/components/shared/VerifyEmailBanner";
+import { UpdateRentDialog, type RentPeriod } from "@/features/properties/components/UpdateRentDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { getDashboard, type DashboardData } from "@/services/dashboard";
-import { formatPercent } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { getDashboard, type DashboardData } from "@/features/dashboard/services/dashboard";
+import { formatPercent } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import { useCurrency } from "@/hooks/use-profile";
-import { usePropertyPhoto } from "@/hooks/use-property-photo";
-import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
-import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
+import { usePropertyPhoto } from "@/features/properties/hooks/use-property-photo";
+import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
+import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
 import {
   USAGE_STATUS_LABELS,
   type UsageStatus,
   updateProperty,
   type Property,
-} from "@/services/properties";
-import { createIncome, type Income } from "@/services/income";
-import { type Expense, type RecurringExpense } from "@/services/expenses";
+} from "@/features/properties/services/properties";
+import { createIncome, type Income } from "@/features/expenses/services/income";
+import { type Expense, type RecurringExpense } from "@/features/expenses/services/expenses";
 import {
   Dialog,
   DialogContent,
@@ -59,7 +59,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { useTranslation, t } from "@/i18n";
+import { useTranslation, t } from "@/shared/i18n";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Profito" }] }),
@@ -249,7 +249,7 @@ function QuickPhotoDialog({
   const uploadMutation = useMutation({
     mutationFn: async () => {
       if (!files.length) throw new Error("Select at least one photo");
-      const { addPhotosToProperty } = await import("@/services/properties");
+      const { addPhotosToProperty } = await import("@/features/properties/services/properties");
       return addPhotosToProperty(property.id, files);
     },
     onSuccess: () => {

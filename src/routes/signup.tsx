@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { AuthLayout } from "@/components/auth/AuthLayout";
-import { GoogleButton } from "@/components/auth/GoogleButton";
-import { supabase } from "@/integrations/supabase/client";
-import { useTranslation } from "@/i18n";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { GoogleButton } from "@/features/auth/components/GoogleButton";
+import { supabase } from "@/shared/supabase/client";
+import { useTranslation } from "@/shared/i18n";
 
 const schema = z.object({
   fullName: z.string().trim().min(2, "Enter your name").max(80),

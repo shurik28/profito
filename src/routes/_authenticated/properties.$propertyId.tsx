@@ -29,20 +29,20 @@ import {
 import { toast } from "sonner";
 import { useMemo, useState } from "react";
 
-import { TopBar } from "@/components/app/TopBar";
-import { SectionCard } from "@/components/app/SectionCard";
-import { KpiCard } from "@/components/app/KpiCard";
-import { Money } from "@/components/app/Money";
-import { PropertyFormDialog } from "@/components/app/PropertyFormDialog";
-import { PropertyPhotoGallery, PhotoUploadButton } from "@/components/app/PropertyPhotoGallery";
-import { UpdateRentDialog, type RentPeriod } from "@/components/app/UpdateRentDialog";
-import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
-import { PropertyCompleteness } from "@/components/app/properties/PropertyCompleteness";
-import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
-import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
-import { MarketRentHelper } from "@/components/app/MarketRentHelper";
-import { ActivityTimeline } from "@/components/app/timeline/ActivityTimeline";
-import { UpdatePropertyValueDialog } from "@/components/app/UpdatePropertyValueDialog";
+import { TopBar } from "@/components/shared/TopBar";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { Money } from "@/components/shared/Money";
+import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
+import { PropertyPhotoGallery, PhotoUploadButton } from "@/features/properties/components/PropertyPhotoGallery";
+import { UpdateRentDialog, type RentPeriod } from "@/features/properties/components/UpdateRentDialog";
+import { HealthScoreBadge } from "@/features/properties/components/HealthScoreBadge";
+import { PropertyCompleteness } from "@/features/properties/components/PropertyCompleteness";
+import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
+import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
+import { MarketRentHelper } from "@/features/properties/components/MarketRentHelper";
+import { ActivityTimeline } from "@/features/dashboard/components/ActivityTimeline";
+import { UpdatePropertyValueDialog } from "@/features/properties/components/UpdatePropertyValueDialog";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,7 +60,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useTranslation, t } from "@/i18n";
+import { useTranslation, t } from "@/shared/i18n";
 
 import {
   deleteProperty,
@@ -70,22 +70,22 @@ import {
   addPhotosToProperty,
   updateProperty,
   getActiveRent,
-} from "@/services/properties";
-import { listExpenses, getUpcomingExpenses, type Expense } from "@/services/expenses";
-import { listIncome, createIncome } from "@/services/income";
-import { listEvents } from "@/services/events";
-import { getMortgageByProperty } from "@/services/mortgages";
-import { getDashboard } from "@/services/dashboard";
+} from "@/features/properties/services/properties";
+import { listExpenses, getUpcomingExpenses, type Expense } from "@/features/expenses/services/expenses";
+import { listIncome, createIncome } from "@/features/expenses/services/income";
+import { listEvents } from "@/features/dashboard/services/events";
+import { getMortgageByProperty } from "@/features/properties/services/mortgages";
+import { getDashboard } from "@/features/dashboard/services/dashboard";
 import {
   roi as roiFn,
   capRate as capRateFn,
   paybackPeriod,
   irr as irrFn,
-} from "@/analytics/finance";
-import { computeHealth, dataCompletenessPct } from "@/analytics/health";
-import { usePropertyPhoto } from "@/hooks/use-property-photo";
-import { formatPercent } from "@/lib/format";
-import { cn } from "@/lib/utils";
+} from "@/features/analytics/logic/finance";
+import { computeHealth, dataCompletenessPct } from "@/features/analytics/logic/health";
+import { usePropertyPhoto } from "@/features/properties/hooks/use-property-photo";
+import { formatPercent } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId")({
   head: () => ({ meta: [{ title: "Property — Profito" }] }),
@@ -97,7 +97,7 @@ function QuickPhotoDialog({
   open,
   onOpenChange,
 }: {
-  property: NonNullable<Awaited<ReturnType<typeof import("@/services/properties").getProperty>>>;
+  property: NonNullable<Awaited<ReturnType<typeof import("@/features/properties/services/properties").getProperty>>>;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {

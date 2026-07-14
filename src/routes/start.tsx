@@ -38,11 +38,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
-import { InlineSignup } from "@/components/onboarding/InlineSignup";
-import { ChoiceCard } from "@/components/app/ChoiceCard";
-import { StepHeader, IconBadge } from "@/components/app/StepHeader";
-import { EUROPEAN_COUNTRIES } from "@/services/countries";
+import { cn } from "@/shared/lib/utils";
+import { InlineSignup } from "@/features/onboarding/components/InlineSignup";
+import { ChoiceCard } from "@/components/shared/ChoiceCard";
+import { StepHeader, IconBadge } from "@/components/shared/StepHeader";
+import { EUROPEAN_COUNTRIES } from "@/features/settings/services/countries";
 import {
   Select,
   SelectContent,
@@ -50,13 +50,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
-import { updateProfile } from "@/services/profile";
-import { createProperty } from "@/services/properties";
-import { createMortgage } from "@/services/mortgages";
-import { createExpense, type ExpenseCategory } from "@/services/expenses";
-import { createIncome } from "@/services/income";
-import { useTranslation, t, type TranslationKey } from "@/i18n";
+import { supabase } from "@/shared/supabase/client";
+import { updateProfile } from "@/features/settings/services/profile";
+import { createProperty } from "@/features/properties/services/properties";
+import { createMortgage } from "@/features/properties/services/mortgages";
+import { createExpense, type ExpenseCategory } from "@/features/expenses/services/expenses";
+import { createIncome } from "@/features/expenses/services/income";
+import { useTranslation, t, type TranslationKey } from "@/shared/i18n";
 
 export const Route = createFileRoute("/start")({
   head: () => ({

@@ -3,21 +3,21 @@ import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
-import { TopBar } from "@/components/app/TopBar";
-import { SectionCard } from "@/components/app/SectionCard";
-import { KpiCard } from "@/components/app/KpiCard";
-import { Money } from "@/components/app/Money";
+import { TopBar } from "@/components/shared/TopBar";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { Money } from "@/components/shared/Money";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HealthScoreBadge } from "@/components/app/HealthScoreBadge";
-import { CompletenessBanner } from "@/components/app/CompletenessBanner";
-import { IncomeVsExpenseChart } from "@/components/app/charts/IncomeVsExpenseChart";
-import { ExpenseBreakdownChart } from "@/components/app/charts/ExpenseBreakdownChart";
+import { HealthScoreBadge } from "@/features/properties/components/HealthScoreBadge";
+import { CompletenessBanner } from "@/features/dashboard/components/CompletenessBanner";
+import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
+import { ExpenseBreakdownChart } from "@/features/analytics/components/charts/ExpenseBreakdownChart";
 
-import { getProperty } from "@/services/properties";
-import { listExpenses } from "@/services/expenses";
-import { listIncome } from "@/services/income";
-import { computeHealth, dataCompletenessPct } from "@/analytics/health";
+import { getProperty } from "@/features/properties/services/properties";
+import { listExpenses } from "@/features/expenses/services/expenses";
+import { listIncome } from "@/features/expenses/services/income";
+import { computeHealth, dataCompletenessPct } from "@/features/analytics/logic/health";
 import {
   roi as roiFn,
   capRate as capRateFn,
@@ -25,10 +25,10 @@ import {
   irr as irrFn,
   realCapitalGrowthPct,
   realTotalReturnPct,
-} from "@/analytics/finance";
-import { formatPercent } from "@/lib/format";
-import { useInflation } from "@/hooks/useInflation";
-import { inflationMonthLabel } from "@/services/inflation";
+} from "@/features/analytics/logic/finance";
+import { formatPercent } from "@/shared/lib/format";
+import { useInflation } from "@/features/settings/hooks/useInflation";
+import { inflationMonthLabel } from "@/features/settings/services/inflation";
 
 export const Route = createFileRoute("/_authenticated/properties/$propertyId/analytics")({
   head: () => ({ meta: [{ title: "Property analytics — Profito" }] }),

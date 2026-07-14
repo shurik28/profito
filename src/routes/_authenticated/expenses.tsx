@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { TopBar } from "@/components/app/TopBar";
-import { SectionCard } from "@/components/app/SectionCard";
-import { ExpenseFormDialog } from "@/components/app/ExpenseFormDialog";
-import { RecurringExpensesList } from "@/components/app/RecurringExpensesList";
-import { Money } from "@/components/app/Money";
-import { EmptyState } from "@/components/app/EmptyState";
+import { TopBar } from "@/components/shared/TopBar";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
+import { RecurringExpensesList } from "@/features/expenses/components/RecurringExpensesList";
+import { Money } from "@/components/shared/Money";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,9 +25,9 @@ import {
   listExpenses,
   deleteExpense,
   type ExpenseCategory,
-} from "@/services/expenses";
-import { listProperties } from "@/services/properties";
-import { useTranslation } from "@/i18n";
+} from "@/features/expenses/services/expenses";
+import { listProperties } from "@/features/properties/services/properties";
+import { useTranslation } from "@/shared/i18n";
 
 export const Route = createFileRoute("/_authenticated/expenses")({
   head: () => ({ meta: [{ title: "Expenses — Profito" }] }),
