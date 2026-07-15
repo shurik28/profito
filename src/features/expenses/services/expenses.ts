@@ -28,7 +28,10 @@ export async function listExpenses(params?: {
   if (u.user) {
     await supabase.rpc("process_recurring_expenses", { p_user_id: u.user.id });
   }
-  let q = supabase.from("expenses").select("*").order("spent_on", { ascending: false });
+  let q = supabase
+    .from("expenses")
+    .select("*, tax_category:tax_categories(default_name)")
+    .order("spent_on", { ascending: false });
   if (params?.propertyId) q = q.eq("property_id", params.propertyId);
   if (params?.from) q = q.gte("spent_on", params.from);
   if (params?.to) q = q.lte("spent_on", params.to);
@@ -37,14 +40,12 @@ export async function listExpenses(params?: {
   return data ?? [];
 }
 
-export async function createExpense(input: Omit<ExpenseInsert, "user_id">) {
+export async function createExpense(input: Omit<ExpenseInsert, "id" | "created_at" | "user_id">) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
-  const { data, error } = await supabase
-    .from("expenses")
-    .insert({ ...input, user_id: u.user.id })
-    .select()
-    .single();
+  // @ts-expect-error tax_category_id added in migration, will be typed after generation
+  const payload = { ...input, user_id: u.user.id, tax_category_id: input.tax_category_id };
+  const { data, error } = await supabase.from("expenses").insert(payload).select().single();
   if (error) throw error;
 
   createEvent({
@@ -91,6 +92,8 @@ export async function createRecurringExpense(input: Omit<RecurringExpenseInsert,
     recurring: true,
     metadata: { recurring_expense_id: data.id },
     notes: data.notes,
+    // @ts-expect-error tax_category_id added in migration
+    tax_category_id: (input as any).tax_category_id,
   });
 
   createEvent({

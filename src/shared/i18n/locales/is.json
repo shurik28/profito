@@ -1,0 +1,41 @@
+{
+  "translation": {
+    "common": {
+      "loading": "Hleður...",
+      "save": "Vista",
+      "cancel": "Hætta við",
+      "edit": "Breyta",
+      "delete": "Eyða",
+      "add": "Bæta við",
+      "dashboard": "Mælaborð",
+      "properties": "Fasteignir",
+      "analytics": "Greiningar",
+      "settings": "Stillingar"
+    },
+    "dashboard": {
+      "title": "Yfirlit Eignasafns",
+      "totalIncome": "Heildartekjur",
+      "totalExpenses": "Heildargjöld",
+      "netCashFlow": "Hreint Sjóðstreymi",
+      "occupancyRate": "Nýtingarhlutfall"
+    },
+    "properties": {
+      "title": "Fasteignir",
+      "addProperty": "Bæta við Fasteign",
+      "address": "Heimilisfang",
+      "type": "Tegund Fasteignar",
+      "area": "Stærð (fm)",
+      "buildYear": "Byggingarár",
+      "epcRating": "Orkuflokkur (EPC)",
+      "purchasePrice": "Kaupverð",
+      "improvements": "Umbætur",
+      "currentRent": "Núverandi Leiga"
+    },
+    "compliance": {
+      "title": "Skattar og Reglur",
+      "taxReport": "Skattaskýrsla",
+      "generateReport": "Búa til Skýrslu",
+      "skatturinnCategories": "Skatturinn Flokkar"
+    }
+  }
+}

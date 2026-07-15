@@ -30,21 +30,13 @@ import {
   createRecurringExpense,
   type ExpenseCategory,
 } from "@/features/expenses/services/expenses";
+import { listTaxCategories } from "@/features/expenses/services/tax";
 import { listProperties } from "@/features/properties/services/properties";
-import { useTranslation, t } from "@/shared/i18n";
+import { useTranslation, t, type TranslationKey } from "@/shared/i18n";
 
 const schema = z.object({
   amount: z.coerce.number().positive("Amount must be greater than 0"),
-  category: z.enum([
-    "utilities",
-    "repairs",
-    "insurance",
-    "taxes",
-    "mortgage",
-    "furniture",
-    "maintenance",
-    "other",
-  ]),
+  tax_category_id: z.string().uuid("Please select a valid tax category"),
   spent_on: z.string().min(1),
   property_id: z.string().nullable(),
   frequency: z.enum(["one_time", "monthly", "quarterly", "yearly"]).default("one_time"),
@@ -62,9 +54,15 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
     enabled: open,
   });
 
+  const { data: taxCategories = [] } = useQuery({
+    queryKey: ["taxCategories"],
+    queryFn: listTaxCategories,
+    enabled: open,
+  });
+
   const today = new Date().toISOString().slice(0, 10);
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState<ExpenseCategory>("utilities");
+  const [taxCategoryId, setTaxCategoryId] = useState<string>("");
   const [spentOn, setSpentOn] = useState(today);
   const [propertyId, setPropertyId] = useState<string>("none");
   const [frequency, setFrequency] = useState<"one_time" | "monthly" | "quarterly" | "yearly">(
@@ -76,7 +74,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
     mutationFn: async () => {
       const parsed = schema.safeParse({
         amount,
-        category,
+        tax_category_id: taxCategoryId,
         spent_on: spentOn,
         property_id: propertyId === "none" ? null : propertyId,
         frequency,
@@ -84,10 +82,20 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
 
+      const taxCat = taxCategories.find((tc) => tc.id === parsed.data.tax_category_id);
+      const nameKey = taxCat?.name_key || "";
+      let legacyCategory: ExpenseCategory = "other";
+      if (nameKey.includes("utilities")) legacyCategory = "utilities";
+      else if (nameKey.includes("insurance")) legacyCategory = "insurance";
+      else if (nameKey.includes("maintenance")) legacyCategory = "maintenance";
+      else if (nameKey.includes("property_tax")) legacyCategory = "taxes";
+
       if (parsed.data.frequency === "one_time") {
         return createExpense({
           amount: parsed.data.amount,
-          category: parsed.data.category,
+          category: legacyCategory,
+          // @ts-expect-error adding dynamically
+          tax_category_id: parsed.data.tax_category_id,
           spent_on: parsed.data.spent_on,
           property_id: parsed.data.property_id,
           recurring: false,
@@ -97,7 +105,9 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       } else {
         return createRecurringExpense({
           amount: parsed.data.amount,
-          category: parsed.data.category,
+          category: legacyCategory,
+          // @ts-expect-error adding dynamically
+          tax_category_id: parsed.data.tax_category_id,
           frequency: parsed.data.frequency as "monthly" | "quarterly" | "yearly",
           start_date: parsed.data.spent_on,
           last_generated_date: parsed.data.spent_on,
@@ -155,28 +165,32 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Category</Label>
-            <Select value={category} onValueChange={(v) => setCategory(v as ExpenseCategory)}>
+            <Label>{t("dialog.taxCategory" as TranslationKey)}</Label>
+            <Select value={taxCategoryId} onValueChange={setTaxCategoryId}>
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Select a tax category..." />
               </SelectTrigger>
               <SelectContent>
-                {EXPENSE_CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c.charAt(0).toUpperCase() + c.slice(1)}
-                  </SelectItem>
-                ))}
+                {taxCategories.map((c) => {
+                  const translated = t(c.name_key as TranslationKey);
+                  const label = translated === c.name_key ? c.default_name : translated;
+                  return (
+                    <SelectItem key={c.id} value={c.id}>
+                      {label}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Property</Label>
+            <Label>{t("dialog.property" as TranslationKey)}</Label>
             <Select value={propertyId} onValueChange={setPropertyId}>
               <SelectTrigger>
-                <SelectValue placeholder="Unassigned" />
+                <SelectValue placeholder={t("dialog.unassigned" as TranslationKey)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Unassigned</SelectItem>
+                <SelectItem value="none">{t("dialog.unassigned" as TranslationKey)}</SelectItem>
                 {properties.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
@@ -186,7 +200,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Repeat this expense</Label>
+            <Label>{t("dialog.repeat" as TranslationKey)}</Label>
             <Select
               value={frequency}
               onValueChange={(v) =>
@@ -197,10 +211,10 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="one_time">One Time</SelectItem>
-                <SelectItem value="monthly">Monthly</SelectItem>
-                <SelectItem value="quarterly">Quarterly</SelectItem>
-                <SelectItem value="yearly">Yearly</SelectItem>
+                <SelectItem value="one_time">{t("dialog.oneTime" as TranslationKey)}</SelectItem>
+                <SelectItem value="monthly">{t("dialog.monthly" as TranslationKey)}</SelectItem>
+                <SelectItem value="quarterly">{t("dialog.quarterly" as TranslationKey)}</SelectItem>
+                <SelectItem value="yearly">{t("dialog.yearly" as TranslationKey)}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -219,7 +233,9 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               {t("dialog.cancel")}
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save expense"}
+              {mutation.isPending
+                ? t("dialog.saving" as TranslationKey)
+                : t("dialog.saveExpense" as TranslationKey)}
             </Button>
           </DialogFooter>
         </form>

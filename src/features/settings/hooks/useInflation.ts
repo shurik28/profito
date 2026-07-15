@@ -3,7 +3,11 @@
 // Never for property or portfolio value calculations.
 
 import { useQuery } from "@tanstack/react-query";
-import { getInflationRate, getInflationRates, type InflationRecord } from "@/features/settings/services/inflation";
+import {
+  getInflationRate,
+  getInflationRates,
+  type InflationRecord,
+} from "@/features/settings/services/inflation";
 
 /**
  * Hook for a single country's latest inflation record.

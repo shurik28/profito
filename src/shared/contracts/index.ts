@@ -6,3 +6,5 @@
  */
 export { propertyContracts } from "./property";
 export { authContracts } from "./auth";
+export { transactionContracts } from "./transaction";
+export { taxCategoryContracts } from "./tax";

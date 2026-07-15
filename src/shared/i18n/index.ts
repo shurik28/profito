@@ -3,10 +3,11 @@
 
 import { en } from "./en";
 import { uk } from "./uk";
+import { is } from "./is";
 
-export type Locale = "en" | "uk";
+export type Locale = "en" | "uk" | "is";
 
-const dictionaries: Record<Locale, Record<string, string>> = { en, uk };
+const dictionaries: Record<Locale, Record<string, string>> = { en, uk, is };
 
 export type TranslationKey = keyof typeof en;
 
@@ -15,7 +16,7 @@ const listeners = new Set<() => void>();
 
 if (typeof window !== "undefined") {
   const stored = window.localStorage.getItem("profito.locale");
-  if (stored === "en" || stored === "uk") currentLocale = stored;
+  if (stored === "en" || stored === "uk" || stored === "is") currentLocale = stored as Locale;
 }
 
 export function getLocale(): Locale {
@@ -54,9 +55,11 @@ export function useTranslation() {
     () => currentLocale,
     () => "en" as Locale,
   );
-  return { t, locale, setLocale, bcp47: locale === "uk" ? "uk-UA" : "en-US" };
+  return { t, locale, setLocale, bcp47: bcp47For(locale) };
 }
 
 export function bcp47For(locale: Locale): string {
-  return locale === "uk" ? "uk-UA" : "en-US";
+  if (locale === "uk") return "uk-UA";
+  if (locale === "is") return "is-IS";
+  return "en-US";
 }

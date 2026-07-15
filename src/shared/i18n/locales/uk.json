@@ -1,0 +1,41 @@
+{
+  "translation": {
+    "common": {
+      "loading": "Завантаження...",
+      "save": "Зберегти",
+      "cancel": "Скасувати",
+      "edit": "Редагувати",
+      "delete": "Видалити",
+      "add": "Додати",
+      "dashboard": "Дашборд",
+      "properties": "Нерухомість",
+      "analytics": "Аналітика",
+      "settings": "Налаштування"
+    },
+    "dashboard": {
+      "title": "Огляд Портфоліо",
+      "totalIncome": "Загальний Дохід",
+      "totalExpenses": "Загальні Витрати",
+      "netCashFlow": "Чистий Грошовий Потік",
+      "occupancyRate": "Заповненість"
+    },
+    "properties": {
+      "title": "Нерухомість",
+      "addProperty": "Додати об'єкт",
+      "address": "Адреса",
+      "type": "Тип об'єкта",
+      "area": "Площа (кв.м)",
+      "buildYear": "Рік побудови",
+      "epcRating": "Енергоефективність (EPC)",
+      "purchasePrice": "Вартість купівлі",
+      "improvements": "Вартість покращень",
+      "currentRent": "Поточна оренда"
+    },
+    "compliance": {
+      "title": "Податки та Звіти",
+      "taxReport": "Податковий звіт",
+      "generateReport": "Згенерувати звіт",
+      "skatturinnCategories": "Категорії Skatturinn"
+    }
+  }
+}

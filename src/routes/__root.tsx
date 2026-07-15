@@ -11,6 +11,8 @@ import { useEffect } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/shared/supabase/client";
+import "@/shared/i18n/config";
+import { useTranslation } from "react-i18next";
 import appCss from "../styles.css?url";
 import faviconAsset from "@/assets/favicon.ico.asset.json";
 import logoAsset from "@/assets/profito-logo.svg.asset.json";
@@ -140,8 +142,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation();
   return (
-    <html lang="en">
+    <html lang={i18n.language || "en"}>
       <head>
         <HeadContent />
       </head>

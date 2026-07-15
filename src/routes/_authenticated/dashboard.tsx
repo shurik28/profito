@@ -28,9 +28,13 @@ import { PropertyCard } from "@/features/properties/components/PropertyCard";
 import { ActivityTimeline } from "@/features/dashboard/components/ActivityTimeline";
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
+import { AppreciationChart } from "@/features/analytics/components/charts/AppreciationChart";
 import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
 import { VerifyEmailBanner } from "@/components/shared/VerifyEmailBanner";
-import { UpdateRentDialog, type RentPeriod } from "@/features/properties/components/UpdateRentDialog";
+import {
+  UpdateRentDialog,
+  type RentPeriod,
+} from "@/features/properties/components/UpdateRentDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -734,6 +738,14 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             💡 {t("dash.tipsGen")}
           </div>
         </div>
+      </div>
+
+      {/* 3.5 Appreciation Chart */}
+      <div className="rounded-3xl border bg-card p-6 shadow-sm">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+          {t("dash.valueVsYield") || "Asset Value & Yield"}
+        </h4>
+        <AppreciationChart property={p} />
       </div>
 
       {/* 4. Recent Activity Timeline */}

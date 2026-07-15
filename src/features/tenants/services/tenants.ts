@@ -1,0 +1,99 @@
+import { supabase } from "@/shared/supabase/client";
+
+export type Tenant = {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string | null;
+  phone?: string | null;
+  property_id?: string | null;
+  documents?: { path: string; name: string }[];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TenantInsert = Omit<Tenant, "id" | "user_id" | "created_at" | "updated_at">;
+
+export type Lease = {
+  id: string;
+  property_id: string;
+  tenant_id: string;
+  user_id: string;
+  start_date: string;
+  end_date: string | null;
+  rent_amount: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LeaseInsert = Omit<Lease, "id" | "user_id" | "created_at" | "updated_at">;
+
+export async function listTenants(): Promise<Tenant[]> {
+  const { data, error } = await supabase.from("tenants").select("*").order("name");
+  if (error) throw error;
+  return (data as unknown) as Tenant[];
+}
+
+export async function getTenant(id: string): Promise<Tenant | null> {
+  const { data, error } = await supabase.from("tenants").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as unknown) as Tenant | null;
+}
+
+export async function createTenant(input: TenantInsert): Promise<Tenant> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("tenants")
+    .insert({ ...input, user_id: u.user.id })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return (data as unknown) as Tenant;
+}
+
+export async function updateTenant(id: string, input: Partial<TenantInsert>): Promise<Tenant> {
+  const { data, error } = await supabase
+    .from("tenants")
+    .update({ ...input, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return (data as unknown) as Tenant;
+}
+
+export async function deleteTenant(id: string): Promise<void> {
+  const { error } = await supabase.from("tenants").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function listLeases(propertyId?: string): Promise<Lease[]> {
+  let query = supabase.from("leases").select("*").order("start_date", { ascending: false });
+  if (propertyId) {
+    query = query.eq("property_id", propertyId);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createLease(input: LeaseInsert): Promise<Lease> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("leases")
+    .insert({ ...input, user_id: u.user.id })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}

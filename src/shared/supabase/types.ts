@@ -6,44 +6,108 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       country_inflation: {
         Row: {
           country_code: string;
           country_name: string;
-          created_at: string;
           id: string;
           inflation_rate: number;
+          is_manual_override: boolean;
           month: number;
-          source: string | null;
+          source: string;
           updated_at: string;
-          value: number;
           year: number;
         };
         Insert: {
           country_code: string;
           country_name: string;
-          created_at?: string;
           id?: string;
-          inflation_rate?: number;
+          inflation_rate: number;
+          is_manual_override?: boolean;
           month: number;
-          source?: string | null;
+          source: string;
           updated_at?: string;
-          value: number;
           year: number;
         };
         Update: {
           country_code?: string;
           country_name?: string;
-          created_at?: string;
           id?: string;
           inflation_rate?: number;
+          is_manual_override?: boolean;
           month?: number;
-          source?: string | null;
+          source?: string;
           updated_at?: string;
-          value?: number;
           year?: number;
+        };
+        Relationships: [];
+      };
+      leases: {
+        Row: {
+          id: string;
+          property_id: string;
+          tenant_id: string;
+          user_id: string;
+          start_date: string;
+          end_date: string | null;
+          rent_amount: number;
+          currency: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          property_id: string;
+          tenant_id: string;
+          user_id: string;
+          start_date: string;
+          end_date?: string | null;
+          rent_amount: number;
+          currency?: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          property_id?: string;
+          tenant_id?: string;
+          user_id?: string;
+          start_date?: string;
+          end_date?: string | null;
+          rent_amount?: number;
+          currency?: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -59,6 +123,7 @@ export type Database = {
           property_id: string | null;
           recurring: boolean;
           spent_on: string;
+          tax_category_id: string | null;
           user_id: string;
         };
         Insert: {
@@ -72,6 +137,7 @@ export type Database = {
           property_id?: string | null;
           recurring?: boolean;
           spent_on?: string;
+          tax_category_id?: string | null;
           user_id: string;
         };
         Update: {
@@ -85,6 +151,7 @@ export type Database = {
           property_id?: string | null;
           recurring?: boolean;
           spent_on?: string;
+          tax_category_id?: string | null;
           user_id?: string;
         };
         Relationships: [
@@ -93,6 +160,13 @@ export type Database = {
             columns: ["property_id"];
             isOneToOne: false;
             referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_tax_category_id_fkey";
+            columns: ["tax_category_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_categories";
             referencedColumns: ["id"];
           },
         ];
@@ -178,7 +252,15 @@ export type Database = {
           title?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "investment_events_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       mortgages: {
         Row: {
@@ -257,11 +339,17 @@ export type Database = {
       properties: {
         Row: {
           address: string | null;
+          area: number | null;
           area_sqm: number | null;
+          bedrooms: number | null;
+          build_year: number | null;
           city: string | null;
           country: string | null;
           created_at: string;
+          currency: string;
           current_value: number | null;
+          documents: Json;
+          epc_rating: string | null;
           estimated_monthly_rent: number | null;
           estimated_value: number | null;
           furnished: boolean | null;
@@ -283,11 +371,17 @@ export type Database = {
         };
         Insert: {
           address?: string | null;
+          area?: number | null;
           area_sqm?: number | null;
+          bedrooms?: number | null;
+          build_year?: number | null;
           city?: string | null;
           country?: string | null;
           created_at?: string;
+          currency?: string;
           current_value?: number | null;
+          documents?: Json;
+          epc_rating?: string | null;
           estimated_monthly_rent?: number | null;
           estimated_value?: number | null;
           furnished?: boolean | null;
@@ -309,11 +403,17 @@ export type Database = {
         };
         Update: {
           address?: string | null;
+          area?: number | null;
           area_sqm?: number | null;
+          bedrooms?: number | null;
+          build_year?: number | null;
           city?: string | null;
           country?: string | null;
           created_at?: string;
+          currency?: string;
           current_value?: number | null;
+          documents?: Json;
+          epc_rating?: string | null;
           estimated_monthly_rent?: number | null;
           estimated_value?: number | null;
           furnished?: boolean | null;
@@ -339,49 +439,138 @@ export type Database = {
         Row: {
           amount: number;
           category: Database["public"]["Enums"]["expense_category"];
-          created_at: string;
-          frequency: Database["public"]["Enums"]["recurring_frequency"];
+          created_at: string | null;
+          frequency: string;
           id: string;
           last_generated_date: string;
-          metadata: Json;
           notes: string | null;
           property_id: string | null;
           start_date: string;
-          status: Database["public"]["Enums"]["recurring_status"];
-          updated_at: string;
+          status: string;
+          tax_category_id: string | null;
+          updated_at: string | null;
           user_id: string;
         };
         Insert: {
           amount: number;
-          category?: Database["public"]["Enums"]["expense_category"];
-          created_at?: string;
-          frequency?: Database["public"]["Enums"]["recurring_frequency"];
+          category: Database["public"]["Enums"]["expense_category"];
+          created_at?: string | null;
+          frequency: string;
           id?: string;
-          last_generated_date?: string;
-          metadata?: Json;
+          last_generated_date: string;
           notes?: string | null;
           property_id?: string | null;
-          start_date?: string;
-          status?: Database["public"]["Enums"]["recurring_status"];
-          updated_at?: string;
+          start_date: string;
+          status?: string;
+          tax_category_id?: string | null;
+          updated_at?: string | null;
           user_id: string;
         };
         Update: {
           amount?: number;
           category?: Database["public"]["Enums"]["expense_category"];
-          created_at?: string;
-          frequency?: Database["public"]["Enums"]["recurring_frequency"];
+          created_at?: string | null;
+          frequency?: string;
           id?: string;
           last_generated_date?: string;
-          metadata?: Json;
           notes?: string | null;
           property_id?: string | null;
           start_date?: string;
-          status?: Database["public"]["Enums"]["recurring_status"];
-          updated_at?: string;
+          status?: string;
+          tax_category_id?: string | null;
+          updated_at?: string | null;
           user_id?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_expenses_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recurring_expenses_tax_category_id_fkey";
+            columns: ["tax_category_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tax_categories: {
+        Row: {
+          created_at: string;
+          default_name: string;
+          description: string | null;
+          id: string;
+          is_deductible: boolean;
+          name_key: string;
+        };
+        Insert: {
+          created_at?: string;
+          default_name: string;
+          description?: string | null;
+          id?: string;
+          is_deductible?: boolean;
+          name_key: string;
+        };
+        Update: {
+          created_at?: string;
+          default_name?: string;
+          description?: string | null;
+          id?: string;
+          is_deductible?: boolean;
+          name_key?: string;
+        };
         Relationships: [];
+      };
+      tenants: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          email: string | null;
+          phone: string | null;
+          property_id: string | null;
+          documents: Json;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          property_id?: string | null;
+          documents?: Json;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          email?: string | null;
+          phone?: string | null;
+          property_id?: string | null;
+          documents?: Json;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tenants_property_id_fkey";
+            columns: ["property_id"];
+            isOneToOne: false;
+            referencedRelation: "properties";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: {
@@ -403,10 +592,8 @@ export type Database = {
         | "furniture"
         | "maintenance"
         | "other";
-      expense_frequency: "monthly" | "yearly";
+      expense_frequency: "monthly" | "yearly" | "quarterly";
       income_source: "rent" | "other";
-      recurring_frequency: "monthly" | "quarterly" | "yearly";
-      recurring_status: "active" | "paused";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -530,6 +717,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       expense_category: [
@@ -542,10 +732,8 @@ export const Constants = {
         "maintenance",
         "other",
       ],
-      expense_frequency: ["monthly", "yearly"],
+      expense_frequency: ["monthly", "yearly", "quarterly"],
       income_source: ["rent", "other"],
-      recurring_frequency: ["monthly", "quarterly", "yearly"],
-      recurring_status: ["active", "paused"],
     },
   },
 } as const;

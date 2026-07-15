@@ -1,6 +1,15 @@
-import { listExpenses, getUpcomingExpenses, type Expense, type RecurringExpense } from "@/features/expenses/services/expenses";
+import {
+  listExpenses,
+  getUpcomingExpenses,
+  type Expense,
+  type RecurringExpense,
+} from "@/features/expenses/services/expenses";
 import { listIncome, type Income } from "@/features/expenses/services/income";
-import { listProperties, type Property, getActiveRent } from "@/features/properties/services/properties";
+import {
+  listProperties,
+  type Property,
+  getActiveRent,
+} from "@/features/properties/services/properties";
 import { listEvents, type InvestmentEvent } from "@/features/dashboard/services/events";
 import { roi as roiFn } from "@/features/analytics/logic/finance";
 

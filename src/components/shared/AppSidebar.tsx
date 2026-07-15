@@ -1,5 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Building2, Receipt, LineChart, Calculator, Settings } from "lucide-react";
+import {
+  LayoutDashboard,
+  Building2,
+  Receipt,
+  LineChart,
+  Calculator,
+  Settings,
+  Users,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,6 +26,7 @@ import { useTranslation, type TranslationKey } from "@/shared/i18n";
 const items: { url: string; icon: typeof LayoutDashboard; key: TranslationKey }[] = [
   { url: "/dashboard", icon: LayoutDashboard, key: "nav.dashboard" },
   { url: "/properties", icon: Building2, key: "nav.properties" },
+  { url: "/tenants", icon: Users, key: "nav.tenants" },
   { url: "/expenses", icon: Receipt, key: "nav.expenses" },
   { url: "/analytics", icon: LineChart, key: "nav.analytics" },
   { url: "/calculator", icon: Calculator, key: "nav.calculator" },

@@ -22,7 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { updateProperty, type Property, type PropertyValueRecord } from "@/features/properties/services/properties";
+import {
+  updateProperty,
+  type Property,
+  type PropertyValueRecord,
+} from "@/features/properties/services/properties";
 import { useTranslation, t } from "@/shared/i18n";
 
 export function UpdatePropertyValueDialog({

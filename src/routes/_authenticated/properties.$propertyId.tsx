@@ -34,8 +34,14 @@ import { SectionCard } from "@/components/shared/SectionCard";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { Money } from "@/components/shared/Money";
 import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
-import { PropertyPhotoGallery, PhotoUploadButton } from "@/features/properties/components/PropertyPhotoGallery";
-import { UpdateRentDialog, type RentPeriod } from "@/features/properties/components/UpdateRentDialog";
+import {
+  PropertyPhotoGallery,
+  PhotoUploadButton,
+} from "@/features/properties/components/PropertyPhotoGallery";
+import {
+  UpdateRentDialog,
+  type RentPeriod,
+} from "@/features/properties/components/UpdateRentDialog";
 import { HealthScoreBadge } from "@/features/properties/components/HealthScoreBadge";
 import { PropertyCompleteness } from "@/features/properties/components/PropertyCompleteness";
 import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
@@ -71,7 +77,11 @@ import {
   updateProperty,
   getActiveRent,
 } from "@/features/properties/services/properties";
-import { listExpenses, getUpcomingExpenses, type Expense } from "@/features/expenses/services/expenses";
+import {
+  listExpenses,
+  getUpcomingExpenses,
+  type Expense,
+} from "@/features/expenses/services/expenses";
 import { listIncome, createIncome } from "@/features/expenses/services/income";
 import { listEvents } from "@/features/dashboard/services/events";
 import { getMortgageByProperty } from "@/features/properties/services/mortgages";
@@ -97,7 +107,9 @@ function QuickPhotoDialog({
   open,
   onOpenChange,
 }: {
-  property: NonNullable<Awaited<ReturnType<typeof import("@/features/properties/services/properties").getProperty>>>;
+  property: NonNullable<
+    Awaited<ReturnType<typeof import("@/features/properties/services/properties").getProperty>>
+  >;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {

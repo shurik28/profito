@@ -39,11 +39,7 @@ export default defineConfig(({ mode }) => {
       host: "::",
       port: 8080,
       watch: {
-        ignored: [
-          "**/routeTree.gen.ts",
-          "**/.cache/**",
-          "**/dist/**",
-        ],
+        ignored: ["**/routeTree.gen.ts", "**/.cache/**", "**/dist/**"],
       },
     },
     optimizeDeps: {

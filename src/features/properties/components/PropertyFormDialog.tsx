@@ -60,41 +60,56 @@ import {
   getMortgageByProperty,
   upsertMortgageForProperty,
 } from "@/features/properties/services/mortgages";
+import { uploadDocument } from "@/features/documents/services/documents";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   address: z.string().trim().max(240).optional(),
-  property_type: z.enum(["apartment", "house", "studio", "commercial", "land", "other"]).optional(),
+  property_type: z
+    .enum([
+      "apartment",
+      "house",
+      "studio",
+      "commercial",
+      "garage",
+      "office",
+      "warehouse",
+      "land",
+      "other",
+    ])
+    .optional(),
   country: z.string().trim().max(80).optional(),
   city: z.string().trim().max(120).optional(),
   area_sqm: z.coerce.number().min(0).optional(),
   rooms: z.coerce.number().int().min(0).optional(),
+  bedrooms: z.coerce.number().int().min(0).optional(),
+  build_year: z.coerce.number().int().min(1000).max(2100).optional(),
+  epc_rating: z.string().trim().toUpperCase().max(10).optional(),
   furnished: z.boolean().optional(),
   renovation_level: z.enum(["needs_renovation", "basic", "modern", "premium"]).optional(),
   usage_status: z.enum(["rented", "vacant", "personal", "renovating", "not_ready"]).optional(),
   purchase_date: z.string().optional(),
   purchase_price: z.coerce.number().min(0),
+  currency: z.string().length(3).optional(),
   renovation_cost: z.coerce.number().min(0).optional(),
   estimated_monthly_rent: z.coerce.number().min(0).optional(),
   rental_start_date: z.string().optional(),
   notes: z.string().trim().max(2000).optional(),
 });
 
-const PROPERTY_TYPES: { value: PropertyType; label: string }[] = [
-  { value: "apartment", label: "Apartment" },
-  { value: "house", label: "House" },
-  { value: "studio", label: "Studio" },
-  { value: "commercial", label: "Commercial" },
-  { value: "land", label: "Land" },
-  { value: "other", label: "Other" },
+const PROPERTY_TYPES: PropertyType[] = [
+  "apartment",
+  "house",
+  "studio",
+  "commercial",
+  "garage",
+  "office",
+  "warehouse",
+  "land",
+  "other",
 ];
 
-const RENOVATION_LEVELS: { value: RenovationLevel; label: string; desc: string }[] = [
-  { value: "needs_renovation", label: "Needs renovation", desc: "Outdated, requires work" },
-  { value: "basic", label: "Basic", desc: "Functional, simple finishes" },
-  { value: "modern", label: "Modern", desc: "Recently updated" },
-  { value: "premium", label: "Premium", desc: "High-end finishes" },
-];
+const RENOVATION_LEVELS: RenovationLevel[] = ["needs_renovation", "basic", "modern", "premium"];
 
 const EDIT_STEPS = [
   {
@@ -133,10 +148,14 @@ export function PropertyFormDialog({
   const setOpen = onOpenChange ?? setInternalOpen;
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const currency = useCurrency();
-  const symbol = { USD: "$", EUR: "€", ISK: "kr" }[currency] ?? "$";
+  const profileCurrency = useCurrency();
+  const [propertyCurrency, setPropertyCurrency] = useState(
+    property?.currency ?? profileCurrency ?? "ISK",
+  );
+  const symbol = { USD: "$", EUR: "€", ISK: "kr", GBP: "£" }[propertyCurrency] ?? propertyCurrency;
   const [step, setStep] = useState(0);
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
+  const [showTenantPrompt, setShowTenantPrompt] = useState<Property | null>(null);
 
   const { t } = useTranslation();
   const [name, setName] = useState(property?.name ?? "");
@@ -169,6 +188,13 @@ export function PropertyFormDialog({
   }, [country]);
   const [areaSqm, setAreaSqm] = useState(property?.area_sqm?.toString() ?? "");
   const [rooms, setRooms] = useState(property?.rooms?.toString() ?? "");
+  const [bedrooms, setBedrooms] = useState(property?.bedrooms?.toString() ?? "");
+  const [documents, setDocuments] = useState<{ path: string; name: string }[]>(
+    Array.isArray(property?.documents) ? property.documents : [],
+  );
+  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [buildYear, setBuildYear] = useState(property?.build_year?.toString() ?? "");
+  const [epcRating, setEpcRating] = useState(property?.epc_rating ?? "");
   const [furnished, setFurnished] = useState<boolean>(property?.furnished ?? false);
   const [renovationLevel, setRenovationLevel] = useState<RenovationLevel | undefined>(
     (property?.renovation_level as RenovationLevel | undefined) ?? undefined,
@@ -229,10 +255,15 @@ export function PropertyFormDialog({
     setIsCustomCity(customCity);
     setAreaSqm(property?.area_sqm?.toString() ?? "");
     setRooms(property?.rooms?.toString() ?? "");
+    setBedrooms(property?.bedrooms?.toString() ?? "");
+    setDocuments(Array.isArray(property?.documents) ? property.documents : []);
+    setBuildYear(property?.build_year?.toString() ?? "");
+    setEpcRating(property?.epc_rating ?? "");
     setFurnished(property?.furnished ?? false);
     setRenovationLevel((property?.renovation_level as RenovationLevel | undefined) ?? undefined);
     setPurchaseDate(property?.purchase_date ?? "");
     setPurchasePrice(property?.purchase_price?.toString() ?? "");
+    setPropertyCurrency(property?.currency ?? profileCurrency ?? "ISK");
     setRenovationCost(property?.renovation_cost?.toString() ?? "0");
     setEstimatedRent(property?.estimated_monthly_rent?.toString() ?? "");
     setRentalStartDate(property?.rental_start_date ?? "");
@@ -282,11 +313,15 @@ export function PropertyFormDialog({
         city: city.trim() || undefined,
         area_sqm: areaSqm.trim() ? Number(areaSqm) : undefined,
         rooms: rooms.trim() ? Number(rooms) : undefined,
+        bedrooms: bedrooms.trim() ? Number(bedrooms) : undefined,
+        build_year: buildYear.trim() ? Number(buildYear) : undefined,
+        epc_rating: epcRating.trim() ? epcRating.toUpperCase() : undefined,
         furnished,
         renovation_level: renovationLevel,
         usage_status: usageStatus,
         purchase_date: purchaseDate || undefined,
         purchase_price: purchasePrice.trim() ? Number(purchasePrice) : 0,
+        currency: propertyCurrency,
         renovation_cost: renovationCost.trim() ? Number(renovationCost) : 0,
         estimated_monthly_rent: estimatedRent.trim() ? Number(estimatedRent) : undefined,
         rental_start_date: rentalStartDate || undefined,
@@ -304,11 +339,16 @@ export function PropertyFormDialog({
         city: d.city ?? null,
         area_sqm: d.area_sqm ?? null,
         rooms: d.rooms ?? null,
+        bedrooms: d.bedrooms ?? null,
+        documents,
+        build_year: d.build_year ?? null,
+        epc_rating: d.epc_rating ?? null,
         furnished: d.furnished ?? false,
         renovation_level: d.renovation_level ?? null,
         usage_status: d.usage_status ?? null,
         purchase_date: d.purchase_date ?? null,
         purchase_price: d.purchase_price,
+        currency: d.currency ?? "ISK",
         renovation_cost: d.renovation_cost,
         current_value: d.purchase_price,
         estimated_value: d.purchase_price,
@@ -366,9 +406,15 @@ export function PropertyFormDialog({
       qc.invalidateQueries({ queryKey: ["property", savedProperty.id] });
       qc.invalidateQueries({ queryKey: ["mortgage", savedProperty.id] });
       qc.invalidateQueries({ queryKey: ["mortgage", property?.id] });
-      toast.success(property ? t("toast.propUpdated") : t("toast.propAdded"));
-      setOpen(false);
-      setStep(0);
+
+      if (!property) {
+        toast.success(t("toast.propAdded"));
+        setShowTenantPrompt(savedProperty);
+      } else {
+        toast.success(t("toast.propUpdated"));
+        setOpen(false);
+        setStep(0);
+      }
     },
 
     onError: (e: Error) => toast.error(e.message),
@@ -386,6 +432,44 @@ export function PropertyFormDialog({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  if (showTenantPrompt) {
+    return (
+      <AlertDialog
+        open={true}
+        onOpenChange={(o) => {
+          if (!o) {
+            setShowTenantPrompt(null);
+            setOpen(false);
+            setStep(0);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Property added successfully! 🎉</AlertDialogTitle>
+            <AlertDialogDescription>
+              Would you like to add a tenant to <strong>{showTenantPrompt.name}</strong> now? You
+              can easily track lease periods, documents, and contacts.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Maybe later</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowTenantPrompt(null);
+                setOpen(false);
+                setStep(0);
+                navigate({ to: "/tenants" });
+              }}
+            >
+              Add Tenant
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -433,7 +517,10 @@ export function PropertyFormDialog({
               <div className="space-y-1.5">
                 <Label>What type is it?</Label>
                 <PillGroup
-                  options={PROPERTY_TYPES}
+                  options={PROPERTY_TYPES.map((pt) => ({
+                    value: pt,
+                    label: t(`prop.type.${pt}` as TranslationKey),
+                  }))}
                   value={propertyType}
                   onChange={setPropertyType}
                 />
@@ -577,13 +664,63 @@ export function PropertyFormDialog({
                           : "hover:bg-muted/50",
                       )}
                     >
-                      <span className="font-medium">{USAGE_STATUS_LABELS[value]}</span>
+                      <span className="font-medium">
+                        {t(`prop.usage.${value}` as TranslationKey)}
+                      </span>
                     </button>
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Profito won't guess — pick the one that matches today.
                 </p>
+                <div className="space-y-1.5">
+                  <Label>Documents</Label>
+                  <p className="text-xs text-muted-foreground">{t("dialog.documentsHelper")}</p>
+                  <div className="flex flex-col gap-2">
+                    {documents.map((doc, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                      >
+                        <span className="truncate">{doc.name}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => setDocuments((prev) => prev.filter((_, idx) => idx !== i))}
+                        >
+                          <Trash2 className="size-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="file"
+                        disabled={isUploadingDoc}
+                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            setIsUploadingDoc(true);
+                            const res = await uploadDocument(file, "properties");
+                            setDocuments((prev) => [...prev, res]);
+                          } catch (err: any) {
+                            toast.error(err.message);
+                          } finally {
+                            setIsUploadingDoc(false);
+                            e.target.value = "";
+                          }
+                        }}
+                      />
+                      {isUploadingDoc && (
+                        <span className="text-sm text-muted-foreground">
+                          {t("dialog.uploading")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </Section>
           )}
@@ -592,18 +729,31 @@ export function PropertyFormDialog({
             <Section title="What is the investment picture?">
               <div className="space-y-1.5">
                 <Label htmlFor="pp">What did you pay?</Label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                    {symbol}
-                  </span>
-                  <Input
-                    id="pp"
-                    inputMode="decimal"
-                    value={purchasePrice}
-                    onChange={(e) => setPurchasePrice(e.target.value)}
-                    placeholder="0"
-                    className="pl-7"
-                  />
+                <div className="flex gap-2">
+                  <Select value={propertyCurrency} onValueChange={setPropertyCurrency}>
+                    <SelectTrigger className="w-[100px] shrink-0 rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      <SelectItem value="ISK">ISK</SelectItem>
+                      <SelectItem value="EUR">EUR</SelectItem>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="GBP">GBP</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="relative flex-1">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                      {symbol}
+                    </span>
+                    <Input
+                      id="pp"
+                      inputMode="decimal"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      placeholder="0"
+                      className="pl-7"
+                    />
+                  </div>
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -758,6 +908,38 @@ export function PropertyFormDialog({
                     placeholder="3"
                   />
                 </div>
+                {["apartment", "house", "studio"].includes(propertyType || "") && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bedrooms">Bedrooms</Label>
+                    <Input
+                      id="bedrooms"
+                      inputMode="numeric"
+                      value={bedrooms}
+                      onChange={(e) => setBedrooms(e.target.value)}
+                      placeholder="e.g. 2"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="buildYear">Build Year</Label>
+                  <Input
+                    id="buildYear"
+                    inputMode="numeric"
+                    value={buildYear}
+                    onChange={(e) => setBuildYear(e.target.value)}
+                    placeholder="e.g. 2015"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="epcRating">EPC Rating</Label>
+                  <Input
+                    id="epcRating"
+                    value={epcRating}
+                    onChange={(e) => setEpcRating(e.target.value)}
+                    placeholder="e.g. A, B, C"
+                    className="uppercase"
+                  />
+                </div>
               </div>
               <div className="flex items-center justify-between rounded-2xl border p-3">
                 <div>
@@ -769,20 +951,24 @@ export function PropertyFormDialog({
               <div className="space-y-1.5">
                 <Label>Current condition</Label>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {RENOVATION_LEVELS.map((r) => (
+                  {RENOVATION_LEVELS.map((level) => (
                     <button
-                      key={r.value}
+                      key={level}
                       type="button"
-                      onClick={() => setRenovationLevel(r.value)}
+                      onClick={() => setRenovationLevel(level)}
                       className={cn(
-                        "rounded-2xl border px-3 py-2.5 text-left text-sm transition",
-                        renovationLevel === r.value
+                        "rounded-2xl border p-3 text-left transition",
+                        renovationLevel === level
                           ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                           : "hover:bg-muted/50",
                       )}
                     >
-                      <div className="font-medium">{r.label}</div>
-                      <div className="text-xs text-muted-foreground">{r.desc}</div>
+                      <div className="font-medium text-sm">
+                        {t(`prop.renovation.${level}` as TranslationKey)}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                        {t(`prop.renovation.desc.${level}` as TranslationKey)}
+                      </div>
                     </button>
                   ))}
                 </div>

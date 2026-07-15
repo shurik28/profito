@@ -1,0 +1,41 @@
+{
+  "translation": {
+    "common": {
+      "loading": "Loading...",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "add": "Add",
+      "dashboard": "Dashboard",
+      "properties": "Properties",
+      "analytics": "Analytics",
+      "settings": "Settings"
+    },
+    "dashboard": {
+      "title": "Portfolio Overview",
+      "totalIncome": "Total Income",
+      "totalExpenses": "Total Expenses",
+      "netCashFlow": "Net Cash Flow",
+      "occupancyRate": "Occupancy Rate"
+    },
+    "properties": {
+      "title": "Properties",
+      "addProperty": "Add Property",
+      "address": "Address",
+      "type": "Property Type",
+      "area": "Area (sqm)",
+      "buildYear": "Build Year",
+      "epcRating": "EPC Rating",
+      "purchasePrice": "Purchase Price",
+      "improvements": "Improvements Value",
+      "currentRent": "Current Rent"
+    },
+    "compliance": {
+      "title": "Tax & Compliance",
+      "taxReport": "Tax Report",
+      "generateReport": "Generate Report",
+      "skatturinnCategories": "Skatturinn Categories"
+    }
+  }
+}

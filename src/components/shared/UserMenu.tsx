@@ -87,6 +87,10 @@ export function UserMenu() {
                 <span className="flex-1">Українська</span>
                 {locale === "uk" && <Check className="ml-2 size-4" />}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => changeLocale("is")}>
+                <span className="flex-1">Íslenska</span>
+                {locale === "is" && <Check className="ml-2 size-4" />}
+              </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
