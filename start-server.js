@@ -89,6 +89,6 @@ createServer(async (req, res) => {
     res.statusCode = 500;
     res.end('Internal Server Error');
   }
-}).listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+}).listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running at http://0.0.0.0:${PORT}`);
 });
