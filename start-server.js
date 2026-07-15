@@ -1,44 +1,51 @@
-import { createServer } from 'http';
-import { readFileSync, existsSync } from 'fs';
-import { join } from 'path';
-import server from './dist/server/server.js';
+import http from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const PORT = process.env.PORT || 3000;
-const CLIENT_DIR = join(process.cwd(), 'dist', 'client');
+// Define __dirname for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// Simple MIME type map for static asset serving if needed
-const MIME_TYPES = {
-  '.html': 'text/html',
-  '.css': 'text/css',
-  '.js': 'text/javascript',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.txt': 'text/plain'
-};
+const clientDir = path.join(__dirname, 'dist/client');
+const serverBundle = await import('./dist/server/server.js');
 
-createServer(async (req, res) => {
+const port = process.env.PORT || 3000;
+
+function serveStatic(req, res, filePath) {
+  if (!existsSync(filePath) || statSync(filePath).isDirectory()) return false;
+
+  const ext = path.extname(filePath);
+  const mimeTypes = {
+    '.html': 'text/html',
+    '.css': 'text/css',
+    '.js': 'text/javascript',
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon',
+    '.txt': 'text/plain'
+  };
+  
+  if (mimeTypes[ext]) {
+    res.setHeader('Content-Type', mimeTypes[ext]);
+  }
+  
+  createReadStream(filePath).pipe(res);
+  return true;
+}
+
+const server = http.createServer(async (req, res) => {
   const protocol = req.headers['x-forwarded-proto'] || 'http';
   const host = req.headers.host || 'localhost';
   const parsedUrl = new URL(req.url, `${protocol}://${host}`);
 
-  // 1. Serve static files from dist/client if they exist (fallback for local testing / direct hits)
-  const filePath = join(CLIENT_DIR, parsedUrl.pathname);
-  if (existsSync(filePath) && !filePath.endsWith('/') && !parsedUrl.pathname.includes('..')) {
-    try {
-      const ext = parsedUrl.pathname.slice(parsedUrl.pathname.lastIndexOf('.'));
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
-      res.end(readFileSync(filePath));
-      return;
-    } catch (e) {
-      // Fall through if file read fails
-    }
-  }
+  // 1. Hostinger recommended static file serving
+  const staticFile = path.join(clientDir, parsedUrl.pathname === '/' ? 'index.html' : parsedUrl.pathname);
+  if (serveStatic(req, res, staticFile)) return;
 
-  // 2. Handle SSR and server functions via TanStack Start fetch handler
+  // 2. TanStack Start SSR Handler wrapper
   const headers = new Headers();
   for (const [key, val] of Object.entries(req.headers)) {
     if (val !== undefined) {
@@ -67,7 +74,8 @@ createServer(async (req, res) => {
   });
 
   try {
-    const webResponse = await server.fetch(webRequest);
+    // Call the TanStack Start server fetch handler
+    const webResponse = await serverBundle.default.fetch(webRequest);
     
     res.statusCode = webResponse.status;
     res.statusMessage = webResponse.statusText;
@@ -84,11 +92,13 @@ createServer(async (req, res) => {
       }
     }
     res.end();
-  } catch (err) {
-    console.error('Error handling request:', err);
+  } catch (error) {
     res.statusCode = 500;
     res.end('Internal Server Error');
+    console.error('SSR Error:', error);
   }
-}).listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running at http://0.0.0.0:${PORT}`);
+});
+
+server.listen(port, '0.0.0.0', () => {
+  console.log(`Server listening on ${port}`);
 });
