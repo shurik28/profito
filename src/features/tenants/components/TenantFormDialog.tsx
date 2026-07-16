@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { addMonths, addYears, format } from "date-fns";
 import { toast } from "sonner";
 import { Plus, Users, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -62,6 +63,8 @@ export function TenantFormDialog({
   const [propertyId, setPropertyId] = useState<string>(tenant?.property_id ?? "");
   const [rentAmount, setRentAmount] = useState<string>("");
   const [leaseStart, setLeaseStart] = useState<string>(tenant?.lease_start ?? "");
+  const [leaseEnd, setLeaseEnd] = useState<string>(tenant?.lease_end ?? "");
+  const [archiveDate, setArchiveDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -80,6 +83,8 @@ export function TenantFormDialog({
       setNotes(tenant?.notes ?? "");
       setPropertyId(tenant?.property_id ?? "");
       setLeaseStart(tenant?.lease_start ?? "");
+      setLeaseEnd(tenant?.lease_end ?? "");
+      setArchiveDate(format(new Date(), "yyyy-MM-dd"));
       setShowDeleteConfirm(false);
       setDocuments((prev) => {
         const next = Array.isArray(tenant?.documents) ? tenant.documents : [];
@@ -118,6 +123,7 @@ export function TenantFormDialog({
         notes: parsed.data.notes || null,
         property_id: propertyId || null,
         lease_start: leaseStart || null,
+        lease_end: leaseEnd || null,
         status: tenant?.status ?? "active",
         documents,
       };
@@ -160,7 +166,7 @@ export function TenantFormDialog({
   const archiveMutation = useMutation({
     mutationFn: async () => {
       if (!tenant) return;
-      return await updateTenant(tenant.id, { status: "archived" });
+      return await updateTenant(tenant.id, { status: "archived", lease_end: archiveDate || null });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["tenants"] });
@@ -284,6 +290,55 @@ export function TenantFormDialog({
                 onChange={(e) => setLeaseStart(e.target.value)}
               />
             </div>
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="leaseEnd">{t("tenants.leaseEnd" as any)}</Label>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-1.5 text-[10px]"
+                    onClick={() => {
+                      const base = leaseStart ? new Date(leaseStart) : new Date();
+                      setLeaseEnd(format(addMonths(base, 6), "yyyy-MM-dd"));
+                    }}
+                  >
+                    {t("tenants.term6m" as any)}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-1.5 text-[10px]"
+                    onClick={() => {
+                      const base = leaseStart ? new Date(leaseStart) : new Date();
+                      setLeaseEnd(format(addYears(base, 1), "yyyy-MM-dd"));
+                    }}
+                  >
+                    {t("tenants.term1y" as any)}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-1.5 text-[10px]"
+                    onClick={() => {
+                      const base = leaseStart ? new Date(leaseStart) : new Date();
+                      setLeaseEnd(format(addYears(base, 2), "yyyy-MM-dd"));
+                    }}
+                  >
+                    {t("tenants.term2y" as any)}
+                  </Button>
+                </div>
+              </div>
+              <Input
+                id="leaseEnd"
+                type="date"
+                value={leaseEnd}
+                onChange={(e) => setLeaseEnd(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="grid gap-2">
@@ -377,6 +432,15 @@ export function TenantFormDialog({
             <AlertDialogDescription>
               {t("tenants.archiveDesc" as any)}
             </AlertDialogDescription>
+            <div className="mt-4 grid gap-2 text-left">
+              <Label htmlFor="archiveDate">{t("tenants.archiveDateLabel" as any)}</Label>
+              <Input
+                id="archiveDate"
+                type="date"
+                value={archiveDate}
+                onChange={(e) => setArchiveDate(e.target.value)}
+              />
+            </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-between">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
