@@ -743,7 +743,7 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
       {/* 3.5 Appreciation Chart */}
       <div className="rounded-3xl border bg-card p-6 shadow-sm">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-          {t("dash.valueVsYield") || "Asset Value & Yield"}
+          {t("dash.valueVsYield" as any) || "Asset Value & Yield"}
         </h4>
         <AppreciationChart property={p} />
       </div>

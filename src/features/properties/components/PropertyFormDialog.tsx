@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { EUROPEAN_COUNTRIES } from "@/features/settings/services/countries";
 import { useCurrency } from "@/hooks/use-profile";
-import { useTranslation, t } from "@/shared/i18n";
+import { useTranslation, t, type TranslationKey } from "@/shared/i18n";
 
 import {
   createProperty,

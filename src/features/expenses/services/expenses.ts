@@ -43,7 +43,6 @@ export async function listExpenses(params?: {
 export async function createExpense(input: Omit<ExpenseInsert, "id" | "created_at" | "user_id">) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not authenticated");
-  // @ts-expect-error tax_category_id added in migration, will be typed after generation
   const payload = { ...input, user_id: u.user.id, tax_category_id: input.tax_category_id };
   const { data, error } = await supabase.from("expenses").insert(payload).select().single();
   if (error) throw error;
@@ -92,7 +91,6 @@ export async function createRecurringExpense(input: Omit<RecurringExpenseInsert,
     recurring: true,
     metadata: { recurring_expense_id: data.id },
     notes: data.notes,
-    // @ts-expect-error tax_category_id added in migration
     tax_category_id: (input as any).tax_category_id,
   });
 

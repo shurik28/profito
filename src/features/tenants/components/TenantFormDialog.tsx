@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Plus, Users, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 import {
   Dialog,
@@ -17,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { createTenant, updateTenant, type Tenant } from "@/features/tenants/services/tenants";
+import { createTenant, updateTenant, deleteTenant, type Tenant } from "@/features/tenants/services/tenants";
 import { updateProperty } from "@/features/properties/services/properties";
 import { uploadDocument } from "@/features/documents/services/documents";
 import { getDashboard } from "@/features/dashboard/services/dashboard";
@@ -61,6 +62,7 @@ export function TenantFormDialog({
   const [propertyId, setPropertyId] = useState<string>(tenant?.property_id ?? "");
   const [rentAmount, setRentAmount] = useState<string>("");
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: dashboard } = useQuery({
     queryKey: ["dashboard"],
@@ -76,6 +78,7 @@ export function TenantFormDialog({
       setPhone(tenant?.phone ?? "");
       setNotes(tenant?.notes ?? "");
       setPropertyId(tenant?.property_id ?? "");
+      setShowDeleteConfirm(false);
       setDocuments((prev) => {
         const next = Array.isArray(tenant?.documents) ? tenant.documents : [];
         if (prev.length === 0 && next.length === 0) return prev;
@@ -107,6 +110,7 @@ export function TenantFormDialog({
         phone: parsed.data.phone || null,
         notes: parsed.data.notes || null,
         property_id: propertyId || null,
+        status: tenant?.status ?? "active",
         documents,
       };
 
@@ -132,6 +136,34 @@ export function TenantFormDialog({
       toast.success(tenant ? "Tenant updated" : "Tenant added");
       setOpen(false);
       onSuccess?.(savedTenant);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: async () => {
+      if (!tenant) return;
+      return await updateTenant(tenant.id, { status: "archived" });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tenants"] });
+      toast.success(t("tenants.archiveAction" as any));
+      setShowDeleteConfirm(false);
+      setOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      if (!tenant) return;
+      return await deleteTenant(tenant.id);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tenants"] });
+      toast.success("Tenant deleted");
+      setShowDeleteConfirm(false);
+      setOpen(false);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -219,6 +251,7 @@ export function TenantFormDialog({
               </div>
             )}
           </div>
+
           <div className="grid gap-2">
             <Label htmlFor="notes">Notes</Label>
             <Textarea
@@ -277,15 +310,63 @@ export function TenantFormDialog({
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? "Saving..." : "Save Tenant"}
-          </Button>
+        <div className="flex items-center justify-between pt-4 border-t">
+          <div>
+            {tenant && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? "Saving..." : "Save Tenant"}
+            </Button>
+          </div>
         </div>
       </DialogContent>
+
+      {/* Delete/Archive Confirmation */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("tenants.archiveConfirm" as any)}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("tenants.archiveDesc" as any)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="sm:justify-between">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <div className="flex gap-2">
+              <Button
+                variant="destructive"
+                onClick={() => deleteMutation.mutate()}
+                disabled={deleteMutation.isPending || archiveMutation.isPending}
+              >
+                {t("tenants.deleteAction" as any)}
+              </Button>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  archiveMutation.mutate();
+                }}
+                disabled={deleteMutation.isPending || archiveMutation.isPending}
+              >
+                {t("tenants.archiveAction" as any)}
+              </AlertDialogAction>
+            </div>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

@@ -94,7 +94,6 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
         return createExpense({
           amount: parsed.data.amount,
           category: legacyCategory,
-          // @ts-expect-error adding dynamically
           tax_category_id: parsed.data.tax_category_id,
           spent_on: parsed.data.spent_on,
           property_id: parsed.data.property_id,
@@ -106,7 +105,6 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
         return createRecurringExpense({
           amount: parsed.data.amount,
           category: legacyCategory,
-          // @ts-expect-error adding dynamically
           tax_category_id: parsed.data.tax_category_id,
           frequency: parsed.data.frequency as "monthly" | "quarterly" | "yearly",
           start_date: parsed.data.spent_on,
