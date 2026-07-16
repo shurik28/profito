@@ -84,6 +84,9 @@ import {
 } from "@/features/expenses/services/expenses";
 import { listIncome, createIncome } from "@/features/expenses/services/income";
 import { listEvents } from "@/features/dashboard/services/events";
+import { listTenantsByProperty } from "@/features/tenants/services/tenants";
+import { TenantFormDialog } from "@/features/tenants/components/TenantFormDialog";
+import { User } from "lucide-react";
 import { getMortgageByProperty } from "@/features/properties/services/mortgages";
 import { getDashboard } from "@/features/dashboard/services/dashboard";
 import {
@@ -293,6 +296,12 @@ function PropertyDetailPage() {
     queryKey: ["dashboard"],
     queryFn: getDashboard,
   });
+  const tenantsQ = useQuery({
+    queryKey: ["tenants", { propertyId }],
+    queryFn: () => listTenantsByProperty(propertyId),
+  });
+  const activeTenant = tenantsQ.data?.find((t) => t.status === "active");
+
   const eventsQ = useQuery({
     queryKey: ["events", propertyId],
     queryFn: () => listEvents({ propertyId, important_only: true }),
@@ -798,11 +807,39 @@ function PropertyDetailPage() {
                   </div>
                 </div>
 
-                {/* Micro Action Helper */}
-                <p className="text-[11px] text-muted-foreground/80 flex items-center gap-1.5 font-light">
-                  <Info className="size-3 text-primary/70 shrink-0" />
-                  {t("dash.statusUpdate")}
-                </p>
+                {/* Active Tenant or Add Tenant */}
+                <div className="pt-2">
+                  {activeTenant ? (
+                    <div className="flex items-center justify-between rounded-xl bg-success/10 px-3 py-2 border border-success/20">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-success/20">
+                          <User className="size-3.5 text-success" />
+                        </div>
+                        <span className="text-xs font-medium text-success dark:text-success/90">
+                          Орендар:
+                        </span>
+                      </div>
+                      <Link
+                        to="/tenants"
+                        className="text-xs font-semibold text-success hover:underline dark:text-success/90"
+                      >
+                        {activeTenant.name}
+                      </Link>
+                    </div>
+                  ) : (
+                    <TenantFormDialog
+                      trigger={
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full rounded-xl h-9 text-xs border-dashed border-primary/30 hover:border-primary/50 hover:bg-primary/5"
+                        >
+                          <Plus className="size-3.5 mr-1" /> Додати орендаря
+                        </Button>
+                      }
+                    />
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1160,8 +1197,6 @@ function PropertyDetailPage() {
                   >
                     {(() => {
                       let periods = property.rental_periods || [];
-
-                      // 1. Sort & Filter duplicate/overlapping same-amount periods
                       if (periods.length > 0) {
                         const sorted = [...periods].sort((a, b) =>
                           a.startDate.localeCompare(b.startDate),
@@ -1194,181 +1229,194 @@ function PropertyDetailPage() {
                         ];
                       }
 
-                      const formatMonth = (dateStr: string) => {
+                      const formatMonth = (dateStr: string | null | undefined) => {
                         if (!dateStr) return "";
                         const d = new Date(dateStr);
                         if (isNaN(d.getTime())) return dateStr;
                         return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
                       };
 
-                      // 2. Pre-calculate label and deltaText chronologically (oldest to newest) to avoid slice bugs,
-                      // but order them newest-first for presentation.
-                      const reversedPeriods = periods.slice().reverse();
-                      const items = reversedPeriods.map((period, idx) => {
-                        const prevPeriod = reversedPeriods[idx + 1];
-                        const isFirst = !prevPeriod;
+                      type TimelineEvent = {
+                        date: string;
+                        type: "rent_update" | "tenant_in" | "tenant_out";
+                        amount?: number;
+                        prevAmount?: number;
+                        tenant?: any;
+                        isFirstPeriod?: boolean;
+                      };
 
-                        let label = t("dash.leaseStarted");
-                        let deltaText = null;
+                      const historyEvents: TimelineEvent[] = [];
 
-                        if (!isFirst) {
-                          const diff = period.amount - prevPeriod.amount;
-                          if (diff > 0) {
-                            label = t("dash.rentUpdatedInc");
-                          } else if (diff < 0) {
-                            label = t("dash.rentUpdatedDec");
-                          } else {
-                            label = t("dash.leaseRenewed");
-                          }
-                          if (diff !== 0) {
-                            deltaText = (
-                              <span className="flex items-center gap-1.5 font-bold text-foreground">
-                                <span className="text-muted-foreground line-through font-normal">
-                                  <Money value={prevPeriod.amount} />
-                                </span>
-                                <span>→</span>
-                                <span className="text-primary font-bold">
-                                  <Money value={period.amount} />
-                                </span>
-                              </span>
-                            );
-                          } else {
-                            deltaText = (
-                              <span className="text-primary font-bold">
-                                <Money value={period.amount} />
-                              </span>
-                            );
-                          }
-                        } else {
-                          deltaText = (
-                            <span className="text-primary font-bold">
-                              <Money value={period.amount} />
-                            </span>
-                          );
-                        }
-
-                        return {
-                          period,
-                          label,
-                          deltaText,
-                        };
+                      // Add rent periods
+                      periods.forEach((p, idx) => {
+                        const prev = periods[idx - 1];
+                        historyEvents.push({
+                          date: p.startDate,
+                          type: "rent_update",
+                          amount: Number(p.amount),
+                          prevAmount: prev ? Number(prev.amount) : undefined,
+                          isFirstPeriod: !prev,
+                        });
                       });
 
-                      const initialCutoff = 4;
-                      const shouldTruncate = items.length > initialCutoff + 1;
-                      const displayItems =
-                        !isRentHistoryExpanded && shouldTruncate
-                          ? items.slice(0, initialCutoff)
-                          : items;
+                      // Add tenants
+                      for (const t of tenantsQ.data || []) {
+                        if (t.lease_start) {
+                          historyEvents.push({
+                            date: t.lease_start,
+                            type: "tenant_in",
+                            tenant: t,
+                            amount: Number(t.rent_amount || 0),
+                          });
+                        }
+                        if (t.status === "archived" && t.lease_end) {
+                          historyEvents.push({
+                            date: t.lease_end,
+                            type: "tenant_out",
+                            tenant: t,
+                          });
+                        }
+                      }
+
+                      // Deduplicate: if a tenant_in event exists with the same date and amount as a rent_update, keep only tenant_in
+                      const filteredEvents = historyEvents.filter((ev) => {
+                        if (ev.type === "rent_update") {
+                          const duplicateTenantIn = historyEvents.find(
+                            (e) =>
+                              e.type === "tenant_in" &&
+                              (e.amount === ev.amount ||
+                                e.date.substring(0, 7) === ev.date.substring(0, 7)),
+                          );
+                          if (duplicateTenantIn) return false;
+                        }
+                        return true;
+                      });
+
+                      filteredEvents.sort((a, b) => b.date.localeCompare(a.date));
+
+                      if (filteredEvents.length === 0) {
+                        return (
+                          <div className="flex flex-col items-center justify-center py-10 text-center">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/50 mb-3">
+                              <User className="size-5 text-muted-foreground/60" />
+                            </div>
+                            <p className="text-sm font-medium text-foreground">
+                              Немає історії орендарів
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1 max-w-[200px]">
+                              Тут зʼявляться записи, коли ви додасте орендаря або оновите оренду.
+                            </p>
+                          </div>
+                        );
+                      }
 
                       return (
-                        <div className="relative">
-                          <div className="relative border-l border-border/60 pl-6 ml-3 space-y-6 mt-4 py-2">
-                            {displayItems.map(({ period, label, deltaText }, idx) => {
-                              return (
-                                <div key={period.id || idx} className="relative group/period">
-                                  {/* Dot indicator */}
+                        <div className="relative pl-6 space-y-6 mt-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                          <div className="absolute bottom-0 left-[11px] top-2 w-[1px] bg-border/40" />
+                          {filteredEvents.map((ev, i) => {
+                            const isLatest = i === 0;
+                            const isActiveStart =
+                              ev.type === "tenant_in" && ev.tenant?.status === "active";
+
+                            let label = "";
+                            let deltaText = null;
+
+                            if (ev.type === "rent_update") {
+                              if (ev.isFirstPeriod) {
+                                label = t("dash.leaseStarted");
+                                deltaText = (
+                                  <span className="text-primary font-bold">
+                                    <Money value={ev.amount || 0} />
+                                  </span>
+                                );
+                              } else {
+                                const diff = (ev.amount || 0) - (ev.prevAmount || 0);
+                                if (diff > 0) label = t("dash.rentUpdatedInc");
+                                else if (diff < 0) label = t("dash.rentUpdatedDec");
+                                else label = t("dash.leaseRenewed");
+
+                                if (diff !== 0) {
+                                  deltaText = (
+                                    <span className="flex items-center gap-1.5 font-bold text-foreground">
+                                      <span className="text-muted-foreground line-through font-normal">
+                                        <Money value={ev.prevAmount || 0} />
+                                      </span>
+                                      <span>→</span>
+                                      <span className="text-primary font-bold">
+                                        <Money value={ev.amount || 0} />
+                                      </span>
+                                    </span>
+                                  );
+                                } else {
+                                  deltaText = (
+                                    <span className="text-primary font-bold">
+                                      <Money value={ev.amount || 0} />
+                                    </span>
+                                  );
+                                }
+                              }
+                            } else if (ev.type === "tenant_in") {
+                              label = "Орендар заїхав";
+                              deltaText = (
+                                <span className="text-primary font-bold">
+                                  <Money value={ev.amount || 0} />
+                                </span>
+                              );
+                            } else if (ev.type === "tenant_out") {
+                              label = "Орендар виїхав";
+                            }
+
+                            return (
+                              <div key={i} className="relative group">
+                                {/* Timeline Dot */}
+                                <div className="absolute -left-6 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background ring-1 ring-border shadow-sm">
                                   <div
                                     className={cn(
-                                      "absolute -left-[31px] top-1 flex size-4 items-center justify-center rounded-full border bg-background shadow-sm",
-                                      period.endDate === null ? "border-primary" : "border-border",
-                                    )}
-                                  >
-                                    <div
-                                      className={cn(
-                                        "size-1.5 rounded-full",
-                                        period.endDate === null
+                                      "size-1.5 rounded-full",
+                                      isActiveStart
+                                        ? "bg-success"
+                                        : ev.type === "rent_update"
                                           ? "bg-primary"
-                                          : "bg-muted-foreground/30",
-                                      )}
-                                    />
-                                  </div>
+                                          : "bg-muted-foreground/50",
+                                    )}
+                                  />
+                                </div>
 
-                                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 text-xs pr-8">
-                                    <div>
-                                      <div className="font-semibold text-foreground flex flex-wrap items-center gap-1.5">
-                                        <span>{label}</span>
-                                        {deltaText}
-                                      </div>
-                                      <div className="text-[10px] text-muted-foreground mt-0.5 font-light">
-                                        {formatMonth(period.startDate)} —{" "}
-                                        {period.endDate
-                                          ? formatMonth(period.endDate)
-                                          : (() => {
-                                              if (
-                                                !property?.usage_status ||
-                                                property.usage_status === "rented"
-                                              ) {
-                                                return (
-                                                  <span className="text-success font-medium uppercase tracking-wider text-[9px] bg-success/10 px-1.5 py-0.5 rounded-full">
-                                                    {t("dash.active")}
-                                                  </span>
-                                                );
-                                              }
-                                              if (
-                                                property.usage_status === "renovating" ||
-                                                property.usage_status === "not_ready"
-                                              ) {
-                                                return (
-                                                  <span className="text-amber-500 font-medium uppercase tracking-wider text-[9px] bg-amber-500/10 px-1.5 py-0.5 rounded-full">
-                                                    {t("dash.expected")}
-                                                  </span>
-                                                );
-                                              }
-                                              if (property.usage_status === "vacant") {
-                                                return (
-                                                  <span className="text-blue-500 font-medium uppercase tracking-wider text-[9px] bg-blue-500/10 px-1.5 py-0.5 rounded-full">
-                                                    {t("dash.vacant")}
-                                                  </span>
-                                                );
-                                              }
-                                              return (
-                                                <span className="text-muted-foreground font-medium uppercase tracking-wider text-[9px] bg-muted/10 px-1.5 py-0.5 rounded-full">
-                                                  {t("dash.personal")}
-                                                </span>
-                                              );
-                                            })()}
-                                      </div>
+                                <div className="flex items-start justify-between gap-4">
+                                  <div>
+                                    <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                                      {label}
+                                      {deltaText}
+                                    </h4>
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-xs text-muted-foreground font-medium">
+                                        {formatMonth(ev.date)}
+                                      </span>
+                                      {isActiveStart && (
+                                        <span className="rounded bg-success/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-success">
+                                          Активна
+                                        </span>
+                                      )}
+                                      {ev.type === "tenant_out" && (
+                                        <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                                          Завершена
+                                        </span>
+                                      )}
                                     </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="h-6 px-2 text-xs opacity-0 group-hover/period:opacity-100 transition-opacity absolute right-0 top-0"
-                                      onClick={() => setEditingRentPeriod(period)}
-                                    >
-                                      <Pencil className="size-3" />
-                                    </Button>
+                                    {ev.tenant && (
+                                      <p className="text-xs text-muted-foreground/80 mt-1.5 flex items-center gap-1.5">
+                                        <User className="size-3 shrink-0" />
+                                        {ev.tenant.name}
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
-                              );
-                            })}
-                          </div>
-
-                          {!isRentHistoryExpanded && shouldTruncate && (
-                            <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-card via-card/85 to-transparent flex items-end justify-center pb-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setIsRentHistoryExpanded(true)}
-                                className="rounded-full bg-card shadow-sm border-border text-xs h-8"
-                              >
-                                <ChevronDown className="w-3.5 h-3.5 mr-1.5" />
-                                {t("dash.showFullHistory")}
-                              </Button>
-                            </div>
-                          )}
+                              </div>
+                            );
+                          })}
                         </div>
                       );
                     })()}
-
-                    {editingRentPeriod && (
-                      <UpdateRentDialog
-                        property={property}
-                        open={!!editingRentPeriod}
-                        onOpenChange={(open) => !open && setEditingRentPeriod(null)}
-                        editingPeriod={editingRentPeriod}
-                      />
-                    )}
                   </SectionCard>
                 </div>
               </div>

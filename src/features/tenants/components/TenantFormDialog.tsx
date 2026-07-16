@@ -20,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { createTenant, updateTenant, deleteTenant, type Tenant } from "@/features/tenants/services/tenants";
-import { updateProperty } from "@/features/properties/services/properties";
 import { uploadDocument } from "@/features/documents/services/documents";
 import { getDashboard } from "@/features/dashboard/services/dashboard";
 import { useTranslation } from "@/shared/i18n";
@@ -62,7 +61,7 @@ export function TenantFormDialog({
     Array.isArray(tenant?.documents) ? tenant.documents : []
   );
   const [propertyId, setPropertyId] = useState<string>(tenant?.property_id ?? "");
-  const [rentAmount, setRentAmount] = useState<string>("");
+  const [rentAmount, setRentAmount] = useState<string>(tenant?.rent_amount?.toString() ?? "");
   const [leaseStart, setLeaseStart] = useState<string>(tenant?.lease_start ?? "");
   const [leaseEnd, setLeaseEnd] = useState<string>(tenant?.lease_end ?? "");
   const [archiveDate, setArchiveDate] = useState(format(new Date(), "yyyy-MM-dd"));
@@ -73,6 +72,8 @@ export function TenantFormDialog({
   const [otherPayments, setOtherPayments] = useState<string>(tenant?.other_payments ?? "");
   const [activeTab, setActiveTab] = useState<"general" | "additional">("general");
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [status, setStatus] = useState<string>(tenant?.status ?? "active");
+  const [showActivePrompt, setShowActivePrompt] = useState<{ existingTenantId: string, name: string } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: dashboard } = useQuery({
@@ -92,6 +93,7 @@ export function TenantFormDialog({
       setLeaseStart(tenant?.lease_start ?? "");
       setLeaseEnd(tenant?.lease_end ?? "");
       setArchiveDate(format(new Date(), "yyyy-MM-dd"));
+      setStatus(tenant?.status ?? "active");
       
       setSecurityDeposit(tenant?.security_deposit?.toString() ?? "");
       setPaymentDate(tenant?.payment_date?.toString() ?? "");
@@ -105,15 +107,14 @@ export function TenantFormDialog({
         return next;
       });
       
-      if (tenant?.property_id) {
-        const stat = properties.find((x) => x.property.id === tenant.property_id);
+      setRentAmount(tenant?.rent_amount?.toString() ?? "");
+      
+      if (!tenant && propertyId) {
+        const stat = properties.find((x) => x.property.id === propertyId);
         if (stat) {
           setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
-          if (!tenant?.lease_start && stat.property.rental_start_date) {
-            setLeaseStart(stat.property.rental_start_date);
-          }
         }
-      } else {
+      } else if (!tenant) {
         setRentAmount("");
       }
     }
@@ -129,44 +130,68 @@ export function TenantFormDialog({
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
 
+      if (!propertyId) throw new Error("Property is required.");
+      if (status === "active") {
+        if (!leaseStart) throw new Error("Lease Start is required for active tenants.");
+        if (!rentAmount) throw new Error("Rent Amount is required for active tenants.");
+      }
+      if (status === "archived") {
+        if (!leaseEnd) throw new Error("End Date is required for archived tenants.");
+        if (leaseStart && new Date(leaseEnd) < new Date(leaseStart)) {
+          throw new Error("End Date cannot be before Lease Start.");
+        }
+      }
+
+      // Check date overlaps
+      const { listTenants } = await import("@/features/tenants/services/tenants");
+      const allTenants = await listTenants();
+      const propertyTenants = allTenants.filter(t => t.property_id === propertyId && t.id !== tenant?.id);
+      
+      if (status === "active") {
+        const existingActive = propertyTenants.find(t => t.status === "active");
+        if (existingActive) {
+          throw new Error("ACTIVE_CONFLICT:" + existingActive.id + ":" + existingActive.name);
+        }
+      }
+
+      // Overlap logic:
+      if (leaseStart) {
+        const aStart = new Date(leaseStart).getTime();
+        const aEnd = leaseEnd ? new Date(leaseEnd).getTime() : Infinity;
+
+        for (const pt of propertyTenants) {
+          if (!pt.lease_start) continue;
+          const bStart = new Date(pt.lease_start).getTime();
+          const bEnd = pt.lease_end ? new Date(pt.lease_end).getTime() : Infinity;
+
+          if (aStart < bEnd && aEnd > bStart) {
+            throw new Error(`Lease period overlaps with existing tenant ${pt.name} (${pt.lease_start} - ${pt.lease_end || 'ongoing'}).`);
+          }
+        }
+      }
+
       const payload = {
         ...parsed.data,
         email: parsed.data.email || null,
         phone: parsed.data.phone || null,
         notes: parsed.data.notes || null,
-        property_id: propertyId || null,
+        property_id: propertyId,
         lease_start: leaseStart || null,
         lease_end: leaseEnd || null,
+        rent_amount: rentAmount ? Number(rentAmount) : null,
         security_deposit: securityDeposit ? Number(securityDeposit) : null,
         payment_date: paymentDate ? Number(paymentDate) : null,
         payment_method: paymentMethod || null,
         other_payments: otherPayments || null,
-
-        status: tenant?.status ?? "active",
+        status: status,
         documents,
       };
 
       let savedTenant: Tenant;
       if (tenant) {
-        savedTenant = await updateTenant(tenant.id, payload);
+        savedTenant = await updateTenant(tenant.id, payload as any);
       } else {
-        savedTenant = await createTenant(payload);
-      }
-
-      if (propertyId) {
-        const parsedRent = parseFloat(rentAmount);
-        const propertyPatch: any = {};
-        
-        if (!isNaN(parsedRent) && parsedRent >= 0) {
-          propertyPatch.estimated_monthly_rent = parsedRent;
-        }
-        
-        // Sync lease start date to property
-        propertyPatch.rental_start_date = leaseStart || null;
-
-        if (Object.keys(propertyPatch).length > 0) {
-          await updateProperty(propertyId, propertyPatch);
-        }
+        savedTenant = await createTenant(payload as any);
       }
 
       return savedTenant;
@@ -178,13 +203,24 @@ export function TenantFormDialog({
       setOpen(false);
       onSuccess?.(savedTenant);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (e.message.startsWith("ACTIVE_CONFLICT:")) {
+        const [, existingId, name] = e.message.split(":");
+        setShowActivePrompt({ existingTenantId: existingId, name });
+      } else {
+        toast.error(e.message);
+      }
+    },
   });
 
   const archiveMutation = useMutation({
     mutationFn: async () => {
       if (!tenant) return;
-      return await updateTenant(tenant.id, { status: "archived", lease_end: archiveDate || null });
+      if (!archiveDate) throw new Error("End Date is required for archived tenants.");
+      if (tenant.lease_start && new Date(archiveDate) < new Date(tenant.lease_start)) {
+        throw new Error("End Date cannot be before Lease Start.");
+      }
+      return await updateTenant(tenant.id, { status: "archived", lease_end: archiveDate });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["tenants"] });
@@ -273,6 +309,7 @@ export function TenantFormDialog({
                         setLeaseStart(stat.property.rental_start_date);
                       }
                     }
+                    setPropertyId(newId);
                   }}
                 >
                   <SelectTrigger>
@@ -280,30 +317,44 @@ export function TenantFormDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">None</SelectItem>
-                    {properties.map((p) => (
-                      <SelectItem key={p.property.id} value={p.property.id}>
-                        {p.property.name}
+                    {properties.map((stat) => (
+                      <SelectItem key={stat.property.id} value={stat.property.id}>
+                        {stat.property.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              
-              {propertyId && (
-                <div className="grid gap-2">
-                  <Label htmlFor="rentAmount">Rent Amount</Label>
-                  <Input
-                    id="rentAmount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={rentAmount}
-                    onChange={(e) => setRentAmount(e.target.value)}
-                    placeholder="e.g. 1500"
-                  />
-                </div>
-              )}
-            </div>
+              <div className="grid gap-2">
+                <Label>Status</Label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="upcoming">Upcoming</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>  
+
+            {propertyId && (
+              <div className="grid gap-2">
+                <Label htmlFor="rentAmount">Rent Amount</Label>
+                <Input
+                  id="rentAmount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={rentAmount}
+                  onChange={(e) => setRentAmount(e.target.value)}
+                  placeholder="e.g. 1500"
+                />
+                <p className="text-xs text-muted-foreground">Pre-filled from property estimate. Please confirm final contract rent.</p>
+              </div>
+            )}
 
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="grid gap-2">
@@ -507,6 +558,24 @@ export function TenantFormDialog({
         </div>
       
       </DialogContent>
+
+      
+      {/* Active Conflict Prompt */}
+      <AlertDialog open={!!showActivePrompt} onOpenChange={(v) => { if (!v) setShowActivePrompt(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Active Tenant Conflict</AlertDialogTitle>
+            <AlertDialogDescription>
+              This property already has an active tenant ({showActivePrompt?.name}). A property can only have one active tenant at a time.
+              <br /><br />
+              Please archive or replace the current active tenant first, or change this tenant's status to upcoming/archived.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete/Archive Confirmation */}
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>

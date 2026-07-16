@@ -27,30 +27,53 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
   const property = propertyStat?.property;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
 
+  const isArchived = tenant.status === "archived";
+  const isActive = tenant.status === "active";
+  const isUpcoming = tenant.status === "upcoming";
+
   return (
-    <div className="group relative rounded-2xl border bg-card p-5 shadow-sm transition hover:shadow-md">
-      <div className="absolute right-3 top-3 transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+    <div className={`group relative rounded-2xl border bg-card p-5 shadow-sm transition hover:shadow-md ${isArchived ? "opacity-60 grayscale-[0.2]" : ""}`}>
+      <div className="absolute right-3 top-3 transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 z-10">
         <TenantFormDialog
           tenant={tenant}
           trigger={
-            <Button variant="ghost" size="icon" className="size-8 rounded-full text-muted-foreground hover:text-foreground">
+            <Button variant="ghost" size="icon" className="size-8 rounded-full bg-background/80 text-muted-foreground hover:text-foreground">
               <Pencil className="size-4" />
             </Button>
           }
         />
       </div>
 
-      <div className="flex items-center gap-4">
-        <Avatar className="size-12 rounded-full border">
-          {photoUrl && <AvatarImage src={photoUrl} className="object-cover" />}
-          <AvatarFallback className="bg-primary/10 text-primary font-medium">
-            {tenant.name.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="pr-8">
-          <h3 className="font-semibold text-lg leading-tight">{tenant.name}</h3>
-          {tenant.email && <p className="text-sm text-muted-foreground leading-snug">{tenant.email}</p>}
-          {tenant.phone && <p className="text-sm text-muted-foreground leading-snug">{tenant.phone}</p>}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-12 rounded-full border">
+            {photoUrl && <AvatarImage src={photoUrl} className="object-cover" />}
+            <AvatarFallback className="bg-primary/10 text-primary font-medium">
+              {tenant.name.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="pr-8">
+            <h3 className="font-semibold text-lg leading-tight flex items-center gap-2">
+              {tenant.name}
+            </h3>
+            {tenant.email && <p className="text-sm text-muted-foreground leading-snug">{tenant.email}</p>}
+            {tenant.phone && <p className="text-sm text-muted-foreground leading-snug">{tenant.phone}</p>}
+          </div>
+        </div>
+        
+        {/* Badges */}
+        <div className="shrink-0 flex flex-col items-end gap-1">
+          {isActive && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-600 dark:text-green-400">
+              <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+              Active
+            </span>
+          )}
+          {isUpcoming && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400">
+              Upcoming
+            </span>
+          )}
         </div>
       </div>
 
@@ -60,14 +83,24 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
             <Home className="size-4 text-primary/70" />
             <span className="font-medium text-foreground">{property.name}</span>
           </div>
-          {property.estimated_monthly_rent ? (
+          {tenant.rent_amount ? (
             <div className="flex items-center gap-2 text-muted-foreground">
               <Banknote className="size-4 text-primary/70" />
               <span className="font-medium text-foreground">
                 {formatCurrency(
-                  property.estimated_monthly_rent,
+                  tenant.rent_amount,
                   (property.currency as "ISK" | "EUR") ?? "ISK"
                 )} / mo
+              </span>
+            </div>
+          ) : tenant.security_deposit ? (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Banknote className="size-4 text-primary/70" />
+              <span className="font-medium text-foreground">
+                Deposit: {formatCurrency(
+                  tenant.security_deposit,
+                  (property.currency as "ISK" | "EUR") ?? "ISK"
+                )}
               </span>
             </div>
           ) : null}
@@ -75,7 +108,19 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
             <div className="flex items-center gap-2 text-muted-foreground">
               <CalendarDays className="size-4 text-primary/70" />
               <span className="font-medium text-foreground">
-                {formatDistanceToNowStrict(parseISO(tenant.lease_start))} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+                {isArchived ? (
+                  <span>
+                    Archived <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)} - {tenant.lease_end ? formatDate(tenant.lease_end) : 'Ongoing'})</span>
+                  </span>
+                ) : isUpcoming ? (
+                  <span>
+                    Starts {formatDistanceToNowStrict(parseISO(tenant.lease_start), { addSuffix: true })} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+                  </span>
+                ) : (
+                  <span>
+                    {formatDistanceToNowStrict(parseISO(tenant.lease_start))} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+                  </span>
+                )}
               </span>
             </div>
           )}

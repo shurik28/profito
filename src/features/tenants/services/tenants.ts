@@ -1,3 +1,4 @@
+import { updateProperty, getProperty } from "@/features/properties/services/properties";
 import { supabase } from "@/shared/supabase/client";
 
 export type Tenant = {
@@ -7,9 +8,10 @@ export type Tenant = {
   email: string | null;
   phone?: string | null;
   property_id?: string | null;
-  status: "active" | "archived";
+  status: "active" | "upcoming" | "archived";
   lease_start: string | null;
   lease_end: string | null;
+  rent_amount: number | null;
   security_deposit: number | null;
   payment_date: number | null;
   payment_method: string | null;
@@ -41,13 +43,23 @@ export type LeaseInsert = Omit<Lease, "id" | "user_id" | "created_at" | "updated
 export async function listTenants(): Promise<Tenant[]> {
   const { data, error } = await supabase.from("tenants").select("*").order("name");
   if (error) throw error;
-  return (data as unknown) as Tenant[];
+  return data as unknown as Tenant[];
+}
+
+export async function listTenantsByProperty(propertyId: string): Promise<Tenant[]> {
+  const { data, error } = await supabase
+    .from("tenants")
+    .select("*")
+    .eq("property_id", propertyId)
+    .order("name");
+  if (error) throw error;
+  return data as unknown as Tenant[];
 }
 
 export async function getTenant(id: string): Promise<Tenant | null> {
   const { data, error } = await supabase.from("tenants").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
-  return (data as unknown) as Tenant | null;
+  return data as unknown as Tenant | null;
 }
 
 export async function createTenant(input: TenantInsert): Promise<Tenant> {
@@ -61,7 +73,7 @@ export async function createTenant(input: TenantInsert): Promise<Tenant> {
     .single();
 
   if (error) throw error;
-  return (data as unknown) as Tenant;
+  return data as unknown as Tenant;
 }
 
 export async function updateTenant(id: string, input: Partial<TenantInsert>): Promise<Tenant> {
@@ -73,12 +85,13 @@ export async function updateTenant(id: string, input: Partial<TenantInsert>): Pr
     .single();
 
   if (error) throw error;
-  return (data as unknown) as Tenant;
+  return data as unknown as Tenant;
 }
 
 export async function deleteTenant(id: string): Promise<void> {
   const { error } = await supabase.from("tenants").delete().eq("id", id);
   if (error) throw error;
+  // we don't have propertyId here easily, but we can get it before delete
 }
 
 export async function listLeases(propertyId?: string): Promise<Lease[]> {
@@ -103,4 +116,24 @@ export async function createLease(input: LeaseInsert): Promise<Lease> {
 
   if (error) throw error;
   return data;
+}
+
+// Helper to sync property's rental_start_date to the earliest tenant's lease_start
+async function syncPropertyRentalStart(propertyId: string) {
+  const { data: tenants } = await supabase
+    .from("tenants")
+    .select("lease_start")
+    .eq("property_id", propertyId);
+  if (!tenants || tenants.length === 0) return;
+  const validDates = tenants
+    .map((t) => t.lease_start)
+    .filter((d): d is string => !!d)
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  if (validDates.length > 0) {
+    const earliest = validDates[0];
+    const property = await getProperty(propertyId);
+    if (property && property.rental_start_date !== earliest) {
+      await updateProperty(propertyId, { rental_start_date: earliest });
+    }
+  }
 }

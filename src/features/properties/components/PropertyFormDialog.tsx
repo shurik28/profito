@@ -399,15 +399,6 @@ export function PropertyFormDialog({
         await deleteMortgageForProperty(savedProperty.id);
       }
 
-      // Sync property rental_start_date to active tenant
-      if (rentalStartDate) {
-        const tenants = await listTenants();
-        const activeTenant = tenants.find(t => t.property_id === savedProperty.id && t.status === "active");
-        if (activeTenant && activeTenant.lease_start !== rentalStartDate) {
-          await updateTenant(activeTenant.id, { lease_start: rentalStartDate });
-        }
-      }
-
       return savedProperty;
     },
     onSuccess: (savedProperty) => {

@@ -11,6 +11,7 @@ import {
   getActiveRent,
 } from "@/features/properties/services/properties";
 import { listEvents, type InvestmentEvent } from "@/features/dashboard/services/events";
+import { listTenants, type Tenant } from "@/features/tenants/services/tenants";
 import { roi as roiFn } from "@/features/analytics/logic/finance";
 
 export type PropertyStat = {
@@ -22,6 +23,8 @@ export type PropertyStat = {
   occupied: boolean;
   hasRecentIncome: boolean;
   expenseEntriesCount: number;
+  activeTenant?: Tenant | null;
+  upcomingTenant?: Tenant | null;
 };
 
 export type DashboardData = {
@@ -52,12 +55,13 @@ function monthLabel(d: Date) {
 }
 
 export async function getDashboard(): Promise<DashboardData> {
-  const [properties, expenses, income, upcomingExpenses, recentEvents] = await Promise.all([
+  const [properties, expenses, income, upcomingExpenses, recentEvents, tenants] = await Promise.all([
     listProperties(),
     listExpenses(),
     listIncome(),
     getUpcomingExpenses(),
     listEvents({ important_only: true }).then((e) => e.slice(0, 5)),
+    listTenants(),
   ]);
 
   const totalValue = properties.reduce(
@@ -167,6 +171,8 @@ export async function getDashboard(): Promise<DashboardData> {
       occupied,
       hasRecentIncome,
       expenseEntriesCount,
+      activeTenant: tenants.find((t) => t.property_id === p.id && t.status === "active") || null,
+      upcomingTenant: tenants.find((t) => t.property_id === p.id && t.status === "upcoming") || null,
     };
   });
 

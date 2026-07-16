@@ -21,11 +21,11 @@ export type PropertyType =
 export type UsageStatus = "rented" | "vacant" | "personal" | "renovating" | "not_ready";
 
 export const USAGE_STATUS_LABELS: Record<UsageStatus, string> = {
-  rented: "Rented",
-  vacant: "Vacant",
-  personal: "Personal use",
-  renovating: "Under renovation",
-  not_ready: "Not ready yet",
+  rented: "В оренді",
+  vacant: "Вільний",
+  personal: "Особисте використання",
+  renovating: "Ремонт",
+  not_ready: "Ще не готовий",
 };
 
 export type RentalPeriod = {
