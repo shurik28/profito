@@ -10,6 +10,10 @@ export type Tenant = {
   status: "active" | "archived";
   lease_start: string | null;
   lease_end: string | null;
+  security_deposit: number | null;
+  payment_date: number | null;
+  payment_method: string | null;
+  other_payments: string | null;
   documents?: { path: string; name: string }[];
   notes: string | null;
   created_at: string;

@@ -536,6 +536,10 @@ export type Database = {
           status: string;
           lease_start: string | null;
           lease_end: string | null;
+          other_payments: string | null;
+          payment_date: number | null;
+          payment_method: string | null;
+          security_deposit: number | null;
           documents: Json;
           notes: string | null;
           created_at: string;
@@ -551,6 +555,10 @@ export type Database = {
           status?: string;
           lease_start?: string | null;
           lease_end?: string | null;
+          other_payments?: string | null;
+          payment_date?: number | null;
+          payment_method?: string | null;
+          security_deposit?: number | null;
           documents?: Json;
           notes?: string | null;
           created_at?: string;
@@ -566,6 +574,10 @@ export type Database = {
           status?: string;
           lease_start?: string | null;
           lease_end?: string | null;
+          other_payments?: string | null;
+          payment_date?: number | null;
+          payment_method?: string | null;
+          security_deposit?: number | null;
           documents?: Json;
           notes?: string | null;
           created_at?: string;
