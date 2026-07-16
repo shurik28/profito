@@ -61,6 +61,7 @@ import {
   upsertMortgageForProperty,
 } from "@/features/properties/services/mortgages";
 import { uploadDocument } from "@/features/documents/services/documents";
+import { listTenants, updateTenant } from "@/features/tenants/services/tenants";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -396,6 +397,15 @@ export function PropertyFormDialog({
         }
       } else if (property) {
         await deleteMortgageForProperty(savedProperty.id);
+      }
+
+      // Sync property rental_start_date to active tenant
+      if (rentalStartDate) {
+        const tenants = await listTenants();
+        const activeTenant = tenants.find(t => t.property_id === savedProperty.id && t.status === "active");
+        if (activeTenant && activeTenant.lease_start !== rentalStartDate) {
+          await updateTenant(activeTenant.id, { lease_start: rentalStartDate });
+        }
       }
 
       return savedProperty;

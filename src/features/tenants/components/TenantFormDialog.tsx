@@ -89,7 +89,12 @@ export function TenantFormDialog({
       
       if (tenant?.property_id) {
         const stat = properties.find((x) => x.property.id === tenant.property_id);
-        if (stat) setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
+        if (stat) {
+          setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
+          if (!tenant?.lease_start && stat.property.rental_start_date) {
+            setLeaseStart(stat.property.rental_start_date);
+          }
+        }
       } else {
         setRentAmount("");
       }
@@ -124,10 +129,19 @@ export function TenantFormDialog({
         savedTenant = await createTenant(payload);
       }
 
-      if (propertyId && rentAmount) {
+      if (propertyId) {
         const parsedRent = parseFloat(rentAmount);
+        const propertyPatch: any = {};
+        
         if (!isNaN(parsedRent) && parsedRent >= 0) {
-          await updateProperty(propertyId, { estimated_monthly_rent: parsedRent });
+          propertyPatch.estimated_monthly_rent = parsedRent;
+        }
+        
+        // Sync lease start date to property
+        propertyPatch.rental_start_date = leaseStart || null;
+
+        if (Object.keys(propertyPatch).length > 0) {
+          await updateProperty(propertyId, propertyPatch);
         }
       }
 
@@ -222,7 +236,12 @@ export function TenantFormDialog({
                   const newId = val === "none" ? "" : val;
                   setPropertyId(newId);
                   const stat = properties.find((x) => x.property.id === newId);
-                  if (stat) setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
+                  if (stat) {
+                    setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
+                    if (!leaseStart && stat.property.rental_start_date) {
+                      setLeaseStart(stat.property.rental_start_date);
+                    }
+                  }
                 }}
               >
                 <SelectTrigger>
