@@ -11,6 +11,7 @@ export const en = {
   "tenants.archived": "Archived",
   "tenants.status": "Status",
   "tenants.archiveConfirm": "Do you want to move this tenant to archive?",
+  "tenants.leaseStart": "Lease Start Date",
   "tenants.archiveDesc": "Archiving removes them from the active list but keeps their records.",
   "tenants.archiveAction": "Archive",
   "tenants.deleteAction": "Delete Permanently",

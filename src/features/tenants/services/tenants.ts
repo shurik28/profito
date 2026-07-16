@@ -8,6 +8,7 @@ export type Tenant = {
   phone?: string | null;
   property_id?: string | null;
   status: "active" | "archived";
+  lease_start: string | null;
   documents?: { path: string; name: string }[];
   notes: string | null;
   created_at: string;

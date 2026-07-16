@@ -534,6 +534,7 @@ export type Database = {
           phone: string | null;
           property_id: string | null;
           status: string;
+          lease_start: string | null;
           documents: Json;
           notes: string | null;
           created_at: string;
@@ -547,6 +548,7 @@ export type Database = {
           phone?: string | null;
           property_id?: string | null;
           status?: string;
+          lease_start?: string | null;
           documents?: Json;
           notes?: string | null;
           created_at?: string;
@@ -560,6 +562,7 @@ export type Database = {
           phone?: string | null;
           property_id?: string | null;
           status?: string;
+          lease_start?: string | null;
           documents?: Json;
           notes?: string | null;
           created_at?: string;

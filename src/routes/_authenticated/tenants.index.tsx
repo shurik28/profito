@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Users, Home, Banknote, Pencil } from "lucide-react";
+import { Plus, Users, Home, Banknote, Pencil, CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { TopBar } from "@/components/shared/TopBar";
@@ -11,7 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TenantFormDialog } from "@/features/tenants/components/TenantFormDialog";
 import { listTenants, type Tenant } from "@/features/tenants/services/tenants";
 import { getDashboard, type DashboardData } from "@/features/dashboard/services/dashboard";
-import { formatCurrency } from "@/shared/i18n/utils";
+import { formatCurrency, formatDate } from "@/shared/i18n/utils";
+import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { usePropertyPhoto } from "@/features/properties/hooks/use-property-photo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTranslation } from "@/shared/i18n";
@@ -70,6 +71,14 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
               </span>
             </div>
           ) : null}
+          {tenant.lease_start && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <CalendarDays className="size-4 text-primary/70" />
+              <span className="font-medium text-foreground">
+                {formatDistanceToNowStrict(parseISO(tenant.lease_start))} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -11,6 +11,7 @@ export const is = {
   "tenants.archived": "Í geymslu",
   "tenants.status": "Staða",
   "tenants.archiveConfirm": "Viltu færa þennan leigjanda í geymslu?",
+  "tenants.leaseStart": "Byrjunardagur leigu",
   "tenants.archiveDesc": "Geymsla fjarlægir þá úr virka listanum en geymir skrár þeirra.",
   "tenants.archiveAction": "Í geymslu",
   "tenants.deleteAction": "Eyða varanlega",

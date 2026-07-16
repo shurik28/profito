@@ -61,6 +61,7 @@ export function TenantFormDialog({
   );
   const [propertyId, setPropertyId] = useState<string>(tenant?.property_id ?? "");
   const [rentAmount, setRentAmount] = useState<string>("");
+  const [leaseStart, setLeaseStart] = useState<string>(tenant?.lease_start ?? "");
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -78,6 +79,7 @@ export function TenantFormDialog({
       setPhone(tenant?.phone ?? "");
       setNotes(tenant?.notes ?? "");
       setPropertyId(tenant?.property_id ?? "");
+      setLeaseStart(tenant?.lease_start ?? "");
       setShowDeleteConfirm(false);
       setDocuments((prev) => {
         const next = Array.isArray(tenant?.documents) ? tenant.documents : [];
@@ -110,6 +112,7 @@ export function TenantFormDialog({
         phone: parsed.data.phone || null,
         notes: parsed.data.notes || null,
         property_id: propertyId || null,
+        lease_start: leaseStart || null,
         status: tenant?.status ?? "active",
         documents,
       };
@@ -250,6 +253,18 @@ export function TenantFormDialog({
                 />
               </div>
             )}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="leaseStart">{t("tenants.leaseStart" as any)}</Label>
+              <Input
+                id="leaseStart"
+                type="date"
+                value={leaseStart}
+                onChange={(e) => setLeaseStart(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="grid gap-2">

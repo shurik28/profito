@@ -12,6 +12,7 @@ export const uk: Record<string, string> = {
   "tenants.archived": "В архіві",
   "tenants.status": "Статус",
   "tenants.archiveConfirm": "Ви хочете перемістити орендаря в архів?",
+  "tenants.leaseStart": "Дата початку оренди",
   "tenants.archiveDesc": "Архівація прибере його з активного списку, але збереже історію.",
   "tenants.archiveAction": "В архів",
   "tenants.deleteAction": "Видалити повністю",
