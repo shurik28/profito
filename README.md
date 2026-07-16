@@ -19,6 +19,7 @@
 
 In the future, we plan to implement deep analytics and automation powered by Artificial Intelligence:
 
+- **UX Improvements**: Refactor PropertyFormDialog to use semantic tabs instead of the current 3-step wizard to improve field discoverability and reduce clicks.
 - **AI Price Monitoring System**: Dynamic real estate market analysis that accounts for inflation, macroeconomic trends, and local factors (infrastructure, demand) to automatically re-evaluate your portfolio's worth.
 - **Smart Recommendations**: An AI assistant will analyze your properties and provide personalized advice to improve ownership efficiency. Examples: "It's time to raise the rent by 5% according to market rates," "Maintenance costs for this property are above average—consider reviewing your contracts," or "The best time to sell this apartment is within the next 6 months."
 - **Marketplace Integration**: One-click direct listing of properties on popular marketplaces (for rent or sale) right from the Profito interface, with AI automatically generating highly attractive property descriptions.
@@ -57,6 +58,7 @@ In the future, we plan to implement deep analytics and automation powered by Art
 
 У майбутньому планується впровадження глибокої аналітики та автоматизації за допомогою штучного інтелекту:
 
+- **Покращення UX**: Привести до ладу PropertyFormDialog (картку обʼєкту), розділити на логічні вкладки замість покрокового віджета (wizard), щоб не було потреби проходити 3 кроки для перегляду всіх полів.
 - **AI-система моніторингу цін**: Динамічний аналіз ринку нерухомості, який враховує інфляцію, макроекономічні тренди, локальні фактори (інфраструктура, попит) та автоматично переоцінює вартість вашого портфоліо.
 - **Розумні рекомендації**: AI-помічник аналізуватиме ваші об'єкти і надаватиме персоналізовані поради для підвищення ефективності володіння. Наприклад: "Час підняти орендну плату на 5% відповідно до ринку", "Витрати на обслуговування цього об'єкту вищі за середні — варто переглянути договори" або "Найкращий момент для продажу цієї квартири — наступні півроку".
 - **Інтеграція з маркетплейсами**: Можливість прямого розміщення об'єктів на популярних майданчиках (для оренди або продажу) в один клік безпосередньо з інтерфейсу Profito, з автоматичним генеруванням привабливих описів за допомогою AI.
