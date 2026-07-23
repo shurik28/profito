@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "rm -rf dist && vite build",
+    "build": "rm -rf dist && vite build && node scripts/patch-server-bundle.js",
     "build:dev": "rm -rf dist && vite build --mode development",
     "preview": "vite preview",
     "start": "node start-server.js",
