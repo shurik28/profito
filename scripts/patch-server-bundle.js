@@ -6,6 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const targetFile = path.resolve(__dirname, '../dist/server/server.js');
+const wrapperFile = path.resolve(__dirname, '../dist/server/server.cjs');
 
 if (!fs.existsSync(targetFile)) {
   console.error(`Error: Target file not found at ${targetFile}`);
@@ -117,5 +118,19 @@ http.createServer(async (req, res) => {
 });
 `;
 
+// Append runner code to server.js
 fs.appendFileSync(targetFile, runnerCode);
-console.log('Successfully patched dist/server/server.js for Hostinger!');
+console.log('Successfully patched dist/server/server.js!');
+
+// Create server.cjs CommonJS wrapper
+const cjsWrapperContent = `// server.cjs
+// This is a CommonJS wrapper for Phusion Passenger on Hostinger.
+// It loads the patched ES Module server.js dynamically.
+import('./server.js')
+  .catch((err) => {
+    console.error('Error starting server via ESM wrapper:', err);
+  });
+`;
+
+fs.writeFileSync(wrapperFile, cjsWrapperContent);
+console.log('Successfully generated dist/server/server.cjs wrapper!');
