@@ -375,3 +375,45 @@ profiles ── assets ──┬── asset_valuations   (історія оці
 | Відсутність централізованої логіки | Підтверджено (D.1, E6) |
 | ROI/Payback коректність | Методологічні проблеми (D.3) |
 | Property Gallery | Базова оптимізація відсутня, ліміт 1 МБ на клієнті (E16) |
+
+---
+
+## K. Оновлення після відповідей користувача (14.12.2026, друга ітерація)
+
+### K.1 Статус доступу до БД [ФАКТ]
+Користувач повідомив, що проєкт `qllzhvbakwiuhrywsimk` був на паузі й тепер запущений. Повторна перевірка: Supabase-конектор цієї сесії досі бачить лише проєкт `Litla Hetjan EU`, а запит до `qllzhvbakwiuhrywsimk` повертає `permission denied`. Команда `claude mcp add …` призначена для локального Claude Code і не додає проєкт до цього конектора. **Розділ C і всі твердження про production лишаються [НЕ ПЕРЕВІРЕНО].**
+Потрібно: або авторизувати Supabase-конектор в обліковому записі/організації Supabase, яка володіє `qllzhvbakwiuhrywsimk`, або надати вивід SQL-запитів зі списку нижче (read-only).
+
+### K.2 SQL для перевірки фактичної БД (лише SELECT) [ПЛАН]
+1. Колонки: `select table_name, column_name, data_type from information_schema.columns where table_schema='public' order by 1, ordinal_position;` (чи є `expense_type`).
+2. Історія міграцій: `select version, name from supabase_migrations.schema_migrations order by 1;`
+3. ACL функції: `select proname, proacl, prosecdef from pg_proc where proname='process_recurring_expenses';` і тіло через `pg_get_functiondef`.
+4. RLS: `select * from pg_policies where schemaname in ('public','storage');`
+5. Оренда для об'єкта з $407/$420: порівняти `properties.estimated_monthly_rent`, `properties.metadata->'rentPeriods'`, `tenants.rent_amount`, `income.amount`.
+6. Валюти: `select currency, count(*) from profiles group by 1;` та `properties.currency`.
+7. Захист від старої схеми PostgREST: `notify pgrst, 'reload schema';` виконується **лише за окремим погодженням** (це не read-only).
+
+### K.3 Де `expense_type` [ФАКТ + ПРИПУЩЕННЯ]
+- [ФАКТ] У репозиторії (`main` і робоча гілка) немає ні міграції, ні типів, ні коду з `expense_type`.
+- [ПРИПУЩЕННЯ] Найімовірніше, зміни існують лише в Lovable/локальній папці `~/Documents/antigravity/profito` і не потрапили в GitHub; міграцію могли виконати в іншому Supabase-проєкті (Lovable Cloud), ніж той, на який дивиться деплой (`qllzhvbakwiuhrywsimk`). Це пояснило б помилку «column not found in schema cache».
+- Дії: (1) користувач перевіряє Lovable-проєкт і локальну папку на непідключені зміни; (2) після доступу до БД виконуємо запит K.2-1; (3) `expense_type` переносимо в репозиторій як частину нової моделі (`transactions.kind = operating | capital`), а не окремим латанням.
+
+### K.4 Базова валюта: USD, перемикання EUR / ISK [РІШЕННЯ користувача + ПРОПОЗИЦІЯ]
+- Базова валюта **USD**. Перемикання на EUR/ISK — це **режим відображення за курсом**, а не перезапис даних.
+- Кожен запис зберігає `amount` + `currency` (оригінал). Для звітності зберігається `fx_rate_to_usd` на дату операції (історичний курс) і/або береться з `fx_rates` на дату.
+- Значення в EUR/ISK = USD-значення × курс на дату оцінки (для поточних показників — останній курс, для історії — курс на дату запису). Курси: адаптер (поточне джерело `open.er-api.com` залишається кандидатом), результат кешується в `fx_rates` із `source` і `fetched_at`.
+- `recalculatePortfolioCurrency` замінюється вибором `display_currency` у профілі; жодних масових `UPDATE` сум.
+- Ризик: ISK без десяткових знаків, відмінність округлення; закладаємо в форматування (`Intl`) і зберігання `numeric`.
+
+### K.5 Єдине джерело поточної оренди [ПЛАН]
+Правило: **поточна договірна оренда = `leases.rent_amount` активного договору** (`status=active`, `start ≤ today ≤ end|null`).
+1. `tenants` перестає містити суму/дати (залишає контактні дані); `leases` стає єдиною таблицею договору.
+2. `estimated_monthly_rent` лишається лише як **ринковий benchmark** (окремо в `asset_valuations`, `source=market_estimated`) і ніколи не підставляється як договірна сума.
+3. Фактичні надходження — `transactions` (income) із посиланням на `lease_id`; відхилення від договору показується, а не перезаписує його.
+4. `metadata.rentPeriods` мігрує в історичні `leases` (одна рядок на період); зміна оренди = новий lease/addendum, а не редагування.
+5. БД-гарантії: `EXCLUDE` на перетин періодів для одного об'єкта; `CHECK` (archived ⇒ end_date not null).
+6. Усі екрани читають одну функцію/view `v_current_rent`.
+7. Перед міграцією: звіт розбіжностей між п'ятьма джерелами (K.2-5), щоб з'ясувати першопричину $407/$420; значення затверджує користувач.
+
+### K.6 Оновлені відповіді в розділі J
+J1 — частково (доступу ще немає, K.1); J2 — перевіряє користувач (K.3); J4 — USD + EUR/ISK як відображення (K.4); J5 — договір активного lease (K.5). Решта питань відкриті.
