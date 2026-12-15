@@ -109,14 +109,7 @@ export function TenantFormDialog({
       
       setRentAmount(tenant?.rent_amount?.toString() ?? "");
       
-      if (!tenant && propertyId) {
-        const stat = properties.find((x) => x.property.id === propertyId);
-        if (stat) {
-          setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
-        }
-      } else if (!tenant) {
-        setRentAmount("");
-      }
+      // Contract rent is entered by the user; never prefilled from the market estimate.
     }
   }, [isOpen, tenant, properties]);
 
@@ -304,7 +297,6 @@ export function TenantFormDialog({
                     setPropertyId(newId);
                     const stat = properties.find((x) => x.property.id === newId);
                     if (stat) {
-                      setRentAmount(stat.property.estimated_monthly_rent?.toString() ?? "");
                       if (!leaseStart && stat.property.rental_start_date) {
                         setLeaseStart(stat.property.rental_start_date);
                       }
