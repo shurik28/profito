@@ -1,5 +1,6 @@
 import { supabase } from "@/shared/supabase/client";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
+import type { CryptoClass, EarnKind } from "../logic/crypto";
 import { getExchangeRate } from "@/features/properties/services/rates";
 
 /** Category id in the UI -> `asset_types.group` in the database. */
@@ -30,6 +31,14 @@ export type AssetItem = {
   asOf: string | null;
   symbol: string | null;
   quantity: number | null;
+  cryptoClass: CryptoClass | null;
+  earn: EarnInfo | null;
+};
+
+export type EarnInfo = {
+  kind: EarnKind;
+  platform: string | null;
+  apyPct: number;
 };
 
 // The registry tables are not in the generated Supabase types yet.
@@ -56,19 +65,30 @@ export async function listAssetsByCategory(
   }>;
   if (rows.length === 0) return [];
 
-  const { data: holdings } = await db
-    .from("holdings")
-    .select("asset_id,symbol,quantity")
-    .in(
-      "asset_id",
-      rows.map((r) => r.asset_id),
-    );
-  const byAsset = new Map<string, { symbol: string; quantity: number }>(
-    (holdings ?? []).map((h: { asset_id: string; symbol: string; quantity: number }) => [
-      h.asset_id,
-      { symbol: h.symbol, quantity: Number(h.quantity) },
-    ]),
+  const ids = rows.map((r) => r.asset_id);
+  const { data: holdings } = await db.from("holdings").select("*").in("asset_id", ids);
+  const byAsset = new Map<string, { symbol: string; quantity: number; cls: CryptoClass | null }>(
+    (holdings ?? []).map(
+      (h: { asset_id: string; symbol: string; quantity: number; crypto_class?: CryptoClass }) => [
+        h.asset_id,
+        { symbol: h.symbol, quantity: Number(h.quantity), cls: h.crypto_class ?? null },
+      ],
+    ),
   );
+
+  // Earn details exist only for crypto; tolerate the table not being there yet.
+  const earnByAsset = new Map<string, EarnInfo>();
+  if (category === "crypto") {
+    const { data: earn } = await db.from("earn_positions").select("*").in("asset_id", ids);
+    for (const e of (earn ?? []) as Array<{
+      asset_id: string;
+      kind: EarnKind;
+      platform: string | null;
+      apy_pct: number;
+    }>) {
+      earnByAsset.set(e.asset_id, { kind: e.kind, platform: e.platform, apyPct: Number(e.apy_pct) });
+    }
+  }
 
   return rows.map((r) => ({
     id: r.asset_id,
@@ -79,6 +99,8 @@ export async function listAssetsByCategory(
     asOf: r.as_of,
     symbol: byAsset.get(r.asset_id)?.symbol ?? null,
     quantity: byAsset.get(r.asset_id)?.quantity ?? null,
+    cryptoClass: byAsset.get(r.asset_id)?.cls ?? null,
+    earn: earnByAsset.get(r.asset_id) ?? null,
   }));
 }
 
@@ -91,6 +113,9 @@ export type NewAssetInput = {
   /** Optional, for stocks and crypto. */
   symbol?: string;
   quantity?: number;
+  /** Crypto only. */
+  cryptoClass?: CryptoClass;
+  earn?: { kind: EarnKind; platform?: string; apyPct: number };
 };
 
 export async function createAsset(input: NewAssetInput): Promise<string> {
@@ -127,8 +152,20 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       symbol: input.symbol.toUpperCase(),
       quantity: input.quantity,
       price_currency: input.currency,
+      ...(input.category === "crypto" ? { crypto_class: input.cryptoClass ?? "other" } : {}),
     });
     if (hErr) throw hErr;
+  }
+
+  if (input.category === "crypto" && input.earn) {
+    const { error: eErr } = await db.from("earn_positions").insert({
+      asset_id: asset.id,
+      user_id: userId,
+      kind: input.earn.kind,
+      platform: input.earn.platform?.trim() || null,
+      apy_pct: input.earn.apyPct,
+    });
+    if (eErr) throw eErr;
   }
   return asset.id as string;
 }
