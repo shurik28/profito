@@ -143,3 +143,56 @@
 - Сторінки «Properties» і «Tenants» лишаються як розділ «Нерухомість» усередині «Активи»; маршрути зберігаються для зворотної сумісності.
 - Перехід за схемою expand → backfill → switch з розділу 9 (PR 9–10); до цього Dashboard може показувати лише нерухомість як єдину заповнену категорію без зміни моделі.
 - Вирішено: `crypto` і `deposit` — окремі категорії (окремі ключі `asset_types.group`), не підтипи «Акції та фонди». Відкрите питання: чи потрібен розділ «Цілі» в першій версії меню.
+
+## 12. Ролі та історія транзакцій (вимога UI-треду, 15.12.2026)
+
+Вимога: вкладка «Історія транзакцій», де редагувати й видаляти рядки може лише адміністратор; обмеження діє в БД/RLS, а не лише в UI. Поточна схема ролей не містить.
+
+### 12.1 Ролі
+```sql
+create type public.app_role as enum ('admin', 'user');
+
+create table public.user_roles (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role public.app_role not null,
+  granted_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+alter table public.user_roles enable row level security;
+-- читати свої ролі може кожен; змінювати ролі не може жоден клієнтський запит
+create policy "read own roles" on public.user_roles for select to authenticated using (user_id = auth.uid());
+-- INSERT/UPDATE/DELETE політик немає: ролі призначає лише service_role (міграція/SQL Editor)
+
+create function public.has_role(_user uuid, _role public.app_role)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.user_roles where user_id = _user and role = _role);
+$$;
+revoke all on function public.has_role(uuid, public.app_role) from public, anon;
+grant execute on function public.has_role(uuid, public.app_role) to authenticated;
+```
+Ролі зберігаються окремо від `profiles` (щоб користувач не міг підвищити себе, змінивши профіль). Перший адмін призначається вручну для власного `user_id` власника.
+
+### 12.2 Історія транзакцій (`transactions`, append-only для звичайних користувачів)
+Поля: `id`, `user_id`, `asset_id` (nullable), `account_id` (nullable), `type` (income | expense | transfer | invest_buy | invest_sell | debt_payment | interest), `expense_type` (operating | capital, лише для expense), `amount numeric(14,2)`, `currency`, `fx_rate_to_base`, `occurred_on date`, `category`, `notes`, `source` (user_provided | recurring | imported | calculated), `ref_table`, `ref_id` (посилання на `expenses`/`income` на перехідний період), `reverses_id` (посилання на скасований запис), `created_by`, `created_at`, `updated_at`.
+
+RLS:
+```sql
+alter table public.transactions enable row level security;
+create policy "tx read own" on public.transactions for select to authenticated using (user_id = auth.uid());
+create policy "tx insert own" on public.transactions for insert to authenticated with check (user_id = auth.uid());
+create policy "tx update admin" on public.transactions for update to authenticated
+  using (public.has_role(auth.uid(),'admin') and user_id = auth.uid())
+  with check (public.has_role(auth.uid(),'admin') and user_id = auth.uid());
+create policy "tx delete admin" on public.transactions for delete to authenticated
+  using (public.has_role(auth.uid(),'admin') and user_id = auth.uid());
+```
+Звичайний користувач додає запис і читає свої; виправити помилку може лише додаванням коригуючого запису (`reverses_id`). Адмін-зміни та видалення фіксуються в `transaction_audit` (триґер `BEFORE UPDATE OR DELETE`: `transaction_id`, `action`, `old_row jsonb`, `new_row jsonb`, `actor`, `at`), таблиця без політик UPDATE/DELETE для клієнтів.
+
+### 12.3 Узгодження з існуючим
+- Поточні `expenses` і `income` залишаються джерелом даних на перехідний період; «Історія транзакцій» у UI читає **об'єднаний view** `v_transaction_history` (`union` expenses + income + нові transactions) із полем `source_table`, щоб UI не залежав від порядку міграції.
+- Для редагування/видалення під обмеженням адміна ті самі правила застосовуються до `expenses` та `income` (окремі політики `has_role`), доки вони не мігрують у `transactions`.
+- Тайлайн (`ledger_events`) пов'язується з транзакцією через `ref_id`; видалення/зміна адміном створює коригуючу подію, а не лишає «привидів».
+
+### 12.4 Контракт для UI (імена фіксуємо тут)
+Таблиці: `user_roles(user_id, role)`, `transactions`, `transaction_audit`; функція `has_role(uuid, app_role)`; view `v_transaction_history`; RPC або поле `profiles`-незалежний `my_roles()` (повертає ролі поточного користувача для показу кнопок редагування). UI показує кнопки edit/delete лише за `my_roles` ∋ `admin`, а справжнє обмеження забезпечує RLS.
