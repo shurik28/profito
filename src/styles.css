@@ -67,6 +67,7 @@
   --color-live: var(--live);
 
   --animate-rise: rise-in 0.55s var(--ease-out) both;
+  --animate-page: rise-in 0.35s var(--ease-out) both;
   --animate-live-ring: live-ring 2.2s var(--ease-out) infinite;
   --animate-grow-x: grow-x 0.9s var(--ease-out) both;
   --animate-grow-y: grow-y 0.9s var(--ease-out) both;

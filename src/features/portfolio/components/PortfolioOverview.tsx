@@ -1,6 +1,6 @@
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { SectionCard } from "@/components/shared/SectionCard";
-import { Money } from "@/components/shared/Money";
+import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import type { DashboardData } from "@/features/dashboard/services/dashboard";
 import { useTranslation } from "@/shared/i18n";
@@ -22,14 +22,14 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           className="col-span-2 lg:col-span-1"
           label={t("dash.totalAssets")}
           tooltip={t("dash.totalAssetsTooltip")}
-          value={<Money value={summary.totalValue} />}
+          value={<AnimatedMoney value={summary.totalValue} />}
           hint={t("cat.assetsAcross", { n: summary.categories.filter((c) => c.count > 0).length })}
         />
         <KpiCard
           tone="teal"
           delay={60}
           label={t("dash.monthlyCashFlow")}
-          value={<Money value={summary.monthlyCashFlow} signed />}
+          value={<AnimatedMoney value={summary.monthlyCashFlow} signed />}
           hint={t("dash.allCategories")}
         />
         <KpiCard
