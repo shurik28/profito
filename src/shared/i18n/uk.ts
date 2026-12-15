@@ -36,6 +36,9 @@ export const uk: Record<string, string> = {
   "topbar.notificationsEmptyHint": "Тут з'являтимуться оновлення щодо ваших об'єктів.",
   "topbar.currency": "Валюта відображення",
   "topbar.openMenu": "Відкрити меню",
+  "dash.greetMorning": "Доброго ранку",
+  "dash.greetAfternoon": "Добрий день",
+  "dash.greetEvening": "Добрий вечір",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 

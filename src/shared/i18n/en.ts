@@ -35,6 +35,9 @@ export const en = {
   "topbar.notificationsEmptyHint": "New updates about your properties will show up here.",
   "topbar.currency": "Display currency",
   "topbar.openMenu": "Open menu",
+  "dash.greetMorning": "Good morning",
+  "dash.greetAfternoon": "Good afternoon",
+  "dash.greetEvening": "Good evening",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

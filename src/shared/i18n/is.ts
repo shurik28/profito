@@ -35,6 +35,9 @@ export const is = {
   "topbar.notificationsEmptyHint": "Nýjar upplýsingar um eignir þínar birtast hér.",
   "topbar.currency": "Birtingargjaldmiðill",
   "topbar.openMenu": "Opna valmynd",
+  "dash.greetMorning": "Góðan daginn",
+  "dash.greetAfternoon": "Góðan dag",
+  "dash.greetEvening": "Gott kvöld",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 

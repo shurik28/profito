@@ -43,7 +43,7 @@ import { Input } from "@/components/ui/input";
 import { getDashboard, type DashboardData } from "@/features/dashboard/services/dashboard";
 import { formatPercent } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { useCurrency } from "@/hooks/use-profile";
+import { useCurrency, useProfile } from "@/hooks/use-profile";
 import { usePropertyPhoto } from "@/features/properties/hooks/use-property-photo";
 import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
 import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
@@ -118,6 +118,21 @@ function getHealth(d: DashboardData | undefined): Health {
   };
 }
 
+function Greeting() {
+  const { data: profile } = useProfile();
+  const { t } = useTranslation();
+  const hour = new Date().getHours();
+  const key =
+    hour < 12 ? "dash.greetMorning" : hour < 18 ? "dash.greetAfternoon" : "dash.greetEvening";
+  const name = profile?.full_name?.trim().split(/\s+/)[0];
+  return (
+    <h2 className="animate-rise text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t(key)}
+      {name ? `, ${name}` : ""}
+    </h2>
+  );
+}
+
 function HealthCard({ health, loading }: { health: Health; loading: boolean }) {
   const toneStyles: Record<Health["tone"], string> = {
     great: "from-emerald-500/20 via-emerald-500/5 to-transparent",
@@ -132,7 +147,7 @@ function HealthCard({ health, loading }: { health: Health; loading: boolean }) {
     low: "text-rose-500",
   };
 
-  if (loading) return <Skeleton className="h-44 w-full rounded-2xl" />;
+  if (loading) return <Skeleton className="h-44 w-full rounded-card" />;
 
   const circumference = 2 * Math.PI * 28;
   const dash = (health.score / 100) * circumference;
@@ -140,7 +155,7 @@ function HealthCard({ health, loading }: { health: Health; loading: boolean }) {
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-gradient-to-br p-5 sm:p-6",
+        "surface-card animate-rise relative overflow-hidden rounded-card bg-gradient-to-br p-5 sm:p-6",
         toneStyles[health.tone],
       )}
     >
@@ -200,7 +215,7 @@ function StoryCard({
   trend?: "up" | "down" | "flat";
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5">
+    <div className="surface-card rounded-card p-5">
       <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {icon}
         {title}
@@ -857,6 +872,8 @@ function DashboardPage() {
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <VerifyEmailBanner />
 
+        {!isLoading && propertiesCount > 0 && <Greeting />}
+
         {isLoading ? (
           <div className="space-y-6">
             <Skeleton className="h-44 w-full rounded-2xl" />
@@ -876,6 +893,8 @@ function DashboardPage() {
             <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
               <KpiCard
                 label={t("dash.portValue")}
+                tone="royal"
+                delay={0}
                 tooltip={t("dash.portValueTooltip")}
                 value={<Money value={totalValue} />}
                 hint={
@@ -904,16 +923,22 @@ function DashboardPage() {
               />
               <KpiCard
                 label={t("dash.monthlyIncome")}
+                tone="teal"
+                delay={60}
                 value={<Money value={inc} />}
                 hint={t("dash.totPortIncome")}
               />
               <KpiCard
                 label={t("dash.monthlyExpenses")}
+                tone="default"
+                delay={120}
                 value={<Money value={exp} />}
                 hint={t("dash.totPortExpenses")}
               />
               <KpiCard
                 label={t("dash.netCashFlow")}
+                tone="navy"
+                delay={180}
                 value={
                   data?.byProperty.every(
                     (p) => p.property.usage_status && p.property.usage_status !== "rented",

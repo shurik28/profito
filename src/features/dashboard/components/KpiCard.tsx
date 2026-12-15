@@ -4,6 +4,16 @@ import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+export type KpiTone = "default" | "royal" | "navy" | "teal";
+
+const TONE_STYLES: Record<KpiTone, string> = {
+  default: "surface-card",
+  royal:
+    "bg-linear-to-br from-royal to-[color-mix(in_oklab,var(--royal)_72%,black)] text-white shadow-[inset_0_1px_0_oklch(1_0_0/22%),0_18px_40px_-22px_var(--royal)]",
+  navy: "bg-linear-to-br from-navy to-[color-mix(in_oklab,var(--navy)_88%,black)] text-navy-foreground shadow-[inset_0_1px_0_oklch(1_0_0/14%),var(--shadow-soft)]",
+  teal: "bg-linear-to-br from-teal to-[color-mix(in_oklab,var(--teal)_70%,var(--royal))] text-white shadow-[inset_0_1px_0_oklch(1_0_0/22%),0_18px_40px_-22px_var(--teal)]",
+};
+
 export function KpiCard({
   label,
   value,
@@ -12,6 +22,8 @@ export function KpiCard({
   trend,
   loading,
   className,
+  tone = "default",
+  delay = 0,
 }: {
   label: string;
   value: ReactNode;
@@ -20,24 +32,35 @@ export function KpiCard({
   trend?: { value: number; suffix?: string };
   loading?: boolean;
   className?: string;
+  /** Coloured tiles give the dashboard a rhythm; use one to three per screen. */
+  tone?: KpiTone;
+  /** Stagger the entrance animation, in milliseconds. */
+  delay?: number;
 }) {
+  const coloured = tone !== "default";
   return (
     <div
+      style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        "rounded-2xl border bg-card p-5 ring-1 ring-black/[0.02] dark:ring-white/[0.04]",
+        "animate-rise rounded-card p-5",
+        TONE_STYLES[tone],
+        // Status colours need lighter shades on a coloured background.
+        coloured && "[&_.text-success]:text-emerald-300 [&_.text-destructive]:text-rose-300",
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <div
+        className={cn(
+          "flex items-center gap-1.5 text-sm font-medium",
+          coloured ? "text-white/75" : "text-muted-foreground",
+        )}
+      >
         {label}
         {tooltip && (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
+                <button type="button" className="opacity-70 transition-opacity hover:opacity-100">
                   <Info className="size-3.5" />
                 </button>
               </TooltipTrigger>
@@ -49,18 +72,25 @@ export function KpiCard({
         )}
       </div>
       {loading ? (
-        <Skeleton className="mt-3 h-8 w-32" />
+        <Skeleton className="mt-3 h-9 w-32" />
       ) : (
-        <div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div>
+        <div className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
       )}
-      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+      <div
+        className={cn(
+          "mt-2 flex items-center gap-2 text-xs",
+          coloured ? "text-white/70" : "text-muted-foreground",
+        )}
+      >
         {trend ? (
           <span
             className={cn(
-              "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-              trend.value >= 0
-                ? "bg-success/10 text-success"
-                : "bg-destructive/10 text-destructive",
+              "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+              coloured
+                ? "bg-white/15 text-white"
+                : trend.value >= 0
+                  ? "bg-success/10 text-success"
+                  : "bg-destructive/10 text-destructive",
             )}
           >
             {trend.value >= 0 ? "▲" : "▼"} {Math.abs(trend.value).toFixed(1)}
