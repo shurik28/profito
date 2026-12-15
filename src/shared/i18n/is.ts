@@ -58,7 +58,6 @@ export const is = {
   "crypto.class.major": "Bitcoin og Ethereum",
   "crypto.class.stablecoin": "Stöðugmyntir",
   "crypto.class.alt": "Altcoins",
-  "crypto.class.other": "Annað",
   "crypto.kind": "Tegund",
   "crypto.earnToggle": "Þetta ber vexti",
   "crypto.earnToggleDesc": "Staking, útlán eða sparnaðarvara",

@@ -1,17 +1,17 @@
--- Crypto: a simple class for every holding (major / stablecoin / alt / other)
+-- Crypto: a simple class for every holding (major / stablecoin / alt)
 -- and optional Earn details (staking, lending, liquidity, savings).
 -- Additive only: no existing data is changed or removed.
 
 alter table public.holdings
-  add column if not exists crypto_class text not null default 'other'
-  check (crypto_class in ('major','stablecoin','alt','other'));
+  add column if not exists crypto_class text not null default 'alt'
+  check (crypto_class in ('major','stablecoin','alt'));
 
 -- Existing crypto holdings: classify by ticker (user can change it later).
 update public.holdings set crypto_class = 'stablecoin'
  where upper(symbol) in ('USDT','USDC','DAI','FDUSD','TUSD','USDE','PYUSD','USDP','BUSD','EURC','USDS','GUSD')
-   and crypto_class = 'other';
+   and crypto_class = 'alt';
 update public.holdings set crypto_class = 'major'
- where upper(symbol) in ('BTC','ETH') and crypto_class = 'other';
+ where upper(symbol) in ('BTC','ETH') and crypto_class = 'alt';
 
 create table if not exists public.earn_positions (
   asset_id uuid primary key references public.assets(id) on delete cascade,

@@ -58,7 +58,6 @@ export const en = {
   "crypto.class.major": "Bitcoin & Ethereum",
   "crypto.class.stablecoin": "Stablecoins",
   "crypto.class.alt": "Altcoins",
-  "crypto.class.other": "Other",
   "crypto.kind": "Type",
   "crypto.earnToggle": "This earns interest",
   "crypto.earnToggleDesc": "Staking, lending or a savings product",

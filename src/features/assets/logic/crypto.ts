@@ -1,7 +1,7 @@
-export type CryptoClass = "major" | "stablecoin" | "alt" | "other";
+export type CryptoClass = "major" | "stablecoin" | "alt";
 export type EarnKind = "staking" | "lending" | "liquidity" | "savings";
 
-export const CRYPTO_CLASSES: CryptoClass[] = ["major", "stablecoin", "alt", "other"];
+export const CRYPTO_CLASSES: CryptoClass[] = ["major", "stablecoin", "alt"];
 export const EARN_KINDS: EarnKind[] = ["staking", "lending", "liquidity", "savings"];
 
 const STABLECOINS = new Set([
@@ -12,7 +12,7 @@ const MAJORS = new Set(["BTC", "ETH"]);
 /** Suggests a class from the ticker so people rarely need to choose it themselves. */
 export function suggestCryptoClass(symbol: string | null | undefined): CryptoClass {
   const s = (symbol ?? "").trim().toUpperCase();
-  if (!s) return "other";
+  if (!s) return "alt";
   if (STABLECOINS.has(s)) return "stablecoin";
   if (MAJORS.has(s)) return "major";
   return "alt";

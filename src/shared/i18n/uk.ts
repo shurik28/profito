@@ -59,7 +59,6 @@ export const uk: Record<string, string> = {
   "crypto.class.major": "Bitcoin і Ethereum",
   "crypto.class.stablecoin": "Стейблкоїни",
   "crypto.class.alt": "Альткоїни",
-  "crypto.class.other": "Інше",
   "crypto.kind": "Тип",
   "crypto.earnToggle": "Це приносить відсотки",
   "crypto.earnToggleDesc": "Стейкінг, кредитування або накопичувальний продукт",
