@@ -45,6 +45,7 @@ import {
   createAsset,
   listAssetsByCategory,
   listEarnPositions,
+  TYPE_CHOICES,
   updateAssetValue,
   type AssetItem,
   type EarnPosition,
@@ -342,6 +343,8 @@ function AddAssetDialog({
   const hasSymbol = category === "financial" || category === "crypto";
   const isCrypto = category === "crypto";
   const isDeposit = category === "deposits";
+  const typeChoices = TYPE_CHOICES[category] ?? [];
+  const [typeKey, setTypeKey] = useState<string>("");
   const [bank, setBank] = useState("");
   const [rate, setRate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -355,6 +358,7 @@ function AddAssetDialog({
     setValue("");
     setCurrency("USD");
     setCls(null);
+    setTypeKey("");
     setBank("");
     setRate("");
     setEndDate("");
@@ -365,6 +369,7 @@ function AddAssetDialog({
       createAsset({
         category,
         name: name.trim(),
+        typeKey: typeKey || typeChoices[0],
         currency,
         value: Number(value),
         symbol: symbol.trim() || undefined,
@@ -393,6 +398,23 @@ function AddAssetDialog({
           <DialogDescription>{t("assets.addDesc")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {typeChoices.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>{t("assets.type")}</Label>
+              <Select value={typeKey || typeChoices[0]} onValueChange={setTypeKey}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {typeChoices.map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {t(`asset.type.${k}` as never)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label>{t("assets.name")}</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus />

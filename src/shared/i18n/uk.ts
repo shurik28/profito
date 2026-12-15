@@ -54,6 +54,7 @@ export const uk: Record<string, string> = {
   "cat.pageDesc": "Активи цієї категорії",
   "cat.emptyTitle": "Активів категорії «{name}» поки немає",
   "cat.emptyBody": "Ця категорія в дорозі. Інші ваші активи це не зачіпає.",
+  "assets.type": "Тип",
   "crypto.class.bitcoin": "Bitcoin",
   "crypto.class.stable": "Стейблкоїни",
   "crypto.class.altcoin": "Альткоїни",

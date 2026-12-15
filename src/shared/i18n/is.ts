@@ -53,6 +53,7 @@ export const is = {
   "cat.pageDesc": "Eignir í þessum flokki",
   "cat.emptyTitle": "Engar eignir í flokknum {name} enn",
   "cat.emptyBody": "Þessi flokkur er á leiðinni. Aðrar eignir þínar verða ekki fyrir áhrifum.",
+  "assets.type": "Tegund",
   "crypto.class.bitcoin": "Bitcoin",
   "crypto.class.stable": "Stöðugmyntir",
   "crypto.class.altcoin": "Altcoins",

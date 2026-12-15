@@ -53,6 +53,7 @@ export const en = {
   "cat.pageDesc": "Assets in this category",
   "cat.emptyTitle": "No {name} assets yet",
   "cat.emptyBody": "This category is on its way. Your other assets are not affected.",
+  "assets.type": "Type",
   "crypto.class.bitcoin": "Bitcoin",
   "crypto.class.stable": "Stablecoins",
   "crypto.class.altcoin": "Altcoins",

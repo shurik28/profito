@@ -21,6 +21,12 @@ export const DEFAULT_TYPE: Record<Exclude<AssetCategoryId, "real_estate">, strin
   other: "other",
 };
 
+/** Asset types a person can pick inside a category (only where there is a real choice). */
+export const TYPE_CHOICES: Partial<Record<Exclude<AssetCategoryId, "real_estate">, string[]>> = {
+  cash: ["bank_account", "cash", "foreign_currency"],
+  other: ["vehicle", "business", "collectible", "other"],
+};
+
 export type AssetItem = {
   id: string;
   name: string;
@@ -110,6 +116,8 @@ export async function listAssetsByCategory(
 export type NewAssetInput = {
   category: Exclude<AssetCategoryId, "real_estate">;
   name: string;
+  /** One of TYPE_CHOICES for the category; falls back to the category default. */
+  typeKey?: string;
   currency: string;
   /** What the whole position is worth today. */
   value: number;
@@ -131,7 +139,7 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
     .from("assets")
     .insert({
       user_id: userId,
-      type_key: DEFAULT_TYPE[input.category],
+      type_key: input.typeKey ?? DEFAULT_TYPE[input.category],
       name: input.name,
       currency: input.currency,
       cost_basis: input.value,
