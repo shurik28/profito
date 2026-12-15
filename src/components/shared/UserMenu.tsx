@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Settings, User, Moon, Sun, Globe, Check } from "lucide-react";
+import { LogOut, Settings, User, Moon, Sun, Globe, Check, ChevronDown, Coins } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/shared/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { useTheme } from "@/hooks/use-theme";
+import { DISPLAY_CURRENCIES, useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useTranslation, type Locale } from "@/shared/i18n";
 import { updateProfile } from "@/features/settings/services/profile";
 
@@ -24,6 +25,7 @@ export function UserMenu() {
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const { t, locale, setLocale } = useTranslation();
+  const { currency, setCurrency } = useDisplayCurrency();
 
   const initial = (profile?.full_name ?? "U").trim().charAt(0).toUpperCase();
 
@@ -38,24 +40,28 @@ export function UserMenu() {
   };
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-2">
       <Button
         variant="ghost"
         size="icon"
         onClick={toggle}
         aria-label={t("menu.toggleTheme")}
-        className="size-8"
+        className="surface-card hidden size-11 rounded-xl sm:inline-flex"
       >
-        {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-muted/60 focus:outline-none">
-            <Avatar className="size-7">
+          <button
+            aria-label={t("menu.profile")}
+            className="surface-card flex h-11 items-center gap-1.5 rounded-xl p-1.5 pr-2 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Avatar className="size-8">
               <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                 {initial}
               </AvatarFallback>
             </Avatar>
+            <ChevronDown className="size-3.5 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -93,6 +99,23 @@ export function UserMenu() {
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Coins className="mr-2 size-4" /> {t("topbar.currency")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {DISPLAY_CURRENCIES.map((c) => (
+                <DropdownMenuItem key={c} onClick={() => setCurrency(c)}>
+                  <span className="flex-1">{c}</span>
+                  {c === currency && <Check className="ml-2 size-4" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem onClick={toggle} className="sm:hidden">
+            {theme === "dark" ? <Sun className="mr-2 size-4" /> : <Moon className="mr-2 size-4" />}
+            {t("menu.toggleTheme")}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleSignOut}>
             <LogOut className="mr-2 size-4" /> {t("menu.signOut")}

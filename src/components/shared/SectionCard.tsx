@@ -17,14 +17,9 @@ export function SectionCard({
   bodyClassName?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-2xl border bg-card ring-1 ring-black/[0.02] dark:ring-white/[0.04]",
-        className,
-      )}
-    >
+    <section className={cn("surface-card rounded-card", className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-4 border-b px-5 py-4">
+        <header className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">
           <div>
             {title && <h2 className="font-semibold tracking-tight text-base">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}

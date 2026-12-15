@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/shared/AppSidebar";
+import { MobileTabBar } from "@/components/shared/MobileTabBar";
 import { supabase } from "@/shared/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { useTranslation, type Locale } from "@/shared/i18n";
@@ -57,11 +58,12 @@ function AuthenticatedLayout() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="app-canvas flex min-h-screen w-full">
         <AppSidebar />
-        <SidebarInset className="flex min-w-0 flex-1 flex-col">
+        <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent pb-24 md:pb-0">
           <Outlet />
         </SidebarInset>
+        <MobileTabBar />
       </div>
     </SidebarProvider>
   );
