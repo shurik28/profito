@@ -1,16 +1,16 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { CategoryEmptyPage } from "@/features/portfolio/components/CategoryEmptyPage";
-import { isCategoryId } from "@/features/portfolio/categories";
+import { AssetCategoryPage } from "@/features/assets/components/AssetCategoryPage";
+import { isCategoryId, type AssetCategoryId } from "@/features/portfolio/categories";
 
 export const Route = createFileRoute("/_authenticated/assets/$category")({
   beforeLoad: ({ params }) => {
     // Real estate keeps its own pages under /properties.
     if (!isCategoryId(params.category) || params.category === "real_estate") throw notFound();
   },
-  component: AssetCategoryPage,
+  component: AssetsPage,
 });
 
-function AssetCategoryPage() {
+function AssetsPage() {
   const { category } = Route.useParams();
-  return <CategoryEmptyPage categoryId={isCategoryId(category) ? category : "other"} />;
+  return <AssetCategoryPage categoryId={category as Exclude<AssetCategoryId, "real_estate">} />;
 }

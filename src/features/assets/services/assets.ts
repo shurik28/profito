@@ -1,0 +1,198 @@
+import { supabase } from "@/shared/supabase/client";
+import type { AssetCategoryId } from "@/features/portfolio/categories";
+import { getExchangeRate } from "@/features/properties/services/rates";
+
+/** Category id in the UI -> `asset_types.group` in the database. */
+export const CATEGORY_GROUP: Record<Exclude<AssetCategoryId, "real_estate">, string> = {
+  financial: "financial",
+  crypto: "crypto",
+  deposits: "deposit",
+  cash: "cash",
+  other: "other",
+};
+
+/** Default asset type used when a person adds something to a category. */
+export const DEFAULT_TYPE: Record<Exclude<AssetCategoryId, "real_estate">, string> = {
+  financial: "stock",
+  crypto: "crypto",
+  deposits: "deposit",
+  cash: "bank_account",
+  other: "other",
+};
+
+export type AssetItem = {
+  id: string;
+  name: string;
+  typeKey: string;
+  currency: string;
+  /** Latest valuation in its own currency; null until a value is set. */
+  value: number | null;
+  asOf: string | null;
+  symbol: string | null;
+  quantity: number | null;
+};
+
+// The registry tables are not in the generated Supabase types yet.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any;
+
+export async function listAssetsByCategory(
+  category: Exclude<AssetCategoryId, "real_estate">,
+): Promise<AssetItem[]> {
+  const { data, error } = await db
+    .from("v_asset_value")
+    .select("asset_id,name,type_key,value,value_currency,as_of")
+    .eq("group", CATEGORY_GROUP[category])
+    .eq("status", "active")
+    .order("name");
+  if (error) throw error;
+  const rows = (data ?? []) as Array<{
+    asset_id: string;
+    name: string;
+    type_key: string;
+    value: number | null;
+    value_currency: string | null;
+    as_of: string | null;
+  }>;
+  if (rows.length === 0) return [];
+
+  const { data: holdings } = await db
+    .from("holdings")
+    .select("asset_id,symbol,quantity")
+    .in(
+      "asset_id",
+      rows.map((r) => r.asset_id),
+    );
+  const byAsset = new Map<string, { symbol: string; quantity: number }>(
+    (holdings ?? []).map((h: { asset_id: string; symbol: string; quantity: number }) => [
+      h.asset_id,
+      { symbol: h.symbol, quantity: Number(h.quantity) },
+    ]),
+  );
+
+  return rows.map((r) => ({
+    id: r.asset_id,
+    name: r.name,
+    typeKey: r.type_key,
+    currency: r.value_currency ?? "USD",
+    value: r.value == null ? null : Number(r.value),
+    asOf: r.as_of,
+    symbol: byAsset.get(r.asset_id)?.symbol ?? null,
+    quantity: byAsset.get(r.asset_id)?.quantity ?? null,
+  }));
+}
+
+export type NewAssetInput = {
+  category: Exclude<AssetCategoryId, "real_estate">;
+  name: string;
+  currency: string;
+  /** What the whole position is worth today. */
+  value: number;
+  /** Optional, for stocks and crypto. */
+  symbol?: string;
+  quantity?: number;
+};
+
+export async function createAsset(input: NewAssetInput): Promise<string> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+  const userId = u.user.id;
+
+  const { data: asset, error } = await db
+    .from("assets")
+    .insert({
+      user_id: userId,
+      type_key: DEFAULT_TYPE[input.category],
+      name: input.name,
+      currency: input.currency,
+      cost_basis: input.value,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+
+  const { error: vErr } = await db.from("asset_valuations").insert({
+    asset_id: asset.id,
+    user_id: userId,
+    value: input.value,
+    currency: input.currency,
+    source: "user_provided",
+  });
+  if (vErr) throw vErr;
+
+  if (input.symbol && input.quantity && (input.category === "financial" || input.category === "crypto")) {
+    const { error: hErr } = await db.from("holdings").insert({
+      asset_id: asset.id,
+      user_id: userId,
+      symbol: input.symbol.toUpperCase(),
+      quantity: input.quantity,
+      price_currency: input.currency,
+    });
+    if (hErr) throw hErr;
+  }
+  return asset.id as string;
+}
+
+/** Adds a new valuation. Earlier values stay in the history. */
+export async function updateAssetValue(assetId: string, value: number, currency: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+  const { error } = await db.from("asset_valuations").insert({
+    asset_id: assetId,
+    user_id: u.user.id,
+    value,
+    currency,
+    source: "user_provided",
+  });
+  if (error) throw error;
+}
+
+/** Hides an asset instead of deleting it, so history is kept. */
+export async function archiveAsset(assetId: string) {
+  const { error } = await db.from("assets").update({ status: "archived" }).eq("id", assetId);
+  if (error) throw error;
+}
+
+export type CategoryTotal = { count: number; valueUsd: number };
+
+/** Totals per category for everything except real estate, converted to the base currency (USD). */
+export async function getAssetTotals(): Promise<
+  Record<Exclude<AssetCategoryId, "real_estate">, CategoryTotal>
+> {
+  const empty = () => ({ count: 0, valueUsd: 0 });
+  const totals = {
+    financial: empty(),
+    crypto: empty(),
+    deposits: empty(),
+    cash: empty(),
+    other: empty(),
+  };
+  const { data, error } = await db
+    .from("v_asset_value")
+    .select("group,value,value_currency")
+    .eq("status", "active")
+    .neq("group", "real_estate");
+  if (error) throw error;
+
+  const rows = (data ?? []) as Array<{ group: string; value: number | null; value_currency: string | null }>;
+  const rates = new Map<string, number>([["USD", 1]]);
+  for (const cur of new Set(rows.map((r) => r.value_currency ?? "USD"))) {
+    if (rates.has(cur)) continue;
+    try {
+      rates.set(cur, await getExchangeRate(cur, "USD"));
+    } catch {
+      // Unknown rate: the asset is still counted, but not added to the total.
+    }
+  }
+
+  for (const r of rows) {
+    const key = (Object.keys(CATEGORY_GROUP) as Array<keyof typeof CATEGORY_GROUP>).find(
+      (k) => CATEGORY_GROUP[k] === r.group,
+    );
+    if (!key) continue;
+    totals[key].count += 1;
+    const rate = rates.get(r.value_currency ?? "USD");
+    if (r.value != null && rate != null) totals[key].valueUsd += Number(r.value) * rate;
+  }
+  return totals;
+}

@@ -34,9 +34,13 @@ import { supabase } from "@/shared/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { seedDemoData, clearDemoData } from "@/features/dashboard/services/demo";
 import { Sparkles, Loader2 } from "lucide-react";
+import {
+  DISPLAY_CURRENCIES,
+  useDisplayCurrency,
+  type DisplayCurrency,
+} from "@/hooks/use-display-currency";
 import { useTranslation, type Locale } from "@/shared/i18n";
 
-const CURRENCIES = ["USD", "EUR", "ISK"];
 const LANGUAGES = [
   { value: "en", label: "English" },
   { value: "uk", label: "Українська" },
@@ -55,7 +59,7 @@ function SettingsPage() {
   const { t, setLocale: setGlobalLocale } = useTranslation();
 
   const [fullName, setFullName] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const { currency: displayCurrency, setCurrency: setDisplayCurrency } = useDisplayCurrency();
   const [formLocale, setFormLocale] = useState("en");
 
   const handleLocaleChange = (val: string) => {
@@ -69,7 +73,6 @@ function SettingsPage() {
   useEffect(() => {
     if (!profile) return;
     setFullName(profile.full_name ?? "");
-    setCurrency(profile.currency ?? "USD");
     setFormLocale(profile.locale ?? "en");
   }, [profile]);
 
@@ -77,7 +80,6 @@ function SettingsPage() {
     mutationFn: async () =>
       updateProfile({
         full_name: fullName || null,
-        currency,
         locale: formLocale,
       }),
     onSuccess: () => {
@@ -386,12 +388,15 @@ function SettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>{t("settings.currency")}</Label>
-              <Select value={currency} onValueChange={setCurrency}>
+              <Select
+                value={displayCurrency}
+                onValueChange={(v) => setDisplayCurrency(v as DisplayCurrency)}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCIES.map((c) => (
+                  {DISPLAY_CURRENCIES.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>
