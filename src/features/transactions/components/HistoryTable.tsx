@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, History, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Money } from "@/components/shared/Money";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,22 +25,51 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getDashboard } from "@/features/dashboard/services/dashboard";
-import { ASSET_CATEGORIES } from "@/features/portfolio/categories";
+import { ASSET_CATEGORIES, type AssetCategoryId } from "@/features/portfolio/categories";
+import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { useCurrency } from "@/hooks/use-profile";
+import { formatSignedMoney } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { useTranslation } from "@/shared/i18n";
-import { deleteHistoryEntry, listHistory, type HistoryEntry } from "../services/transactions";
+import {
+  deleteHistoryEntry,
+  updateHistoryEntry,
+  getRatesTo,
+  listHistory,
+  type HistoryEntry,
+} from "../services/transactions";
 import { useIsAdmin } from "../hooks/use-is-admin";
 
 const FILTERS = ["all", "income", "expense"] as const;
 
 export function HistoryTable() {
-  const { t } = useTranslation();
+  const { t, bcp47 } = useTranslation();
+  const profileCurrency = useCurrency();
+  const { currency: target } = useDisplayCurrency();
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [category, setCategory] = useState<AssetCategoryId | "all">("all");
+  const [toEdit, setToEdit] = useState<HistoryEntry | null>(null);
+  const [draft, setDraft] = useState({ amount: "", date: "", notes: "" });
   const [toDelete, setToDelete] = useState<HistoryEntry | null>(null);
 
-  const { data: rows, isLoading } = useQuery({ queryKey: ["history"], queryFn: listHistory });
+  const { data: rows, isLoading } = useQuery({
+    queryKey: ["history", profileCurrency],
+    queryFn: () => listHistory(profileCurrency),
+  });
+  const currencies = [...new Set((rows ?? []).map((r) => r.currency))];
+  const { data: rates } = useQuery({
+    queryKey: ["history-rates", currencies.sort().join(","), target],
+    queryFn: () => getRatesTo(currencies, target),
+    enabled: currencies.length > 0,
+    staleTime: 60 * 60_000,
+  });
+  /** Amount in the display currency, or null when no rate is available. */
+  const converted = (r: HistoryEntry) => {
+    const rate = r.currency.toUpperCase() === target ? 1 : rates?.[r.currency.toUpperCase()];
+    return rate === undefined ? null : r.amount * rate;
+  };
   const { data: dash } = useQuery({ queryKey: ["dashboard"], queryFn: getDashboard });
 
   const remove = useMutation({
@@ -46,9 +83,35 @@ export function HistoryTable() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const edit = useMutation({
+    mutationFn: (e: HistoryEntry) =>
+      updateHistoryEntry(e, {
+        amount: Number(draft.amount),
+        occurredOn: draft.date,
+        notes: draft.notes.trim() || null,
+      }),
+    onSuccess: () => {
+      toast.success(t("hist.saved"));
+      setToEdit(null);
+      void qc.invalidateQueries({ queryKey: ["history"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const startEdit = (r: HistoryEntry) => {
+    setDraft({ amount: String(r.amount), date: r.occurredOn, notes: r.notes ?? "" });
+    setToEdit(r);
+  };
+
   const propertyName = (id: string | null) =>
     dash?.properties.find((p) => p.id === id)?.name ?? "—";
-  const visible = (rows ?? []).filter((r) => filter === "all" || r.kind === filter);
+  const visible = (rows ?? []).filter(
+    (r) =>
+      (filter === "all" || r.kind === filter) && (category === "all" || r.category === category),
+  );
+  const usedCategories = ASSET_CATEGORIES.filter((c) =>
+    (rows ?? []).some((r) => r.category === c.id),
+  );
 
   if (isLoading) return <Skeleton className="h-96 w-full rounded-card" />;
 
@@ -71,6 +134,19 @@ export function HistoryTable() {
             {t(`hist.filter.${f}` as const)}
           </button>
         ))}
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value as AssetCategoryId | "all")}
+          aria-label={t("hist.category")}
+          className="rounded-full bg-muted px-3 py-1.5 text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="all">{t("hist.allCategories")}</option>
+          {usedCategories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {t(c.labelKey)}
+            </option>
+          ))}
+        </select>
         {!isAdmin && (
           <span className="ml-auto text-xs text-muted-foreground">{t("hist.readOnly")}</span>
         )}
@@ -102,15 +178,45 @@ export function HistoryTable() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold capitalize">{r.label}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {new Date(r.occurredOn).toLocaleDateString()} · {t(cat.labelKey)} ·{" "}
-                    {propertyName(r.propertyId)}
+                    {new Date(r.occurredOn).toLocaleDateString()} · {propertyName(r.propertyId)}
                   </p>
                 </div>
-                <Money
-                  value={r.kind === "income" ? r.amount : -r.amount}
-                  signed
-                  className="text-sm font-semibold"
-                />
+                <span
+                  className="hidden shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold sm:inline-flex"
+                  style={{ color: cat.color }}
+                >
+                  <cat.icon className="size-3.5" />
+                  {t(cat.labelKey)}
+                </span>
+                <div className="shrink-0 text-right">
+                  <p
+                    className={cn(
+                      "text-sm font-semibold tabular-nums",
+                      r.kind === "income" ? "text-success" : "text-foreground",
+                    )}
+                  >
+                    {formatSignedMoney(
+                      (r.kind === "income" ? 1 : -1) * (converted(r) ?? r.amount),
+                      converted(r) === null ? r.currency : target,
+                      bcp47,
+                    )}
+                  </p>
+                  {converted(r) !== null && r.currency.toUpperCase() !== target && (
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                      {formatSignedMoney(r.amount, r.currency, bcp47).replace(/^[+−]/, "")}
+                    </p>
+                  )}
+                </div>
+                {isAdmin && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("hist.edit")}
+                    onClick={() => startEdit(r)}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                )}
                 {isAdmin && (
                   <Button
                     variant="ghost"
@@ -126,6 +232,55 @@ export function HistoryTable() {
           })}
         </ul>
       )}
+
+      <Dialog open={!!toEdit} onOpenChange={(o) => !o && setToEdit(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("hist.editTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="h-amount">{t("hist.amount")}</Label>
+              <Input
+                id="h-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={draft.amount}
+                onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="h-date">{t("hist.date")}</Label>
+              <Input
+                id="h-date"
+                type="date"
+                value={draft.date}
+                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="h-notes">{t("hist.notes")}</Label>
+              <Input
+                id="h-notes"
+                value={draft.notes}
+                onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setToEdit(null)}>
+              {t("hist.cancel")}
+            </Button>
+            <Button
+              disabled={edit.isPending || !(Number(draft.amount) >= 0) || !draft.date}
+              onClick={() => toEdit && edit.mutate(toEdit)}
+            >
+              {t("hist.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
