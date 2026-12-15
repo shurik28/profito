@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   Receipt,
   LineChart,
+  History,
   Calculator,
   Settings,
   Users,
@@ -20,9 +21,14 @@ export const OVERVIEW_ITEM: NavItem = {
 };
 // Tenants live inside Real estate in the sidebar.
 export const TENANTS_ITEM: NavItem = { url: "/tenants", icon: Users, key: "nav.tenants" };
-export const MAIN_ITEMS: NavItem[] = [
+// Cash flow and analytics are tabs inside Real estate; they stay searchable via NAV_ITEMS.
+export const REAL_ESTATE_TABS: NavItem[] = [
+  TENANTS_ITEM,
   { url: "/expenses", icon: Receipt, key: "nav.cashflow" },
   { url: "/analytics", icon: LineChart, key: "nav.analytics" },
+];
+export const MAIN_ITEMS: NavItem[] = [
+  { url: "/history", icon: History, key: "nav.history" },
   { url: "/calculator", icon: Calculator, key: "nav.calculator" },
   { url: "/settings", icon: Settings, key: "nav.settings" },
 ];
@@ -31,6 +37,6 @@ export const MAIN_ITEMS: NavItem[] = [
 export const NAV_ITEMS: NavItem[] = [
   OVERVIEW_ITEM,
   ...ASSET_CATEGORIES.map((c) => ({ url: c.url, icon: c.icon, key: c.labelKey })),
-  TENANTS_ITEM,
+  ...REAL_ESTATE_TABS,
   ...MAIN_ITEMS,
 ];

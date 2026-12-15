@@ -18,7 +18,7 @@ import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { Logo } from "./Logo";
 import { useTranslation } from "@/shared/i18n";
 import { cn } from "@/shared/lib/utils";
-import { MAIN_ITEMS, OVERVIEW_ITEM, TENANTS_ITEM, type NavItem } from "./nav-items";
+import { MAIN_ITEMS, OVERVIEW_ITEM, REAL_ESTATE_TABS, type NavItem } from "./nav-items";
 
 type PillBox = { top: number; left: number; width: number; height: number };
 
@@ -152,7 +152,11 @@ export function AppSidebar() {
   const { navRef, box, glide, pillKey } = useActivePill(path, `${collapsed}-${assetsOpen}`);
 
   const isActive = (url: string) => path === url || path.startsWith(url + "/");
-  const tenantsActive = isActive(TENANTS_ITEM.url);
+  // Real estate owns its tabs: properties, tenants, cash flow, analytics.
+  const isCategoryActive = (c: { id: string; url: string }) =>
+    c.id === "real_estate"
+      ? [{ url: "/properties" }, ...REAL_ESTATE_TABS].some((i) => isActive(i.url))
+      : isActive(c.url);
 
   return (
     <Sidebar collapsible="icon" variant="floating" className="p-3">
@@ -223,7 +227,7 @@ export function AppSidebar() {
                       )}
                     >
                       {ASSET_CATEGORIES.map((c) => {
-                        const active = isActive(c.url);
+                        const active = isCategoryActive(c);
                         const cat = summary.categories.find((s) => s.id === c.id);
                         return (
                           <li key={c.id}>
@@ -256,24 +260,6 @@ export function AppSidebar() {
                                 {cat && cat.count > 0 ? cat.count : "—"}
                               </span>
                             </Link>
-                            {c.id === "real_estate" && (
-                              <Collapse open railHidden>
-                                <Link
-                                  to={TENANTS_ITEM.url}
-                                  data-active={tenantsActive}
-                                  tabIndex={collapsed ? -1 : 0}
-                                  className={cn(
-                                    "relative z-10 mt-0.5 ml-5 flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                                    tenantsActive
-                                      ? "text-primary-foreground"
-                                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent",
-                                  )}
-                                >
-                                  <TENANTS_ITEM.icon className="size-4" strokeWidth={1.7} />
-                                  <span className="truncate">{t(TENANTS_ITEM.key)}</span>
-                                </Link>
-                              </Collapse>
-                            )}
                           </li>
                         );
                       })}

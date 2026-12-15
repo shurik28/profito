@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Building2 } from "lucide-react";
 
+import { RealEstateOverview } from "@/features/properties/components/RealEstateOverview";
+import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +27,7 @@ function PropertiesPage() {
   return (
     <>
       <TopBar
-        title="Properties"
+        title="Real estate"
         description="Every asset in your portfolio."
         action={
           <PropertyFormDialog
@@ -37,6 +39,7 @@ function PropertiesPage() {
           />
         }
       />
+      <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -60,13 +63,18 @@ function PropertiesPage() {
             }
           />
         ) : (
-          <SortableGrid
-            storageKey="profito.order.properties"
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            handleClassName="left-3 right-auto bg-background/80 backdrop-blur"
-            items={data!.byProperty.map((stat) => ({ id: stat.property.id, stat }))}
-            renderItem={({ stat }) => <PropertyCard stat={stat} />}
-          />
+          <div className="space-y-6">
+            {data!.byProperty.length > 1 && (
+              <SortableGrid
+                storageKey="profito.order.properties"
+                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                handleClassName="left-3 right-auto bg-background/80 backdrop-blur"
+                items={data!.byProperty.map((stat) => ({ id: stat.property.id, stat }))}
+                renderItem={({ stat }) => <PropertyCard stat={stat} />}
+              />
+            )}
+            <RealEstateOverview data={data!} />
+          </div>
         )}
       </main>
     </>

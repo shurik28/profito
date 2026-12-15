@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, Users, Home, Banknote, Pencil, CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +23,13 @@ export const Route = createFileRoute("/_authenticated/tenants/")({
   component: TenantsPage,
 });
 
-function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: DashboardData | undefined }) {
+function TenantCard({
+  tenant,
+  dashboard,
+}: {
+  tenant: Tenant;
+  dashboard: DashboardData | undefined;
+}) {
   const propertyStat = dashboard?.byProperty.find((p) => p.property.id === tenant.property_id);
   const property = propertyStat?.property;
   const { data: photoUrl } = usePropertyPhoto(property?.photo_url);
@@ -32,12 +39,18 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
   const isUpcoming = tenant.status === "upcoming";
 
   return (
-    <div className={`group relative rounded-2xl border bg-card p-5 shadow-sm transition hover:shadow-md ${isArchived ? "opacity-60 grayscale-[0.2]" : ""}`}>
+    <div
+      className={`group relative rounded-2xl border bg-card p-5 shadow-sm transition hover:shadow-md ${isArchived ? "opacity-60 grayscale-[0.2]" : ""}`}
+    >
       <div className="absolute right-3 top-3 transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 z-10">
         <TenantFormDialog
           tenant={tenant}
           trigger={
-            <Button variant="ghost" size="icon" className="size-8 rounded-full bg-background/80 text-muted-foreground hover:text-foreground">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 rounded-full bg-background/80 text-muted-foreground hover:text-foreground"
+            >
               <Pencil className="size-4" />
             </Button>
           }
@@ -56,11 +69,15 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
             <h3 className="font-semibold text-lg leading-tight flex items-center gap-2">
               {tenant.name}
             </h3>
-            {tenant.email && <p className="text-sm text-muted-foreground leading-snug">{tenant.email}</p>}
-            {tenant.phone && <p className="text-sm text-muted-foreground leading-snug">{tenant.phone}</p>}
+            {tenant.email && (
+              <p className="text-sm text-muted-foreground leading-snug">{tenant.email}</p>
+            )}
+            {tenant.phone && (
+              <p className="text-sm text-muted-foreground leading-snug">{tenant.phone}</p>
+            )}
           </div>
         </div>
-        
+
         {/* Badges */}
         <div className="shrink-0 flex flex-col items-end gap-1">
           {isActive && (
@@ -87,19 +104,18 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
             <div className="flex items-center gap-2 text-muted-foreground">
               <Banknote className="size-4 text-primary/70" />
               <span className="font-medium text-foreground">
-                {formatCurrency(
-                  tenant.rent_amount,
-                  (property.currency as "ISK" | "EUR") ?? "ISK"
-                )} / mo
+                {formatCurrency(tenant.rent_amount, (property.currency as "ISK" | "EUR") ?? "ISK")}{" "}
+                / mo
               </span>
             </div>
           ) : tenant.security_deposit ? (
             <div className="flex items-center gap-2 text-muted-foreground">
               <Banknote className="size-4 text-primary/70" />
               <span className="font-medium text-foreground">
-                Deposit: {formatCurrency(
+                Deposit:{" "}
+                {formatCurrency(
                   tenant.security_deposit,
-                  (property.currency as "ISK" | "EUR") ?? "ISK"
+                  (property.currency as "ISK" | "EUR") ?? "ISK",
                 )}
               </span>
             </div>
@@ -110,15 +126,26 @@ function TenantCard({ tenant, dashboard }: { tenant: Tenant; dashboard: Dashboar
               <span className="font-medium text-foreground">
                 {isArchived ? (
                   <span>
-                    Archived <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)} - {tenant.lease_end ? formatDate(tenant.lease_end) : 'Ongoing'})</span>
+                    Archived{" "}
+                    <span className="text-muted-foreground font-normal">
+                      ({formatDate(tenant.lease_start)} -{" "}
+                      {tenant.lease_end ? formatDate(tenant.lease_end) : "Ongoing"})
+                    </span>
                   </span>
                 ) : isUpcoming ? (
                   <span>
-                    Starts {formatDistanceToNowStrict(parseISO(tenant.lease_start), { addSuffix: true })} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+                    Starts{" "}
+                    {formatDistanceToNowStrict(parseISO(tenant.lease_start), { addSuffix: true })}{" "}
+                    <span className="text-muted-foreground font-normal">
+                      ({formatDate(tenant.lease_start)})
+                    </span>
                   </span>
                 ) : (
                   <span>
-                    {formatDistanceToNowStrict(parseISO(tenant.lease_start))} <span className="text-muted-foreground font-normal">({formatDate(tenant.lease_start)})</span>
+                    {formatDistanceToNowStrict(parseISO(tenant.lease_start))}{" "}
+                    <span className="text-muted-foreground font-normal">
+                      ({formatDate(tenant.lease_start)})
+                    </span>
                   </span>
                 )}
               </span>
@@ -164,6 +191,7 @@ function TenantsPage() {
           />
         }
       />
+      <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {isLoading ? (
           <div className="space-y-4">
@@ -194,7 +222,7 @@ function TenantsPage() {
                 <TabsTrigger value="archived">{t("tenants.archived")}</TabsTrigger>
               </TabsList>
             </Tabs>
-            
+
             {tenants.length === 0 ? (
               <div className="rounded-2xl border border-dashed p-12 text-center">
                 <Users className="mx-auto size-8 text-muted-foreground/50" />
