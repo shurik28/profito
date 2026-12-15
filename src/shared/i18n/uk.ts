@@ -79,6 +79,8 @@ export const uk: Record<string, string> = {
   "hist.cancel": "Скасувати",
   "hist.confirmTitle": "Видалити цю операцію?",
   "hist.confirmBody": "Її буде прибрано з історії та підсумків. Дію не можна скасувати.",
+  "hist.category": "Категорія",
+  "hist.allCategories": "Усі категорії",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 

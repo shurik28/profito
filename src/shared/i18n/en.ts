@@ -78,6 +78,8 @@ export const en = {
   "hist.cancel": "Cancel",
   "hist.confirmTitle": "Delete this operation?",
   "hist.confirmBody": "It will be removed from your history and totals. This cannot be undone.",
+  "hist.category": "Category",
+  "hist.allCategories": "All categories",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

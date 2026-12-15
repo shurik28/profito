@@ -79,6 +79,8 @@ export const is = {
   "hist.cancel": "Hætta við",
   "hist.confirmTitle": "Eyða þessari aðgerð?",
   "hist.confirmBody": "Hún verður fjarlægð úr sögu og samtölum. Ekki er hægt að afturkalla.",
+  "hist.category": "Flokkur",
+  "hist.allCategories": "Allir flokkar",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 

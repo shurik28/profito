@@ -1,6 +1,7 @@
 import { supabase } from "@/shared/supabase/client";
 import { listExpenses, deleteExpense } from "@/features/expenses/services/expenses";
 import { listIncome, deleteIncome } from "@/features/expenses/services/income";
+import { getExchangeRate } from "@/features/properties/services/rates";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
 
 export type HistoryKind = "income" | "expense";
@@ -11,6 +12,8 @@ export type HistoryEntry = {
   kind: HistoryKind;
   occurredOn: string; // yyyy-mm-dd
   amount: number;
+  /** ISO currency the amount was recorded in. */
+  currency: string;
   category: AssetCategoryId;
   /** Free-form label such as "repairs" or "rent". */
   label: string;
@@ -24,7 +27,7 @@ export type HistoryEntry = {
  * Transitional history: expenses + income. Once the blueprint's `transactions` table and
  * `v_transaction_history` view exist, only this function changes.
  */
-export async function listHistory(): Promise<HistoryEntry[]> {
+export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
   const [expenses, income] = await Promise.all([listExpenses(), listIncome()]);
   const rows: HistoryEntry[] = [
     ...expenses.map<HistoryEntry>((e) => ({
@@ -32,6 +35,7 @@ export async function listHistory(): Promise<HistoryEntry[]> {
       kind: "expense",
       occurredOn: e.spent_on,
       amount: Number(e.amount),
+      currency: (e as { currency?: string }).currency ?? recordedIn,
       category: "real_estate",
       label: String(e.category),
       propertyId: e.property_id ?? null,
@@ -43,6 +47,7 @@ export async function listHistory(): Promise<HistoryEntry[]> {
       kind: "income",
       occurredOn: i.received_on,
       amount: Number(i.amount),
+      currency: (i as { currency?: string }).currency ?? recordedIn,
       category: "real_estate",
       label: String((i as { source?: string }).source ?? "rent"),
       propertyId: i.property_id ?? null,
@@ -69,4 +74,25 @@ export async function getMyRoles(): Promise<string[]> {
   )("my_roles");
   if (error || !Array.isArray(data)) return ["admin"];
   return data.map(String);
+}
+
+/**
+ * Rates from each currency found in the history into `target`. A currency whose rate cannot be
+ * fetched is left out, so its rows stay in their own currency instead of showing a wrong total.
+ */
+export async function getRatesTo(
+  currencies: string[],
+  target: string,
+): Promise<Record<string, number>> {
+  const unique = [...new Set(currencies.map((c) => c.toUpperCase()))];
+  const entries = await Promise.all(
+    unique.map(async (c) => {
+      try {
+        return [c, await getExchangeRate(c, target)] as const;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return Object.fromEntries(entries.filter((e): e is readonly [string, number] => e !== null));
 }
