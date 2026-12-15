@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Sparkles, TrendingUp, TrendingDown, Lock } from "lucide-react";
 
+import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
@@ -177,6 +178,7 @@ function AnalyticsPage() {
           </Tabs>
         }
       />
+      <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 relative">
         {empty ? (
           <EmptyState

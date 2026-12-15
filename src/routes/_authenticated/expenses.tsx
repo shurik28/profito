@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { ExpenseFormDialog } from "@/features/expenses/components/ExpenseFormDialog";
@@ -81,6 +82,7 @@ function ExpensesPage() {
           />
         }
       />
+      <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div className="grid gap-3 sm:grid-cols-3">
           <SectionCard title={t("dash.total")}>
