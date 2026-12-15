@@ -152,7 +152,7 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       symbol: input.symbol.toUpperCase(),
       quantity: input.quantity,
       price_currency: input.currency,
-      ...(input.category === "crypto" ? { crypto_class: input.cryptoClass ?? "other" } : {}),
+      ...(input.category === "crypto" ? { crypto_class: input.cryptoClass ?? "alt" } : {}),
     });
     if (hErr) throw hErr;
   }
