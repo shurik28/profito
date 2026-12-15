@@ -71,6 +71,8 @@ export type PropertyExtras = {
   investment_strategy: InvestmentStrategy;
   property_value_history: PropertyValueRecord[];
   region_data: RegionData | null;
+  /** Contract rent today from the `leases` single source (v_current_rent). null = no active lease. */
+  current_rent?: number | null;
 };
 
 export type Property = BaseProperty & PropertyExtras;
@@ -118,6 +120,9 @@ export function mapProperty(row: any): Property {
 }
 
 export function getActiveRent(property: Property): number {
+  // Single source of truth: the active lease. Legacy rent periods are only a fallback
+  // for properties that have no active lease yet.
+  if (property.current_rent != null) return Number(property.current_rent);
   if (!property.rental_periods || property.rental_periods.length === 0) return 0;
 
   const now = new Date().toISOString().slice(0, 10);
@@ -131,19 +136,41 @@ export function getActiveRent(property: Property): number {
   return activePeriod ? activePeriod.amount : 0;
 }
 
+/** Contract rent per property from the v_current_rent view. Never throws: rent is optional context. */
+async function fetchCurrentRent(): Promise<Map<string, number | null> | null> {
+  // The view is not part of the generated Supabase types yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("v_current_rent")
+    .select("property_id, current_rent");
+  if (error || !Array.isArray(data)) return null;
+  return new Map(
+    data.map((r: { property_id: string; current_rent: number | null }) => [
+      r.property_id,
+      r.current_rent == null ? null : Number(r.current_rent),
+    ]),
+  );
+}
+
+function withCurrentRent(p: Property, rent: Map<string, number | null> | null): Property {
+  return rent ? { ...p, current_rent: rent.get(p.id) ?? null } : p;
+}
+
 export async function listProperties(): Promise<Property[]> {
   const { data, error } = await supabase
     .from("properties")
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map(mapProperty);
+  const rent = await fetchCurrentRent();
+  return (data ?? []).map((row) => withCurrentRent(mapProperty(row), rent));
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
   const { data, error } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
-  return data ? mapProperty(data) : null;
+  if (!data) return null;
+  return withCurrentRent(mapProperty(data), await fetchCurrentRent());
 }
 
 export async function createProperty(input: Omit<PropertyInsert, "user_id">) {
