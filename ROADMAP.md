@@ -13,6 +13,7 @@ This document tracks future product ideas, feature requests, and architectural i
 | Feature / Idea | Priority | Status | Description |
 | :--- | :---: | :---: | :--- |
 | **Smart Prompts (Property Page)** | Medium | Draft | Instead of forcing a popup immediately after adding a property, show a smart, contextual prompt on the property's page suggesting the user to "Add a Tenant" if none exists. |
+| **UX Improvements (Property Form)** | Medium | Draft | Make PropertyFormDialog more user-friendly by organizing fields into logical tabs instead of a 3-step wizard. This will eliminate the need to click through all 3 steps just to view all fields. 
 
 ---
 

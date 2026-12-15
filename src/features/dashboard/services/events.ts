@@ -23,17 +23,13 @@ export async function listEvents(params?: {
       rental: ["rental_started", "rent_increased", "rent_decreased"],
       expenses: [
         "expense_added",
-        "recurring_expense_created",
-        "recurring_expense_paused",
-        "recurring_expense_updated",
+        "capital_improvement_added"
       ],
       property: [
         "property_created",
-        "property_updated",
-        "property_photo_added",
         "property_value_updated",
       ],
-      investment: ["purchase_price_updated", "estimated_value_updated", "strategy_changed"],
+      investment: ["purchase_price_updated", "estimated_value_updated"],
     };
     q = q.in("event_type", typeMapping[params.type]);
   } else if (params?.important_only) {
@@ -42,14 +38,11 @@ export async function listEvents(params?: {
       "rental_started",
       "rent_increased",
       "rent_decreased",
-      "recurring_expense_paused",
-      "recurring_expense_updated",
       "property_value_updated",
       "purchase_price_updated",
       "estimated_value_updated",
-      "strategy_changed",
       "expense_added",
-      "recurring_expense_created",
+      "capital_improvement_added",
     ];
     q = q.in("event_type", importantTypes);
   }
@@ -71,6 +64,14 @@ export async function listEvents(params?: {
     "property_value_updated",
     "estimated_value_updated",
     "purchase_price_updated",
+    "expense_added",
+    "capital_improvement_added",
+    "recurring_expense_created",
+    "recurring_expense_paused",
+    "recurring_expense_updated",
+    "property_updated",
+    "property_photo_added",
+    "strategy_changed",
   ];
   dbEvents = dbEvents.filter((e) => !redundantTypes.includes(e.event_type));
 
@@ -78,7 +79,27 @@ export async function listEvents(params?: {
   const { listProperties } = await import("@/features/properties/services/properties");
   const properties = await listProperties();
 
+  const { listExpenses } = await import("@/features/expenses/services/expenses");
+  const expenses = await listExpenses(params?.propertyId && params.propertyId !== "all" ? { propertyId: params.propertyId } : undefined);
+
   let synthesizedEvents: InvestmentEvent[] = [];
+
+  for (const exp of expenses) {
+    const isCapital = exp.expense_type === "capital";
+    synthesizedEvents.push({
+      id: exp.id,
+      user_id: exp.user_id,
+      property_id: exp.property_id,
+      event_type: isCapital ? "capital_improvement_added" : "expense_added",
+      title: isCapital ? "Capital Improvement Added" : "Expense Added",
+      description: exp.notes ? exp.notes : `Added for ${exp.category}.`,
+      amount: exp.amount,
+      old_amount: null,
+      metadata: typeof exp.metadata === "object" && exp.metadata !== null ? exp.metadata : {},
+      occurred_at: exp.spent_on ? new Date(exp.spent_on).toISOString() : exp.created_at,
+      created_at: exp.created_at,
+    });
+  }
 
   for (const property of properties) {
     if (params?.propertyId && params.propertyId !== "all" && property.id !== params.propertyId) {
@@ -191,17 +212,13 @@ export async function listEvents(params?: {
       rental: ["rental_started", "rent_increased", "rent_decreased"],
       expenses: [
         "expense_added",
-        "recurring_expense_created",
-        "recurring_expense_paused",
-        "recurring_expense_updated",
+        "capital_improvement_added",
       ],
       property: [
         "property_created",
-        "property_updated",
-        "property_photo_added",
         "property_value_updated",
       ],
-      investment: ["purchase_price_updated", "estimated_value_updated", "strategy_changed"],
+      investment: ["purchase_price_updated", "estimated_value_updated"],
     };
     synthesizedEvents = synthesizedEvents.filter((e) =>
       typeMapping[params.type as keyof typeof typeMapping].includes(e.event_type),
@@ -212,14 +229,11 @@ export async function listEvents(params?: {
       "rental_started",
       "rent_increased",
       "rent_decreased",
-      "recurring_expense_paused",
-      "recurring_expense_updated",
       "property_value_updated",
       "purchase_price_updated",
       "estimated_value_updated",
-      "strategy_changed",
       "expense_added",
-      "recurring_expense_created",
+      "capital_improvement_added",
     ];
     synthesizedEvents = synthesizedEvents.filter((e) => importantTypes.includes(e.event_type));
   }

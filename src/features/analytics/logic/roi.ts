@@ -15,10 +15,14 @@ export function calculateRoi(
 ): RoiResult {
   const purchasePrice = property.purchase_price ?? 0;
   const renovationCost = property.renovation_cost ?? 0;
-  const totalInvestment = purchasePrice + renovationCost;
+  const operatingExpenses = expenses.filter(e => e.expense_type === "operating" || !e.expense_type);
+  const capitalExpenses = expenses.filter(e => e.expense_type === "capital");
 
-  // Sum up all expenses for the year (simplified for MVP)
-  const annualExpenses = expenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const capitalImprovementsCost = capitalExpenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const totalInvestment = purchasePrice + renovationCost + capitalImprovementsCost;
+
+  // Sum up all operating expenses for the year (simplified for MVP)
+  const annualExpenses = operatingExpenses.reduce((acc, curr) => acc + curr.amount, 0);
 
   const netOperatingIncome = annualIncome - annualExpenses;
 
