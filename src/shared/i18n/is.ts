@@ -66,6 +66,7 @@ export const is = {
   "liab.desc": "Húsnæðislán, lán og aðrar skuldir",
   "liab.emptyTitle": "Engar skuldir skráðar enn",
   "liab.emptyBody": "Húsnæðislán og lán birtast hér svo Profito geti sýnt hreina eign þína.",
+  "sort.drag": "Dragðu til að endurraða",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 
