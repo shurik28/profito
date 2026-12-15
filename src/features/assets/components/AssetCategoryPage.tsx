@@ -30,6 +30,7 @@ import { useTranslation } from "@/shared/i18n";
 import { formatMoney, formatPercent } from "@/shared/lib/format";
 import { formatDate } from "@/shared/i18n/utils";
 import { DISPLAY_CURRENCIES } from "@/hooks/use-display-currency";
+import { accruedInterest, daysToMaturity, totalInterest, type DepositCapitalization } from "../logic/deposit";
 import {
   CRYPTO_CLASSES,
   EARN_KINDS,
@@ -270,9 +271,7 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
                       ? [
                           a.deposit.bank,
                           `${a.deposit.ratePct}%`,
-                          a.deposit.endDate
-                            ? t("deposit.until", { date: formatDate(a.deposit.endDate, bcp47) })
-                            : null,
+                          depositLine(a.deposit, t, bcp47, a.currency),
                         ]
                           .filter(Boolean)
                           .join(" · ")
@@ -348,6 +347,8 @@ function AddAssetDialog({
   const [bank, setBank] = useState("");
   const [rate, setRate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [cap, setCap] = useState<DepositCapitalization>("none");
   const [cls, setCls] = useState<CryptoClass | null>(null); // null = follow the ticker
   const effectiveClass = cls ?? suggestCryptoClass(symbol);
 
@@ -362,6 +363,8 @@ function AddAssetDialog({
     setBank("");
     setRate("");
     setEndDate("");
+    setStartDate("");
+    setCap("none");
   };
 
   const save = useMutation({
@@ -376,7 +379,13 @@ function AddAssetDialog({
         quantity: quantity ? Number(quantity) : undefined,
         cryptoClass: isCrypto ? effectiveClass : undefined,
         deposit: isDeposit
-          ? { bank, ratePct: Number(rate) || 0, endDate: endDate || undefined }
+          ? {
+              bank,
+              ratePct: Number(rate) || 0,
+              startDate: startDate || undefined,
+              endDate: endDate || undefined,
+              capitalization: cap,
+            }
           : undefined,
       }),
     onSuccess: () => {
@@ -471,8 +480,27 @@ function AddAssetDialog({
                 <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
               </div>
               <div className="space-y-1.5">
+                <Label>{t("deposit.startDate")}</Label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
                 <Label>{t("deposit.endDate")}</Label>
                 <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("deposit.capitalization")}</Label>
+                <Select value={cap} onValueChange={(v) => setCap(v as DepositCapitalization)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["none", "monthly", "quarterly", "yearly", "at_maturity"] as const).map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(`deposit.cap.${c}` as never)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}
@@ -675,4 +703,28 @@ function AddEarnDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "+X so far · +Y at maturity · N days left" for a deposit card. */
+function depositLine(
+  d: NonNullable<AssetItem["deposit"]>,
+  t: (key: never, vars?: Record<string, string | number>) => string,
+  locale: string,
+  currency: string,
+): string | null {
+  if (!d.startDate) return d.endDate ? t("deposit.until" as never, { date: formatDate(d.endDate, locale) }) : null;
+  const terms = {
+    principal: d.principal,
+    ratePct: d.ratePct,
+    startDate: d.startDate,
+    endDate: d.endDate,
+    capitalization: d.capitalization,
+  };
+  const now = new Date();
+  const parts = [t("deposit.earned" as never, { amount: formatMoney(accruedInterest(terms, now), currency, locale) })];
+  const total = totalInterest(terms);
+  if (total != null) parts.push(t("deposit.atMaturity" as never, { amount: formatMoney(total, currency, locale) }));
+  const days = daysToMaturity(d.endDate, now);
+  if (days != null) parts.push(days >= 0 ? t("deposit.daysLeft" as never, { n: days }) : t("deposit.matured" as never));
+  return parts.join(" · ");
 }

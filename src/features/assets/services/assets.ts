@@ -1,6 +1,7 @@
 import { supabase } from "@/shared/supabase/client";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
 import type { CryptoClass, EarnKind } from "../logic/crypto";
+import type { DepositCapitalization } from "../logic/deposit";
 import { getExchangeRate } from "@/features/properties/services/rates";
 
 /** Category id in the UI -> `asset_types.group` in the database. */
@@ -44,7 +45,10 @@ export type AssetItem = {
 export type DepositInfo = {
   bank: string | null;
   ratePct: number;
+  startDate: string | null;
   endDate: string | null;
+  capitalization: DepositCapitalization;
+  principal: number;
 };
 
 // The registry tables are not in the generated Supabase types yet.
@@ -89,12 +93,18 @@ export async function listAssetsByCategory(
       asset_id: string;
       bank: string | null;
       rate_pct: number;
+      start_date: string | null;
       end_date: string | null;
+      capitalization: DepositCapitalization;
+      principal: number;
     }>) {
       depositByAsset.set(d.asset_id, {
         bank: d.bank,
         ratePct: Number(d.rate_pct),
+        startDate: d.start_date,
         endDate: d.end_date,
+        capitalization: d.capitalization ?? "none",
+        principal: Number(d.principal),
       });
     }
   }
@@ -127,7 +137,13 @@ export type NewAssetInput = {
   /** Crypto only. */
   cryptoClass?: CryptoClass;
   /** Deposits only. */
-  deposit?: { bank?: string; ratePct: number; endDate?: string };
+  deposit?: {
+    bank?: string;
+    ratePct: number;
+    startDate?: string;
+    endDate?: string;
+    capitalization?: DepositCapitalization;
+  };
 };
 
 export async function createAsset(input: NewAssetInput): Promise<string> {
@@ -176,7 +192,9 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       bank: input.deposit.bank?.trim() || null,
       principal: input.value,
       rate_pct: input.deposit.ratePct,
+      start_date: input.deposit.startDate || new Date().toISOString().slice(0, 10),
       end_date: input.deposit.endDate || null,
+      capitalization: input.deposit.capitalization ?? "none",
     });
     if (dErr) throw dErr;
   }
