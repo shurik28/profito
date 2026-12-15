@@ -68,6 +68,7 @@
 
   --animate-rise: rise-in 0.55s var(--ease-out) both;
   --animate-page: rise-in 0.35s var(--ease-out) both;
+  --animate-pill-in: pill-in 0.22s var(--ease-out) both;
   --animate-live-ring: live-ring 2.2s var(--ease-out) infinite;
   --animate-grow-x: grow-x 0.9s var(--ease-out) both;
   --animate-grow-y: grow-y 0.9s var(--ease-out) both;
@@ -279,6 +280,12 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 @keyframes live-ring {
