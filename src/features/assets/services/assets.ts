@@ -33,6 +33,13 @@ export type AssetItem = {
   quantity: number | null;
   cryptoClass: CryptoClass | null;
   earn: EarnInfo | null;
+  deposit: DepositInfo | null;
+};
+
+export type DepositInfo = {
+  bank: string | null;
+  ratePct: number;
+  endDate: string | null;
 };
 
 export type EarnInfo = {
@@ -90,6 +97,23 @@ export async function listAssetsByCategory(
     }
   }
 
+  const depositByAsset = new Map<string, DepositInfo>();
+  if (category === "deposits") {
+    const { data: deps } = await db.from("deposit_details").select("*").in("asset_id", ids);
+    for (const d of (deps ?? []) as Array<{
+      asset_id: string;
+      bank: string | null;
+      rate_pct: number;
+      end_date: string | null;
+    }>) {
+      depositByAsset.set(d.asset_id, {
+        bank: d.bank,
+        ratePct: Number(d.rate_pct),
+        endDate: d.end_date,
+      });
+    }
+  }
+
   return rows.map((r) => ({
     id: r.asset_id,
     name: r.name,
@@ -101,6 +125,7 @@ export async function listAssetsByCategory(
     quantity: byAsset.get(r.asset_id)?.quantity ?? null,
     cryptoClass: byAsset.get(r.asset_id)?.cls ?? null,
     earn: earnByAsset.get(r.asset_id) ?? null,
+    deposit: depositByAsset.get(r.asset_id) ?? null,
   }));
 }
 
@@ -116,6 +141,8 @@ export type NewAssetInput = {
   /** Crypto only. */
   cryptoClass?: CryptoClass;
   earn?: { kind: EarnKind; platform?: string; apyPct: number };
+  /** Deposits only. */
+  deposit?: { bank?: string; ratePct: number; endDate?: string };
 };
 
 export async function createAsset(input: NewAssetInput): Promise<string> {
@@ -155,6 +182,18 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       ...(input.category === "crypto" ? { crypto_class: input.cryptoClass ?? "alt" } : {}),
     });
     if (hErr) throw hErr;
+  }
+
+  if (input.category === "deposits" && input.deposit) {
+    const { error: dErr } = await db.from("deposit_details").insert({
+      asset_id: asset.id,
+      user_id: userId,
+      bank: input.deposit.bank?.trim() || null,
+      principal: input.value,
+      rate_pct: input.deposit.ratePct,
+      end_date: input.deposit.endDate || null,
+    });
+    if (dErr) throw dErr;
   }
 
   if (input.category === "crypto" && input.earn) {

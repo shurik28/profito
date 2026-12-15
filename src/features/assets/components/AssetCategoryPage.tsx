@@ -29,6 +29,7 @@ import { ASSET_CATEGORIES, type AssetCategoryId } from "@/features/portfolio/cat
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
 import { formatMoney, formatPercent } from "@/shared/lib/format";
+import { formatDate } from "@/shared/i18n/utils";
 import { DISPLAY_CURRENCIES } from "@/hooks/use-display-currency";
 import {
   CRYPTO_CLASSES,
@@ -85,6 +86,12 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
       : tab === "earn"
         ? all.filter((a) => a.earn)
         : all.filter((a) => !a.earn && a.cryptoClass === tab);
+  const depositCurrencies = new Set(all.filter((a) => a.deposit).map((a) => a.currency));
+  const depositCurrency = depositCurrencies.size === 1 ? [...depositCurrencies][0] : null;
+  const yearlyInterest = all.reduce(
+    (sum, a) => sum + (a.deposit ? estimateYearlyEarnings(a.value, a.deposit.ratePct) : 0),
+    0,
+  );
   const earnCurrencies = new Set(all.filter((a) => a.earn).map((a) => a.currency));
   const earnCurrency = earnCurrencies.size === 1 ? [...earnCurrencies][0] : null; // no mixing of currencies
   const yearlyEarn = all.reduce(
@@ -133,6 +140,14 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
           </Tabs>
         )}
 
+        {categoryId === "deposits" && depositCurrency && yearlyInterest > 0 && (
+          <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+            {t("deposit.interestEstimate", {
+              amount: formatMoney(yearlyInterest, depositCurrency, bcp47),
+            })}
+          </p>
+        )}
+
         {categoryId === "crypto" && tab === "earn" && earnCurrency && (
           <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
             {t("crypto.earnEstimate", { amount: formatMoney(yearlyEarn, earnCurrency ?? "USD", bcp47) })}
@@ -172,7 +187,17 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{a.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {a.earn
+                    {a.deposit
+                      ? [
+                          a.deposit.bank,
+                          `${a.deposit.ratePct}%`,
+                          a.deposit.endDate
+                            ? t("deposit.until", { date: formatDate(a.deposit.endDate, bcp47) })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : a.earn
                       ? [
                           t(`crypto.earn.${a.earn.kind}` as never),
                           a.earn.platform,
@@ -240,6 +265,10 @@ function AddAssetDialog({
   const [currency, setCurrency] = useState("USD");
   const hasSymbol = category === "financial" || category === "crypto";
   const isCrypto = category === "crypto";
+  const isDeposit = category === "deposits";
+  const [bank, setBank] = useState("");
+  const [rate, setRate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [cls, setCls] = useState<CryptoClass | null>(null); // null = follow the ticker
   const [earnOn, setEarnOn] = useState(false);
   const [earnKind, setEarnKind] = useState<EarnKind>("staking");
@@ -258,6 +287,9 @@ function AddAssetDialog({
     setEarnKind("staking");
     setPlatform("");
     setApy("");
+    setBank("");
+    setRate("");
+    setEndDate("");
   };
 
   const save = useMutation({
@@ -274,6 +306,9 @@ function AddAssetDialog({
           isCrypto && earnOn
             ? { kind: earnKind, platform, apyPct: Number(apy) || 0 }
             : undefined,
+        deposit: isDeposit
+          ? { bank, ratePct: Number(rate) || 0, endDate: endDate || undefined }
+          : undefined,
       }),
     onSuccess: () => {
       onDone();
@@ -339,6 +374,22 @@ function AddAssetDialog({
               </Select>
             </div>
           </div>
+          {isDeposit && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2 space-y-1.5">
+                <Label>{t("deposit.bank")}</Label>
+                <Input value={bank} onChange={(e) => setBank(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("deposit.rate")}</Label>
+                <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("deposit.endDate")}</Label>
+                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              </div>
+            </div>
+          )}
           {isCrypto && (
             <>
               <div className="space-y-1.5">
