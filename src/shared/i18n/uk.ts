@@ -972,7 +972,7 @@ export const uk: Record<string, string> = {
   "prop.renovation.desc.modern": "Недавно оновлений",
   "prop.renovation.desc.premium": "Високоякісне оздоблення",
 
-  "dialog.taxCategory": "Податкова категорія",
+  "dialog.taxCategory": "Категорія витрат",
   "dialog.property": "Об'єкт",
   "dialog.unassigned": "Не призначено",
   "dialog.repeat": "Повторювати витрату",

@@ -116,6 +116,7 @@ export type Database = {
           amount: number;
           category: Database["public"]["Enums"]["expense_category"];
           created_at: string;
+          expense_type: string;
           frequency: Database["public"]["Enums"]["expense_frequency"] | null;
           id: string;
           metadata: Json;
@@ -130,6 +131,7 @@ export type Database = {
           amount: number;
           category?: Database["public"]["Enums"]["expense_category"];
           created_at?: string;
+          expense_type?: string;
           frequency?: Database["public"]["Enums"]["expense_frequency"] | null;
           id?: string;
           metadata?: Json;
@@ -144,6 +146,7 @@ export type Database = {
           amount?: number;
           category?: Database["public"]["Enums"]["expense_category"];
           created_at?: string;
+          expense_type?: string;
           frequency?: Database["public"]["Enums"]["expense_frequency"] | null;
           id?: string;
           metadata?: Json;
@@ -440,6 +443,7 @@ export type Database = {
           amount: number;
           category: Database["public"]["Enums"]["expense_category"];
           created_at: string | null;
+          expense_type: string;
           frequency: string;
           id: string;
           last_generated_date: string;
@@ -455,6 +459,7 @@ export type Database = {
           amount: number;
           category: Database["public"]["Enums"]["expense_category"];
           created_at?: string | null;
+          expense_type?: string;
           frequency: string;
           id?: string;
           last_generated_date: string;
@@ -470,6 +475,7 @@ export type Database = {
           amount?: number;
           category?: Database["public"]["Enums"]["expense_category"];
           created_at?: string | null;
+          expense_type?: string;
           frequency?: string;
           id?: string;
           last_generated_date?: string;

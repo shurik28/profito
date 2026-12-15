@@ -968,7 +968,7 @@ export const en = {
   "prop.renovation.desc.modern": "Recently updated",
   "prop.renovation.desc.premium": "High-end finishes",
 
-  "dialog.taxCategory": "Tax Category",
+  "dialog.taxCategory": "Expense Category",
   "dialog.property": "Property",
   "dialog.unassigned": "Unassigned",
   "dialog.repeat": "Repeat this expense",

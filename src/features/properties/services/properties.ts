@@ -246,7 +246,7 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     if (investment_strategy !== undefined) meta.investment_strategy = investment_strategy;
     if (region_data !== undefined) meta.region_data = region_data;
 
-    let history = property_value_history ?? meta.property_value_history ?? [];
+    let history: PropertyValueRecord[] = property_value_history ?? meta.property_value_history ?? [];
     if (patch.estimated_value !== undefined && property_value_history === undefined) {
       // Auto-generate a value record if the user is updating estimated_value directly
       const latestValue =
@@ -255,15 +255,27 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
           : existing?.estimated_value;
 
       if (patch.estimated_value !== latestValue) {
-        history = [
-          ...history,
-          {
-            id: generateUUID(),
-            value: patch.estimated_value,
-            effectiveDate: new Date().toISOString().slice(0, 10),
-            source: "auto_update",
-          },
-        ];
+        const today = new Date().toISOString().slice(0, 10);
+        const todayIndex = history.findIndex(
+          (h: PropertyValueRecord) => h.effectiveDate === today && h.source === "auto_update",
+        );
+
+        if (todayIndex >= 0) {
+          history[todayIndex] = {
+            ...history[todayIndex],
+            value: patch.estimated_value ?? 0,
+          };
+        } else {
+          history = [
+            ...history,
+            {
+              id: generateUUID(),
+              value: patch.estimated_value ?? 0,
+              effectiveDate: today,
+              source: "auto_update",
+            },
+          ];
+        }
       }
     }
     if (history.length > 0) {
@@ -283,39 +295,9 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
 
   const updated = mapProperty(data);
 
-  // Track events if we have existing data to compare against
-  if (existing) {
-    if (
-      existing.estimated_monthly_rent !== updated.estimated_monthly_rent &&
-      updated.estimated_monthly_rent
-    ) {
-      const oldRent = existing.estimated_monthly_rent || 0;
-      const newRent = updated.estimated_monthly_rent;
-      createEvent({
-        property_id: id,
-        event_type: newRent > oldRent ? "rent_increased" : "rent_decreased",
-        title: newRent > oldRent ? "Rent Increased" : "Rent Decreased",
-        description: `Rent changed from $${oldRent} to $${newRent}.`,
-        amount: newRent,
-        old_amount: oldRent,
-        metadata: {},
-      }).catch(console.error);
-    }
-
-    if (existing.estimated_value !== updated.estimated_value && updated.estimated_value) {
-      const oldVal = existing.estimated_value || 0;
-      const newVal = updated.estimated_value;
-      createEvent({
-        property_id: id,
-        event_type: "property_value_updated",
-        title: "Property Value Updated",
-        description: `Estimated value changed from $${oldVal} to $${newVal}.`,
-        amount: newVal,
-        old_amount: oldVal,
-        metadata: {},
-      }).catch(console.error);
-    }
-  }
+  // Events like rent changes and value updates are now synthesized dynamically by events.ts
+  // based on the underlying property.rental_periods and property.property_value_history.
+  // We no longer manually log them to investment_events to prevent duplication and spam.
 
   return updated;
 }
@@ -377,13 +359,7 @@ export async function addPhotosToProperty(propertyId: string, files: File[]): Pr
   const patch: Partial<PropertyInsert> = { photos };
   if (!current.photo_url && uploaded[0]) patch.photo_url = uploaded[0];
 
-  createEvent({
-    property_id: propertyId,
-    event_type: "property_photo_added",
-    title: "Photos Added",
-    description: `Added ${uploaded.length} photo(s).`,
-    metadata: {},
-  }).catch(console.error);
+  // Note: Photo additions are considered technical/system events and are no longer logged to the financial timeline.
 
   return updateProperty(propertyId, patch);
 }
@@ -416,13 +392,7 @@ export async function setPropertyCoverPhoto(
   const current = await getProperty(propertyId);
   if (!current) throw new Error("Property not found");
 
-  createEvent({
-    property_id: propertyId,
-    event_type: "property_updated",
-    title: "Cover Photo Updated",
-    description: "Changed property cover photo.",
-    metadata: {},
-  }).catch(console.error);
+  // Note: UI/cover updates are considered technical events and are no longer logged to the financial timeline.
 
   return updateProperty(propertyId, { photo_url: photoPath });
 }

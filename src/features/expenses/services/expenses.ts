@@ -47,15 +47,6 @@ export async function createExpense(input: Omit<ExpenseInsert, "id" | "created_a
   const { data, error } = await supabase.from("expenses").insert(payload).select().single();
   if (error) throw error;
 
-  createEvent({
-    property_id: data.property_id,
-    event_type: "expense_added",
-    title: "Expense Added",
-    description: `Added $${data.amount} for ${data.category}.`,
-    amount: data.amount,
-    metadata: { category: data.category },
-  }).catch(console.error);
-
   return data;
 }
 
@@ -85,6 +76,7 @@ export async function createRecurringExpense(input: Omit<RecurringExpenseInsert,
   await supabase.from("expenses").insert({
     amount: data.amount,
     category: data.category,
+    expense_type: data.expense_type,
     spent_on: data.start_date,
     property_id: data.property_id,
     user_id: u.user.id,
@@ -94,15 +86,6 @@ export async function createRecurringExpense(input: Omit<RecurringExpenseInsert,
     tax_category_id: (input as any).tax_category_id,
   });
 
-  createEvent({
-    property_id: data.property_id,
-    event_type: "recurring_expense_created",
-    title: "Recurring Expense Added",
-    description: `Added ${data.frequency} recurring expense for ${data.category}.`,
-    amount: data.amount,
-    metadata: { frequency: data.frequency, category: data.category },
-  }).catch(console.error);
-
   return data;
 }
 
@@ -110,26 +93,8 @@ export async function updateRecurringExpense(
   id: string,
   input: Partial<Omit<RecurringExpenseInsert, "id" | "user_id">>,
 ) {
-  const { data: existing } = await supabase
-    .from("recurring_expenses")
-    .select("*")
-    .eq("id", id)
-    .single();
-
   const { error } = await supabase.from("recurring_expenses").update(input).eq("id", id);
   if (error) throw error;
-
-  if (existing && input.status && existing.status !== input.status) {
-    createEvent({
-      property_id: existing.property_id,
-      event_type:
-        input.status === "paused" ? "recurring_expense_paused" : "recurring_expense_updated",
-      title: input.status === "paused" ? "Recurring Expense Paused" : "Recurring Expense Resumed",
-      description: `Recurring expense for ${existing.category} was ${input.status}.`,
-      amount: existing.amount,
-      metadata: { category: existing.category },
-    }).catch(console.error);
-  }
 }
 
 export async function deleteRecurringExpense(id: string) {

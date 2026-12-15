@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   EXPENSE_CATEGORIES,
@@ -65,6 +66,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
   const [taxCategoryId, setTaxCategoryId] = useState<string>("");
   const [spentOn, setSpentOn] = useState(today);
   const [propertyId, setPropertyId] = useState<string>("none");
+  const [expenseType, setExpenseType] = useState<"operating" | "capital">("operating");
   const [frequency, setFrequency] = useState<"one_time" | "monthly" | "quarterly" | "yearly">(
     "one_time",
   );
@@ -90,10 +92,11 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       else if (nameKey.includes("maintenance")) legacyCategory = "maintenance";
       else if (nameKey.includes("property_tax")) legacyCategory = "taxes";
 
-      if (parsed.data.frequency === "one_time") {
+      if (parsed.data.frequency === "one_time" || expenseType === "capital") {
         return createExpense({
           amount: parsed.data.amount,
           category: legacyCategory,
+          expense_type: expenseType,
           tax_category_id: parsed.data.tax_category_id,
           spent_on: parsed.data.spent_on,
           property_id: parsed.data.property_id,
@@ -105,6 +108,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
         return createRecurringExpense({
           amount: parsed.data.amount,
           category: legacyCategory,
+          expense_type: expenseType,
           tax_category_id: parsed.data.tax_category_id,
           frequency: parsed.data.frequency as "monthly" | "quarterly" | "yearly",
           start_date: parsed.data.spent_on,
@@ -141,6 +145,46 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
             mutation.mutate();
           }}
         >
+          <Tabs value={expenseType} onValueChange={(v) => {
+            setExpenseType(v as "operating" | "capital");
+            if (v === "capital") setFrequency("one_time");
+          }}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="operating">Property Expense</TabsTrigger>
+              <TabsTrigger value="capital">Property Improvement</TabsTrigger>
+            </TabsList>
+            <div className="mt-3 text-[13px] text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/50">
+              {expenseType === "operating" ? (
+                <>
+                  <p>Regular costs required to operate the property.</p>
+                  <p className="mt-2 font-medium text-foreground">Examples:</p>
+                  <ul className="list-disc pl-5 mt-1 space-y-0.5 opacity-90">
+                    <li>Maintenance</li>
+                    <li>Utilities</li>
+                    <li>Insurance</li>
+                    <li>Property taxes</li>
+                    <li>Cleaning</li>
+                  </ul>
+                  <p className="mt-2 text-xs italic opacity-80">These expenses reduce operating profit.</p>
+                </>
+              ) : (
+                <>
+                  <p>Investments that improve or modernize the property.</p>
+                  <p className="mt-2 font-medium text-foreground">Examples:</p>
+                  <ul className="list-disc pl-5 mt-1 space-y-0.5 opacity-90">
+                    <li>Renovation</li>
+                    <li>New kitchen</li>
+                    <li>Furniture</li>
+                    <li>Appliances</li>
+                    <li>Windows</li>
+                    <li>Heating system</li>
+                  </ul>
+                  <p className="mt-2 text-xs italic opacity-80">These expenses increase the total invested capital but are not treated as monthly operating costs.</p>
+                </>
+              )}
+            </div>
+          </Tabs>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="amount">{t("dialog.amount")}</Label>
@@ -197,25 +241,27 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>{t("dialog.repeat" as TranslationKey)}</Label>
-            <Select
-              value={frequency}
-              onValueChange={(v) =>
-                setFrequency(v as "one_time" | "monthly" | "quarterly" | "yearly")
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="one_time">{t("dialog.oneTime" as TranslationKey)}</SelectItem>
-                <SelectItem value="monthly">{t("dialog.monthly" as TranslationKey)}</SelectItem>
-                <SelectItem value="quarterly">{t("dialog.quarterly" as TranslationKey)}</SelectItem>
-                <SelectItem value="yearly">{t("dialog.yearly" as TranslationKey)}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {expenseType === "operating" && (
+            <div className="space-y-1.5">
+              <Label>{t("dialog.repeat" as TranslationKey)}</Label>
+              <Select
+                value={frequency}
+                onValueChange={(v) =>
+                  setFrequency(v as "one_time" | "monthly" | "quarterly" | "yearly")
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="one_time">{t("dialog.oneTime" as TranslationKey)}</SelectItem>
+                  <SelectItem value="monthly">{t("dialog.monthly" as TranslationKey)}</SelectItem>
+                  <SelectItem value="quarterly">{t("dialog.quarterly" as TranslationKey)}</SelectItem>
+                  <SelectItem value="yearly">{t("dialog.yearly" as TranslationKey)}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="notes">{t("dialog.notes")}</Label>
             <Textarea
@@ -223,7 +269,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder={t("dialog.notesOptional")}
+              placeholder="Description (optional)"
             />
           </div>
           <DialogFooter>
