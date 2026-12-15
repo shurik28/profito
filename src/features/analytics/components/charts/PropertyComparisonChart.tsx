@@ -9,6 +9,7 @@ import {
   Legend,
   ReferenceLine,
 } from "recharts";
+import { CHART_TOOLTIP, CHART_GRID, CHART_ANIM } from "./chart-style";
 
 export type PropertyComparisonData = {
   name: string;
@@ -22,7 +23,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
     <div className="h-[300px] w-full mt-4">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" horizontal={false} />
+          <CartesianGrid {...CHART_GRID} horizontal={false} />
           <XAxis
             type="number"
             stroke="var(--color-muted-foreground)"
@@ -44,13 +45,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
             tickLine={false}
           />
           <Tooltip
-            contentStyle={{
-              background: "var(--color-popover)",
-              border: "1px solid var(--color-border)",
-              borderRadius: 12,
-              fontSize: 12,
-              color: "var(--color-foreground)",
-            }}
+            {...CHART_TOOLTIP}
             formatter={(v: number, name: string) => [
               `$${v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
               name === "totalReturn"
@@ -63,6 +58,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
           <ReferenceLine x={0} stroke="var(--color-border)" />
           <Bar
+            {...CHART_ANIM}
             dataKey="totalReturn"
             name="Total Return"
             fill="var(--color-primary)"
@@ -70,6 +66,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
             barSize={12}
           />
           <Bar
+            {...CHART_ANIM}
             dataKey="capitalGrowth"
             name="Capital Growth"
             fill="var(--color-success)"
@@ -77,6 +74,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
             barSize={12}
           />
           <Bar
+            {...CHART_ANIM}
             dataKey="cashFlow"
             name="Cash Flow"
             fill="var(--color-muted-foreground)"

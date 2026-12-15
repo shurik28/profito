@@ -1,6 +1,7 @@
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useCurrency } from "@/hooks/use-profile";
 import { formatMoney } from "@/shared/lib/format";
+import { CHART_TOOLTIP, CHART_ANIM } from "./chart-style";
 
 const COLORS = [
   "var(--color-chart-1)",
@@ -20,6 +21,7 @@ export function ExpenseBreakdownChart({ data }: { data: Array<{ name: string; va
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
+            {...CHART_ANIM}
             data={data}
             dataKey="value"
             nameKey="name"
@@ -33,15 +35,7 @@ export function ExpenseBreakdownChart({ data }: { data: Array<{ name: string; va
               <Cell key={i} fill={COLORS[i % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip
-            contentStyle={{
-              background: "var(--color-popover)",
-              border: "1px solid var(--color-border)",
-              borderRadius: 12,
-              fontSize: 12,
-            }}
-            formatter={(v: number) => formatMoney(v, currency)}
-          />
+          <Tooltip {...CHART_TOOLTIP} formatter={(v: number) => formatMoney(v, currency)} />
           <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
         </PieChart>
       </ResponsiveContainer>

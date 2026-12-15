@@ -149,8 +149,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation();
+  // The language and the dark class are set on the client before hydration, so
+  // the server markup legitimately differs for these two attributes.
+  useEffect(() => {
+    document.documentElement.lang = i18n.language || "en";
+  }, [i18n.language]);
   return (
-    <html lang={i18n.language || "en"}>
+    <html lang={i18n.language || "en"} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

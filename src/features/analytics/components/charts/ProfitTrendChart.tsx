@@ -9,6 +9,7 @@ import {
 } from "recharts";
 import { useCurrency } from "@/hooks/use-profile";
 import { formatMoney } from "@/shared/lib/format";
+import { CHART_TOOLTIP, CHART_GRID, CHART_ANIM } from "./chart-style";
 
 export function ProfitTrendChart({ data }: { data: Array<{ month: string; profit: number }> }) {
   const currency = useCurrency();
@@ -22,7 +23,7 @@ export function ProfitTrendChart({ data }: { data: Array<{ month: string; profit
               <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid {...CHART_GRID} vertical={false} />
           <XAxis
             dataKey="month"
             stroke="var(--color-muted-foreground)"
@@ -38,16 +39,9 @@ export function ProfitTrendChart({ data }: { data: Array<{ month: string; profit
             tickLine={false}
             width={60}
           />
-          <Tooltip
-            contentStyle={{
-              background: "var(--color-popover)",
-              border: "1px solid var(--color-border)",
-              borderRadius: 12,
-              fontSize: 12,
-            }}
-            formatter={(v: number) => formatMoney(v, currency)}
-          />
+          <Tooltip {...CHART_TOOLTIP} formatter={(v: number) => formatMoney(v, currency)} />
           <Area
+            {...CHART_ANIM}
             type="monotone"
             dataKey="profit"
             stroke="var(--color-primary)"

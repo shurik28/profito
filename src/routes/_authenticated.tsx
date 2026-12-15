@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -48,6 +48,9 @@ function AuthenticatedLayout() {
     };
   }, []);
 
+  // Re-key on the path so each page gets a soft entrance.
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -61,7 +64,9 @@ function AuthenticatedLayout() {
       <div className="app-canvas flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent pb-24 md:pb-0">
-          <Outlet />
+          <div key={pathname} className="animate-page flex min-w-0 flex-1 flex-col">
+            <Outlet />
+          </div>
         </SidebarInset>
         <MobileTabBar />
       </div>

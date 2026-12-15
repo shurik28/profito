@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Property } from "@/features/properties/services/properties";
 import { Money } from "@/components/shared/Money";
+import { CHART_ANIM } from "./chart-style";
 
 export function PortfolioAppreciationChart({ properties }: { properties: Property[] }) {
   const data = useMemo(() => {
@@ -139,6 +140,7 @@ export function PortfolioAppreciationChart({ properties }: { properties: Propert
             }}
           />
           <Area
+            {...CHART_ANIM}
             type="monotone"
             dataKey="value"
             stroke={strokeColor}

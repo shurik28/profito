@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Property } from "@/features/properties/services/properties";
 import { Money } from "@/components/shared/Money";
+import { CHART_ANIM } from "./chart-style";
 
 export function PortfolioRentHistoryChart({ properties }: { properties: Property[] }) {
   const data = useMemo(() => {
@@ -134,6 +135,7 @@ export function PortfolioRentHistoryChart({ properties }: { properties: Property
             }}
           />
           <Area
+            {...CHART_ANIM}
             type="stepAfter"
             dataKey="value"
             stroke={strokeColor}
