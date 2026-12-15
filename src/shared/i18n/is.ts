@@ -105,6 +105,7 @@ export const is = {
   "asset.type.bank_account": "Bankareikningur",
   "asset.type.cash": "Reiðufé",
   "asset.type.foreign_currency": "Gjaldeyrir",
+  "asset.type.e_wallet": "Rafrænt veski (PayPal, Wise, Revolut)",
   "asset.type.vehicle": "Ökutæki",
   "asset.type.business": "Fyrirtæki",
   "asset.type.collectible": "Safngripur",

@@ -105,6 +105,7 @@ export const en = {
   "asset.type.bank_account": "Bank account",
   "asset.type.cash": "Cash",
   "asset.type.foreign_currency": "Foreign currency",
+  "asset.type.e_wallet": "E-wallet (PayPal, Wise, Revolut)",
   "asset.type.vehicle": "Vehicle",
   "asset.type.business": "Business",
   "asset.type.collectible": "Collectible",

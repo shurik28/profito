@@ -23,7 +23,7 @@ export const DEFAULT_TYPE: Record<Exclude<AssetCategoryId, "real_estate">, strin
 
 /** Asset types a person can pick inside a category (only where there is a real choice). */
 export const TYPE_CHOICES: Partial<Record<Exclude<AssetCategoryId, "real_estate">, string[]>> = {
-  cash: ["bank_account", "cash", "foreign_currency"],
+  cash: ["bank_account", "e_wallet", "cash", "foreign_currency"],
   other: ["vehicle", "business", "collectible", "other"],
 };
 

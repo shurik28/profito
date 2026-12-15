@@ -106,6 +106,7 @@ export const uk: Record<string, string> = {
   "asset.type.bank_account": "Банківський рахунок",
   "asset.type.cash": "Готівка",
   "asset.type.foreign_currency": "Валюта",
+  "asset.type.e_wallet": "Електронний гаманець (PayPal, Wise, Revolut)",
   "asset.type.vehicle": "Транспорт",
   "asset.type.business": "Бізнес",
   "asset.type.collectible": "Колекція",
