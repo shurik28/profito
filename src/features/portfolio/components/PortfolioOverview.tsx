@@ -1,0 +1,72 @@
+import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { Money } from "@/components/shared/Money";
+import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
+import type { DashboardData } from "@/features/dashboard/services/dashboard";
+import { useTranslation } from "@/shared/i18n";
+import { ASSET_CATEGORIES } from "../categories";
+import { summarizePortfolio } from "../services/portfolio";
+import { AllocationDonut } from "./AllocationDonut";
+import { CategoryCard } from "./CategoryCard";
+
+/** Global view across every asset category. */
+export function PortfolioOverview({ data }: { data: DashboardData }) {
+  const { t } = useTranslation();
+  const summary = summarizePortfolio(data);
+
+  return (
+    <div className="space-y-6">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <KpiCard
+          tone="navy"
+          className="col-span-2 lg:col-span-1"
+          label={t("dash.totalAssets")}
+          tooltip={t("dash.totalAssetsTooltip")}
+          value={<Money value={summary.totalValue} />}
+          hint={t("cat.assetsAcross", { n: summary.categories.filter((c) => c.count > 0).length })}
+        />
+        <KpiCard
+          tone="teal"
+          delay={60}
+          label={t("dash.monthlyCashFlow")}
+          value={<Money value={summary.monthlyCashFlow} signed />}
+          hint={t("dash.allCategories")}
+        />
+        <KpiCard
+          delay={120}
+          label={t("dash.liabilities")}
+          value={<span className="text-muted-foreground">—</span>}
+          hint={t("dash.liabilitiesSoon")}
+        />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <SectionCard
+          className="lg:col-span-3"
+          title={t("dash.profit12m")}
+          description={t("dash.allCategories")}
+        >
+          <ProfitTrendChart data={data.trend} />
+        </SectionCard>
+        <SectionCard
+          className="lg:col-span-2"
+          title={t("dash.allocation")}
+          description={t("dash.byCategory")}
+        >
+          <AllocationDonut summary={summary} />
+        </SectionCard>
+      </div>
+
+      <section aria-label={t("dash.byCategory")} className="grid gap-4 sm:grid-cols-2">
+        {ASSET_CATEGORIES.map((c, i) => (
+          <CategoryCard
+            key={c.id}
+            category={c}
+            delay={i * 60}
+            summary={summary.categories.find((s) => s.id === c.id)!}
+          />
+        ))}
+      </section>
+    </div>
+  );
+}
