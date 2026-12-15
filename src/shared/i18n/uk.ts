@@ -81,6 +81,13 @@ export const uk: Record<string, string> = {
   "hist.confirmBody": "Її буде прибрано з історії та підсумків. Дію не можна скасувати.",
   "hist.category": "Категорія",
   "hist.allCategories": "Усі категорії",
+  "hist.edit": "Редагувати",
+  "hist.editTitle": "Редагувати операцію",
+  "hist.amount": "Сума",
+  "hist.date": "Дата",
+  "hist.notes": "Нотатка",
+  "hist.save": "Зберегти",
+  "hist.saved": "Операцію оновлено",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 

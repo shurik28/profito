@@ -80,6 +80,13 @@ export const en = {
   "hist.confirmBody": "It will be removed from your history and totals. This cannot be undone.",
   "hist.category": "Category",
   "hist.allCategories": "All categories",
+  "hist.edit": "Edit",
+  "hist.editTitle": "Edit operation",
+  "hist.amount": "Amount",
+  "hist.date": "Date",
+  "hist.notes": "Note",
+  "hist.save": "Save",
+  "hist.saved": "Operation updated",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

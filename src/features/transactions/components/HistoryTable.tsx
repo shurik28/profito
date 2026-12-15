@@ -1,10 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, History, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +33,7 @@ import { cn } from "@/shared/lib/utils";
 import { useTranslation } from "@/shared/i18n";
 import {
   deleteHistoryEntry,
+  updateHistoryEntry,
   getRatesTo,
   listHistory,
   type HistoryEntry,
@@ -40,6 +50,8 @@ export function HistoryTable() {
   const isAdmin = useIsAdmin();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [category, setCategory] = useState<AssetCategoryId | "all">("all");
+  const [toEdit, setToEdit] = useState<HistoryEntry | null>(null);
+  const [draft, setDraft] = useState({ amount: "", date: "", notes: "" });
   const [toDelete, setToDelete] = useState<HistoryEntry | null>(null);
 
   const { data: rows, isLoading } = useQuery({
@@ -70,6 +82,26 @@ export function HistoryTable() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const edit = useMutation({
+    mutationFn: (e: HistoryEntry) =>
+      updateHistoryEntry(e, {
+        amount: Number(draft.amount),
+        occurredOn: draft.date,
+        notes: draft.notes.trim() || null,
+      }),
+    onSuccess: () => {
+      toast.success(t("hist.saved"));
+      setToEdit(null);
+      void qc.invalidateQueries({ queryKey: ["history"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const startEdit = (r: HistoryEntry) => {
+    setDraft({ amount: String(r.amount), date: r.occurredOn, notes: r.notes ?? "" });
+    setToEdit(r);
+  };
 
   const propertyName = (id: string | null) =>
     dash?.properties.find((p) => p.id === id)?.name ?? "—";
@@ -179,6 +211,16 @@ export function HistoryTable() {
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={t("hist.edit")}
+                    onClick={() => startEdit(r)}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                )}
+                {isAdmin && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     aria-label={t("hist.delete")}
                     onClick={() => setToDelete(r)}
                   >
@@ -190,6 +232,55 @@ export function HistoryTable() {
           })}
         </ul>
       )}
+
+      <Dialog open={!!toEdit} onOpenChange={(o) => !o && setToEdit(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("hist.editTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="h-amount">{t("hist.amount")}</Label>
+              <Input
+                id="h-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={draft.amount}
+                onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="h-date">{t("hist.date")}</Label>
+              <Input
+                id="h-date"
+                type="date"
+                value={draft.date}
+                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="h-notes">{t("hist.notes")}</Label>
+              <Input
+                id="h-notes"
+                value={draft.notes}
+                onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setToEdit(null)}>
+              {t("hist.cancel")}
+            </Button>
+            <Button
+              disabled={edit.isPending || !(Number(draft.amount) >= 0) || !draft.date}
+              onClick={() => toEdit && edit.mutate(toEdit)}
+            >
+              {t("hist.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

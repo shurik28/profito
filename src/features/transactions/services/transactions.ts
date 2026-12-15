@@ -20,14 +20,64 @@ export type HistoryEntry = {
   propertyId: string | null;
   notes: string | null;
   /** Which table the row lives in, so edits and deletes can reach it. */
-  source: "expenses" | "income";
+  source: "expenses" | "income" | "transactions";
 };
 
+type HistoryRow = {
+  id: string;
+  type: string;
+  amount: number | string;
+  currency: string | null;
+  occurred_on: string;
+  category: string | null;
+  notes: string | null;
+  asset_id: string | null;
+  source_table: HistoryEntry["source"];
+};
+
+type UntypedClient = {
+  from: (table: string) => {
+    select: (cols: string) => {
+      order: (
+        col: string,
+        o: { ascending: boolean },
+      ) => Promise<{ data: HistoryRow[] | null; error: { code?: string } | null }>;
+    };
+    update: (v: Record<string, unknown>) => {
+      eq: (c: string, v: string) => Promise<{ error: Error | null }>;
+    };
+    delete: () => { eq: (c: string, v: string) => Promise<{ error: Error | null }> };
+  };
+};
+const db = supabase as unknown as UntypedClient;
+
+const TX_INCOME = new Set(["income", "interest"]);
+
 /**
- * Transitional history: expenses + income. Once the blueprint's `transactions` table and
- * `v_transaction_history` view exist, only this function changes.
+ * Unified history from `v_transaction_history` (expenses + income + transactions). While that
+ * migration is not applied yet the view is missing, so we fall back to expenses + income.
  */
 export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
+  const { data, error } = await db
+    .from("v_transaction_history")
+    .select("id,type,amount,currency,occurred_on,category,notes,asset_id,source_table")
+    .order("occurred_on", { ascending: false });
+  if (error) return listLegacyHistory(recordedIn);
+  return (data ?? []).map<HistoryEntry>((r) => ({
+    id: r.id,
+    kind: TX_INCOME.has(r.type) ? "income" : "expense",
+    occurredOn: r.occurred_on,
+    amount: Number(r.amount),
+    currency: r.currency ?? recordedIn,
+    category: "real_estate",
+    label: r.category ?? r.type,
+    propertyId: r.asset_id,
+    notes: r.notes,
+    source: r.source_table,
+  }));
+}
+
+async function listLegacyHistory(recordedIn: string): Promise<HistoryEntry[]> {
   const [expenses, income] = await Promise.all([listExpenses(), listIncome()]);
   const rows: HistoryEntry[] = [
     ...expenses.map<HistoryEntry>((e) => ({
@@ -35,7 +85,7 @@ export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
       kind: "expense",
       occurredOn: e.spent_on,
       amount: Number(e.amount),
-      currency: (e as { currency?: string }).currency ?? recordedIn,
+      currency: recordedIn,
       category: "real_estate",
       label: String(e.category),
       propertyId: e.property_id ?? null,
@@ -47,7 +97,7 @@ export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
       kind: "income",
       occurredOn: i.received_on,
       amount: Number(i.amount),
-      currency: (i as { currency?: string }).currency ?? recordedIn,
+      currency: recordedIn,
       category: "real_estate",
       label: String((i as { source?: string }).source ?? "rent"),
       propertyId: i.property_id ?? null,
@@ -60,7 +110,26 @@ export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
 
 export async function deleteHistoryEntry(entry: Pick<HistoryEntry, "id" | "source">) {
   if (entry.source === "expenses") return deleteExpense(entry.id);
-  return deleteIncome(entry.id);
+  if (entry.source === "income") return deleteIncome(entry.id);
+  const { error } = await db.from("transactions").delete().eq("id", entry.id);
+  if (error) throw error;
+}
+
+export type HistoryEdit = { amount: number; occurredOn: string; notes: string | null };
+
+/** Admin edit of amount, date and notes. The database policy is what enforces "admin only". */
+export async function updateHistoryEntry(
+  entry: Pick<HistoryEntry, "id" | "source">,
+  edit: HistoryEdit,
+) {
+  const values: Record<string, unknown> =
+    entry.source === "expenses"
+      ? { amount: edit.amount, spent_on: edit.occurredOn, notes: edit.notes }
+      : entry.source === "income"
+        ? { amount: edit.amount, received_on: edit.occurredOn, notes: edit.notes }
+        : { amount: edit.amount, occurred_on: edit.occurredOn, notes: edit.notes };
+  const { error } = await db.from(entry.source).update(values).eq("id", entry.id);
+  if (error) throw error;
 }
 
 /**

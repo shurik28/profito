@@ -81,6 +81,13 @@ export const is = {
   "hist.confirmBody": "Hún verður fjarlægð úr sögu og samtölum. Ekki er hægt að afturkalla.",
   "hist.category": "Flokkur",
   "hist.allCategories": "Allir flokkar",
+  "hist.edit": "Breyta",
+  "hist.editTitle": "Breyta aðgerð",
+  "hist.amount": "Upphæð",
+  "hist.date": "Dagsetning",
+  "hist.notes": "Athugasemd",
+  "hist.save": "Vista",
+  "hist.saved": "Aðgerð uppfærð",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 
