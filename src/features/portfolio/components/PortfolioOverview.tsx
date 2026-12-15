@@ -6,6 +6,7 @@ import type { DashboardData } from "@/features/dashboard/services/dashboard";
 import { useTranslation } from "@/shared/i18n";
 import { ASSET_CATEGORIES } from "../categories";
 import { summarizePortfolio } from "../services/portfolio";
+import { SortableGrid } from "@/components/shared/SortableGrid";
 import { AllocationDonut } from "./AllocationDonut";
 import { CategoryCard } from "./CategoryCard";
 
@@ -57,16 +58,18 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
         </SectionCard>
       </div>
 
-      <section aria-label={t("dash.byCategory")} className="grid gap-4 sm:grid-cols-2">
-        {ASSET_CATEGORIES.map((c, i) => (
+      <SortableGrid
+        storageKey="profito.order.categories"
+        className="grid gap-4 sm:grid-cols-2"
+        items={ASSET_CATEGORIES}
+        renderItem={(c, i) => (
           <CategoryCard
-            key={c.id}
             category={c}
             delay={i * 60}
             summary={summary.categories.find((s) => s.id === c.id)!}
           />
-        ))}
-      </section>
+        )}
+      />
     </div>
   );
 }

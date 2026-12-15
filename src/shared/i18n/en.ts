@@ -65,6 +65,7 @@ export const en = {
   "liab.desc": "Mortgages, loans and other debts",
   "liab.emptyTitle": "No liabilities tracked yet",
   "liab.emptyBody": "Mortgages and loans will appear here, so Profito can show your net worth.",
+  "sort.drag": "Drag to reorder",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

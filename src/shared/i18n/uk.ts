@@ -66,6 +66,7 @@ export const uk: Record<string, string> = {
   "liab.desc": "Іпотеки, кредити та інші борги",
   "liab.emptyTitle": "Зобов'язань поки немає",
   "liab.emptyBody": "Тут з'являться іпотеки й кредити, щоб Profito міг показати вашу чисту вартість.",
+  "sort.drag": "Перетягніть, щоб змінити порядок",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 
