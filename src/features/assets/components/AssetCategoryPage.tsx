@@ -6,7 +6,6 @@ import { TopBar } from "@/components/shared/TopBar";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,10 +40,14 @@ import {
 } from "../logic/crypto";
 import {
   archiveAsset,
+  addEarnPosition,
+  closeEarnPosition,
   createAsset,
   listAssetsByCategory,
+  listEarnPositions,
   updateAssetValue,
   type AssetItem,
+  type EarnPosition,
 } from "../services/assets";
 
 type Category = Exclude<AssetCategoryId, "real_estate">;
@@ -79,23 +82,36 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
   });
 
   const [tab, setTab] = useState<"all" | CryptoClass | "earn">("all");
+  const [addingEarn, setAddingEarn] = useState(false);
   const all = listQ.data ?? [];
+  const earnQ = useQuery({
+    queryKey: ["earn"],
+    queryFn: listEarnPositions,
+    enabled: categoryId === "crypto",
+  });
+  const positions = earnQ.data ?? [];
+  const showEarn = categoryId === "crypto" && tab === "earn";
   const items =
-    categoryId !== "crypto" || tab === "all"
+    categoryId !== "crypto" || tab === "all" || tab === "earn"
       ? all
-      : tab === "earn"
-        ? all.filter((a) => a.earn)
-        : all.filter((a) => !a.earn && a.cryptoClass === tab);
+      : all.filter((a) => a.cryptoClass === tab);
+
+  /** What an Earn position is worth: its share of the coin's current value. */
+  const positionValue = (pos: EarnPosition) => {
+    const coin = all.find((a) => a.id === pos.assetId);
+    return coin?.value != null && coin.quantity ? (coin.value * pos.quantity) / coin.quantity : null;
+  };
+  const earnCurrencies = new Set(positions.map((x) => all.find((a) => a.id === x.assetId)?.currency));
+  const earnCurrency = earnCurrencies.size === 1 ? ([...earnCurrencies][0] ?? null) : null; // never mix currencies
+  const earnTotal = positions.reduce((sum, x) => sum + (positionValue(x) ?? 0), 0);
+  const yearlyEarn = positions.reduce(
+    (sum, x) => sum + estimateYearlyEarnings(positionValue(x), x.apyPct),
+    0,
+  );
   const depositCurrencies = new Set(all.filter((a) => a.deposit).map((a) => a.currency));
   const depositCurrency = depositCurrencies.size === 1 ? [...depositCurrencies][0] : null;
   const yearlyInterest = all.reduce(
     (sum, a) => sum + (a.deposit ? estimateYearlyEarnings(a.value, a.deposit.ratePct) : 0),
-    0,
-  );
-  const earnCurrencies = new Set(all.filter((a) => a.earn).map((a) => a.currency));
-  const earnCurrency = earnCurrencies.size === 1 ? [...earnCurrencies][0] : null; // no mixing of currencies
-  const yearlyEarn = all.reduce(
-    (sum, a) => sum + (a.earn ? estimateYearlyEarnings(a.value, a.earn.apyPct) : 0),
     0,
   );
 
@@ -148,13 +164,75 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
           </p>
         )}
 
-        {categoryId === "crypto" && tab === "earn" && earnCurrency && (
-          <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            {t("crypto.earnEstimate", { amount: formatMoney(yearlyEarn, earnCurrency ?? "USD", bcp47) })}
-          </p>
-        )}
-
-        {items.length === 0 && !listQ.isLoading ? (
+        {showEarn ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {earnCurrency && positions.length > 0
+                  ? t("crypto.earnSummary", {
+                      total: formatMoney(earnTotal, earnCurrency, bcp47),
+                      yearly: formatMoney(yearlyEarn, earnCurrency, bcp47),
+                    })
+                  : t("crypto.earnEmpty")}
+              </p>
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                disabled={all.length === 0}
+                onClick={() => setAddingEarn(true)}
+              >
+                <Plus className="mr-1.5 size-4" />
+                {t("crypto.addToEarn")}
+              </Button>
+            </div>
+            <ul className="space-y-3">
+              {positions.map((pos) => {
+                const coin = all.find((a) => a.id === pos.assetId);
+                const value = positionValue(pos);
+                return (
+                  <li
+                    key={pos.id}
+                    className="surface-card animate-rise flex items-center gap-4 rounded-card px-5 py-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">
+                        {coin?.symbol ?? coin?.name} · {pos.quantity}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {[
+                          t(`crypto.earn.${pos.kind}` as never),
+                          pos.platform,
+                          `${pos.apyPct}%`,
+                          pos.endDate ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <p className="text-right text-base font-semibold tabular-nums">
+                      {value == null || !coin ? "—" : formatMoney(value, coin.currency, bcp47)}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("crypto.closeEarn")}
+                      onClick={async () => {
+                        try {
+                          await closeEarnPosition(pos.id);
+                          qc.invalidateQueries({ queryKey: ["earn"] });
+                        } catch (e) {
+                          toast.error((e as Error).message);
+                        }
+                      }}
+                    >
+                      <Archive className="size-4" />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : items.length === 0 && !listQ.isLoading ? (
           <div className="surface-card animate-rise flex flex-col items-center rounded-card px-6 py-12 text-center">
             <span
               className="flex size-14 items-center justify-center rounded-2xl bg-muted"
@@ -197,14 +275,6 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
                         ]
                           .filter(Boolean)
                           .join(" · ")
-                      : a.earn
-                      ? [
-                          t(`crypto.earn.${a.earn.kind}` as never),
-                          a.earn.platform,
-                          `${a.earn.apyPct}%`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
                       : a.symbol
                         ? `${a.symbol} · ${a.quantity ?? 0}`
                         : t(`asset.type.${a.typeKey}` as never)}
@@ -241,6 +311,12 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
         onClose={() => setAdding(false)}
         onDone={refresh}
       />
+      <AddEarnDialog
+        open={addingEarn}
+        coins={all}
+        onClose={() => setAddingEarn(false)}
+        onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
+      />
       <UpdateValueDialog asset={editing} onClose={() => setEditing(null)} onDone={refresh} />
     </>
   );
@@ -270,10 +346,6 @@ function AddAssetDialog({
   const [rate, setRate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [cls, setCls] = useState<CryptoClass | null>(null); // null = follow the ticker
-  const [earnOn, setEarnOn] = useState(false);
-  const [earnKind, setEarnKind] = useState<EarnKind>("staking");
-  const [platform, setPlatform] = useState("");
-  const [apy, setApy] = useState("");
   const effectiveClass = cls ?? suggestCryptoClass(symbol);
 
   const reset = () => {
@@ -283,10 +355,6 @@ function AddAssetDialog({
     setValue("");
     setCurrency("USD");
     setCls(null);
-    setEarnOn(false);
-    setEarnKind("staking");
-    setPlatform("");
-    setApy("");
     setBank("");
     setRate("");
     setEndDate("");
@@ -302,10 +370,6 @@ function AddAssetDialog({
         symbol: symbol.trim() || undefined,
         quantity: quantity ? Number(quantity) : undefined,
         cryptoClass: isCrypto ? effectiveClass : undefined,
-        earn:
-          isCrypto && earnOn
-            ? { kind: earnKind, platform, apyPct: Number(apy) || 0 }
-            : undefined,
         deposit: isDeposit
           ? { bank, ratePct: Number(rate) || 0, endDate: endDate || undefined }
           : undefined,
@@ -407,40 +471,6 @@ function AddAssetDialog({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
-                <div>
-                  <p className="text-sm font-medium">{t("crypto.earnToggle")}</p>
-                  <p className="text-xs text-muted-foreground">{t("crypto.earnToggleDesc")}</p>
-                </div>
-                <Switch checked={earnOn} onCheckedChange={setEarnOn} />
-              </div>
-              {earnOn && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>{t("crypto.earnType")}</Label>
-                    <Select value={earnKind} onValueChange={(v) => setEarnKind(v as EarnKind)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EARN_KINDS.map((k) => (
-                          <SelectItem key={k} value={k}>
-                            {t(`crypto.earn.${k}` as never)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>{t("crypto.apy")}</Label>
-                    <Input inputMode="decimal" value={apy} onChange={(e) => setApy(e.target.value)} />
-                  </div>
-                  <div className="col-span-2 space-y-1.5">
-                    <Label>{t("crypto.platform")}</Label>
-                    <Input value={platform} onChange={(e) => setPlatform(e.target.value)} />
-                  </div>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -503,6 +533,120 @@ function UpdateValueDialog({
             {t("common.cancel")}
           </Button>
           <Button disabled={value === "" || save.isPending} onClick={() => save.mutate()}>
+            {t("assets.save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddEarnDialog({
+  open,
+  coins,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  coins: AssetItem[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [assetId, setAssetId] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [kind, setKind] = useState<EarnKind>("flexible");
+  const [platform, setPlatform] = useState("");
+  const [apy, setApy] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const withCoins = coins.filter((c) => c.symbol && c.quantity);
+
+  const save = useMutation({
+    mutationFn: () =>
+      addEarnPosition({
+        assetId,
+        quantity: Number(quantity),
+        kind,
+        platform,
+        apyPct: Number(apy) || 0,
+        endDate: endDate || undefined,
+      }),
+    onSuccess: () => {
+      onDone();
+      toast.success(t("assets.added"));
+      setAssetId("");
+      setQuantity("");
+      setPlatform("");
+      setApy("");
+      setEndDate("");
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="rounded-2xl sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("crypto.addToEarn")}</DialogTitle>
+          <DialogDescription>{t("crypto.addToEarnDesc")}</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>{t("crypto.coin")}</Label>
+            <Select value={assetId} onValueChange={setAssetId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {withCoins.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.symbol} ({c.quantity})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("assets.quantity")}</Label>
+            <Input inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("crypto.earnType")}</Label>
+            <Select value={kind} onValueChange={(v) => setKind(v as EarnKind)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EARN_KINDS.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {t(`crypto.earn.${k}` as never)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("crypto.apy")}</Label>
+            <Input inputMode="decimal" value={apy} onChange={(e) => setApy(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("crypto.platform")}</Label>
+            <Input value={platform} onChange={(e) => setPlatform(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("deposit.endDate")}</Label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            disabled={!assetId || !(Number(quantity) > 0) || save.isPending}
+            onClick={() => save.mutate()}
+          >
             {t("assets.save")}
           </Button>
         </DialogFooter>

@@ -1,21 +1,19 @@
-export type CryptoClass = "major" | "stablecoin" | "alt";
-export type EarnKind = "staking" | "lending" | "liquidity" | "savings";
+export type CryptoClass = "bitcoin" | "stable" | "altcoin";
+export type EarnKind = "flexible" | "locked" | "staking" | "other";
 
-export const CRYPTO_CLASSES: CryptoClass[] = ["major", "stablecoin", "alt"];
-export const EARN_KINDS: EarnKind[] = ["staking", "lending", "liquidity", "savings"];
+export const CRYPTO_CLASSES: CryptoClass[] = ["bitcoin", "stable", "altcoin"];
+export const EARN_KINDS: EarnKind[] = ["flexible", "locked", "staking", "other"];
 
 const STABLECOINS = new Set([
   "USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "PYUSD", "USDP", "BUSD", "EURC", "USDS", "GUSD",
 ]);
-const MAJORS = new Set(["BTC", "ETH"]);
 
 /** Suggests a class from the ticker so people rarely need to choose it themselves. */
 export function suggestCryptoClass(symbol: string | null | undefined): CryptoClass {
   const s = (symbol ?? "").trim().toUpperCase();
-  if (!s) return "alt";
-  if (STABLECOINS.has(s)) return "stablecoin";
-  if (MAJORS.has(s)) return "major";
-  return "alt";
+  if (s === "BTC" || s === "WBTC") return "bitcoin";
+  if (STABLECOINS.has(s)) return "stable";
+  return "altcoin";
 }
 
 /** Rough yearly earnings in the same currency as the value. Simple interest, for orientation only. */

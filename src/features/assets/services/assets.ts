@@ -32,7 +32,6 @@ export type AssetItem = {
   symbol: string | null;
   quantity: number | null;
   cryptoClass: CryptoClass | null;
-  earn: EarnInfo | null;
   deposit: DepositInfo | null;
 };
 
@@ -40,12 +39,6 @@ export type DepositInfo = {
   bank: string | null;
   ratePct: number;
   endDate: string | null;
-};
-
-export type EarnInfo = {
-  kind: EarnKind;
-  platform: string | null;
-  apyPct: number;
 };
 
 // The registry tables are not in the generated Supabase types yet.
@@ -76,26 +69,12 @@ export async function listAssetsByCategory(
   const { data: holdings } = await db.from("holdings").select("*").in("asset_id", ids);
   const byAsset = new Map<string, { symbol: string; quantity: number; cls: CryptoClass | null }>(
     (holdings ?? []).map(
-      (h: { asset_id: string; symbol: string; quantity: number; crypto_class?: CryptoClass }) => [
+      (h: { asset_id: string; symbol: string; quantity: number; category?: CryptoClass }) => [
         h.asset_id,
-        { symbol: h.symbol, quantity: Number(h.quantity), cls: h.crypto_class ?? null },
+        { symbol: h.symbol, quantity: Number(h.quantity), cls: h.category ?? null },
       ],
     ),
   );
-
-  // Earn details exist only for crypto; tolerate the table not being there yet.
-  const earnByAsset = new Map<string, EarnInfo>();
-  if (category === "crypto") {
-    const { data: earn } = await db.from("earn_positions").select("*").in("asset_id", ids);
-    for (const e of (earn ?? []) as Array<{
-      asset_id: string;
-      kind: EarnKind;
-      platform: string | null;
-      apy_pct: number;
-    }>) {
-      earnByAsset.set(e.asset_id, { kind: e.kind, platform: e.platform, apyPct: Number(e.apy_pct) });
-    }
-  }
 
   const depositByAsset = new Map<string, DepositInfo>();
   if (category === "deposits") {
@@ -124,7 +103,6 @@ export async function listAssetsByCategory(
     symbol: byAsset.get(r.asset_id)?.symbol ?? null,
     quantity: byAsset.get(r.asset_id)?.quantity ?? null,
     cryptoClass: byAsset.get(r.asset_id)?.cls ?? null,
-    earn: earnByAsset.get(r.asset_id) ?? null,
     deposit: depositByAsset.get(r.asset_id) ?? null,
   }));
 }
@@ -140,7 +118,6 @@ export type NewAssetInput = {
   quantity?: number;
   /** Crypto only. */
   cryptoClass?: CryptoClass;
-  earn?: { kind: EarnKind; platform?: string; apyPct: number };
   /** Deposits only. */
   deposit?: { bank?: string; ratePct: number; endDate?: string };
 };
@@ -179,7 +156,7 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       symbol: input.symbol.toUpperCase(),
       quantity: input.quantity,
       price_currency: input.currency,
-      ...(input.category === "crypto" ? { crypto_class: input.cryptoClass ?? "alt" } : {}),
+      ...(input.category === "crypto" ? { category: input.cryptoClass ?? "altcoin" } : {}),
     });
     if (hErr) throw hErr;
   }
@@ -196,16 +173,6 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
     if (dErr) throw dErr;
   }
 
-  if (input.category === "crypto" && input.earn) {
-    const { error: eErr } = await db.from("earn_positions").insert({
-      asset_id: asset.id,
-      user_id: userId,
-      kind: input.earn.kind,
-      platform: input.earn.platform?.trim() || null,
-      apy_pct: input.earn.apyPct,
-    });
-    if (eErr) throw eErr;
-  }
   return asset.id as string;
 }
 
@@ -271,4 +238,64 @@ export async function getAssetTotals(): Promise<
     if (r.value != null && rate != null) totals[key].valueUsd += Number(r.value) * rate;
   }
   return totals;
+}
+
+export type EarnPosition = {
+  id: string;
+  assetId: string;
+  kind: EarnKind;
+  platform: string | null;
+  /** Part of the holding that sits in Earn, in coins. */
+  quantity: number;
+  apyPct: number;
+  endDate: string | null;
+};
+
+/** Active Earn positions. Each is a part of a holding, so totals never double count. */
+export async function listEarnPositions(): Promise<EarnPosition[]> {
+  const { data, error } = await db
+    .from("earn_positions")
+    .select("id,asset_id,kind,platform,quantity,apy_pct,end_date")
+    .eq("status", "active")
+    .order("created_at");
+  if (error) throw error;
+  return ((data ?? []) as Array<Record<string, unknown>>).map((e) => ({
+    id: e.id as string,
+    assetId: e.asset_id as string,
+    kind: e.kind as EarnKind,
+    platform: (e.platform as string | null) ?? null,
+    quantity: Number(e.quantity),
+    apyPct: Number(e.apy_pct ?? 0),
+    endDate: (e.end_date as string | null) ?? null,
+  }));
+}
+
+export type NewEarnInput = {
+  assetId: string;
+  quantity: number;
+  kind: EarnKind;
+  platform?: string;
+  apyPct: number;
+  endDate?: string;
+};
+
+export async function addEarnPosition(input: NewEarnInput) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+  const { error } = await db.from("earn_positions").insert({
+    user_id: u.user.id,
+    asset_id: input.assetId,
+    quantity: input.quantity,
+    kind: input.kind,
+    platform: input.platform?.trim() || null,
+    apy_pct: input.apyPct,
+    end_date: input.endDate || null,
+  });
+  if (error) throw error;
+}
+
+/** Closing keeps the record; the coins simply stop counting as Earn. */
+export async function closeEarnPosition(id: string) {
+  const { error } = await db.from("earn_positions").update({ status: "closed" }).eq("id", id);
+  if (error) throw error;
 }
