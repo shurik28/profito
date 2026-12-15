@@ -266,6 +266,11 @@
     var(--shadow-soft);
 }
 
+/* Only the page content animates on navigation; the sticky top bar must not flicker. */
+.page-enter > main {
+  animation: var(--animate-page);
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;

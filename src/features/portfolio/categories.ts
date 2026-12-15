@@ -1,7 +1,21 @@
-import { Building2, Landmark, Wallet, Shapes, type LucideIcon } from "lucide-react";
+import {
+  Bitcoin,
+  Building2,
+  Landmark,
+  PiggyBank,
+  Wallet,
+  Shapes,
+  type LucideIcon,
+} from "lucide-react";
 import type { TranslationKey } from "@/shared/i18n";
 
-export type AssetCategoryId = "real_estate" | "financial" | "cash" | "other";
+export type AssetCategoryId =
+  | "real_estate"
+  | "crypto"
+  | "deposits"
+  | "financial"
+  | "cash"
+  | "other";
 
 export type AssetCategory = {
   id: AssetCategoryId;
@@ -13,7 +27,8 @@ export type AssetCategory = {
   url: string;
 };
 
-// Mirrors the asset types planned in docs/ARCHITECTURE_BLUEPRINT.md.
+// Asset types planned in docs/ARCHITECTURE_BLUEPRINT.md, plus crypto and deposits as their own
+// categories (not in the blueprint yet: the asset registry needs matching types).
 export const ASSET_CATEGORIES: AssetCategory[] = [
   {
     id: "real_estate",
@@ -21,6 +36,20 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
     labelKey: "cat.real_estate",
     color: "var(--primary)",
     url: "/properties",
+  },
+  {
+    id: "crypto",
+    icon: Bitcoin,
+    labelKey: "cat.crypto",
+    color: "oklch(0.72 0.15 70)",
+    url: "/assets/crypto",
+  },
+  {
+    id: "deposits",
+    icon: PiggyBank,
+    labelKey: "cat.deposits",
+    color: "oklch(0.68 0.12 235)",
+    url: "/assets/deposits",
   },
   {
     id: "financial",

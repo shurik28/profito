@@ -4,7 +4,6 @@ import {
   LineChart,
   Calculator,
   Settings,
-  Scale,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -22,7 +21,6 @@ export const OVERVIEW_ITEM: NavItem = {
 // Tenants live inside Real estate in the sidebar.
 export const TENANTS_ITEM: NavItem = { url: "/tenants", icon: Users, key: "nav.tenants" };
 export const MAIN_ITEMS: NavItem[] = [
-  { url: "/liabilities", icon: Scale, key: "nav.liabilities" },
   { url: "/expenses", icon: Receipt, key: "nav.cashflow" },
   { url: "/analytics", icon: LineChart, key: "nav.analytics" },
   { url: "/calculator", icon: Calculator, key: "nav.calculator" },

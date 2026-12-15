@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Layers } from "lucide-react";
 import {
@@ -22,48 +22,81 @@ import { MAIN_ITEMS, OVERVIEW_ITEM, TENANTS_ITEM, type NavItem } from "./nav-ite
 
 type PillBox = { top: number; left: number; width: number; height: number };
 
-/** One pill that glides under the active item instead of a background on every item. */
-function useActivePill(deps: unknown[]) {
+/**
+ * One pill that glides under the active item instead of a background on every item.
+ * It glides when the route changes, but jumps (no transition) while the sidebar itself is
+ * animating (collapse, group open/close) and on first paint, so it never sweeps in from a corner.
+ */
+function useActivePill(path: string, layoutKey: string) {
   const navRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<PillBox | null>(null);
+  const [glide, setGlide] = useState(false);
 
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const nav = navRef.current;
     if (!nav) return;
-    const measure = () => {
-      const active = nav.querySelector<HTMLElement>('[data-active="true"]');
-      if (!active) return setBox(null);
-      const n = nav.getBoundingClientRect();
-      const a = active.getBoundingClientRect();
-      setBox({
-        top: a.top - n.top + nav.scrollTop,
-        left: a.left - n.left,
-        width: a.width,
-        height: a.height,
-      });
-    };
-    measure();
-    // Re-measure once the sidebar width / group transition has finished.
-    const id = window.setTimeout(measure, 260);
+    const active = nav.querySelector<HTMLElement>('[data-active="true"]');
+    if (!active) return setBox(null);
+    const n = nav.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    setBox({
+      top: a.top - n.top + nav.scrollTop,
+      left: a.left - n.left,
+      width: a.width,
+      height: a.height,
+    });
+  }, []);
+
+  // Re-measure after every route change.
+  useLayoutEffect(measure, [measure, path, layoutKey]);
+
+  // Follow the nav while its size animates (sidebar collapse, group open/close).
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(nav);
     window.addEventListener("resize", measure);
     return () => {
-      window.clearTimeout(id);
+      ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [measure]);
 
-  return { navRef, box };
+  // No gliding while the layout animates (and on first paint).
+  useEffect(() => {
+    setGlide(false);
+    const id = window.setTimeout(() => setGlide(true), 400);
+    return () => window.clearTimeout(id);
+  }, [layoutKey]);
+
+  return { navRef, box, glide };
 }
 
 const itemClass =
   "relative z-10 rounded-xl font-semibold text-sidebar-foreground/80 transition-colors duration-200 data-[active=true]:bg-transparent data-[active=true]:text-primary-foreground data-[active=true]:delay-100";
 
-function NavLink({ item, path, label }: { item: NavItem; path: string; label: string }) {
+function NavLink({
+  item,
+  path,
+  label,
+  compact,
+}: {
+  item: NavItem;
+  path: string;
+  label: string;
+  compact: boolean;
+}) {
   const active = path === item.url || path.startsWith(item.url + "/");
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label} size="lg" className={itemClass}>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={label}
+        size={compact ? "default" : "lg"}
+        className={itemClass}
+      >
         <Link to={item.url} className="flex items-center gap-3">
           <item.icon className="size-[1.15rem]" strokeWidth={1.7} />
           <span>{label}</span>
@@ -80,7 +113,7 @@ export function AppSidebar() {
   const { t } = useTranslation();
   const { summary } = usePortfolio();
   const [assetsOpen, setAssetsOpen] = useState(true);
-  const { navRef, box } = useActivePill([path, collapsed, assetsOpen]);
+  const { navRef, box, glide } = useActivePill(path, `${collapsed}-${assetsOpen}`);
 
   const isCategoryActive = (url: string) => path === url || path.startsWith(url + "/");
   const tenantsActive = isCategoryActive(TENANTS_ITEM.url);
@@ -98,7 +131,11 @@ export function AppSidebar() {
             <div ref={navRef} className="relative">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute z-0 rounded-xl bg-linear-to-br from-primary to-[color-mix(in_oklab,var(--primary)_80%,var(--navy))] shadow-[0_10px_22px_-12px_color-mix(in_oklab,var(--primary)_80%,transparent)] transition-[top,left,width,height,opacity] duration-[450ms] ease-(--ease-out)"
+                className={cn(
+                  "pointer-events-none absolute z-0 rounded-xl bg-linear-to-br from-primary to-[color-mix(in_oklab,var(--primary)_80%,var(--navy))] shadow-[0_10px_22px_-12px_color-mix(in_oklab,var(--primary)_80%,transparent)]",
+                  glide &&
+                    "transition-[top,left,width,height,opacity] duration-[450ms] ease-(--ease-out)",
+                )}
                 style={{
                   top: box?.top ?? 0,
                   left: box?.left ?? 0,
@@ -108,7 +145,12 @@ export function AppSidebar() {
                 }}
               />
               <SidebarMenu className="gap-1">
-                <NavLink item={OVERVIEW_ITEM} path={path} label={t(OVERVIEW_ITEM.key)} />
+                <NavLink
+                  item={OVERVIEW_ITEM}
+                  path={path}
+                  label={t(OVERVIEW_ITEM.key)}
+                  compact={collapsed}
+                />
 
                 {collapsed ? (
                   // Icon rail: show the categories flat, each with a tooltip.
@@ -118,7 +160,7 @@ export function AppSidebar() {
                         asChild
                         isActive={isCategoryActive(c.url)}
                         tooltip={t(c.labelKey)}
-                        size="lg"
+                        size="default"
                         className={itemClass}
                       >
                         <Link to={c.url}>
@@ -206,7 +248,13 @@ export function AppSidebar() {
                 )}
 
                 {MAIN_ITEMS.map((item) => (
-                  <NavLink key={item.url} item={item} path={path} label={t(item.key)} />
+                  <NavLink
+                    key={item.url}
+                    item={item}
+                    path={path}
+                    label={t(item.key)}
+                    compact={collapsed}
+                  />
                 ))}
               </SidebarMenu>
             </div>
