@@ -17,10 +17,9 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4">
         <KpiCard
           tone="navy"
-          className="col-span-2 lg:col-span-1"
           label={t("dash.totalAssets")}
           tooltip={t("dash.totalAssetsTooltip")}
           value={<AnimatedMoney value={summary.totalValue} />}
@@ -32,12 +31,6 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           label={t("dash.monthlyCashFlow")}
           value={<AnimatedMoney value={summary.monthlyCashFlow} signed />}
           hint={t("dash.allCategories")}
-        />
-        <KpiCard
-          delay={120}
-          label={t("dash.liabilities")}
-          value={<span className="text-muted-foreground">—</span>}
-          hint={t("dash.liabilitiesSoon")}
         />
       </section>
 

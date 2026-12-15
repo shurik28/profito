@@ -785,39 +785,8 @@ function SinglePropertyDashboard({ data }: { data: DashboardData }) {
   );
 }
 
-function PreviewCard({
-  title,
-  description,
-  list,
-}: {
-  title: string;
-  description: string;
-  list: string[];
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 relative overflow-hidden group">
-      <div className="absolute top-3 right-3">
-        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary uppercase tracking-wider">
-          {t("dash.comingSoon")}
-        </span>
-      </div>
-      <h4 className="font-semibold text-foreground pr-20">{title}</h4>
-      <p className="text-xs text-muted-foreground mt-1 mb-4">{description}</p>
-      <ul className="space-y-1.5">
-        {list.map((item) => (
-          <li key={item} className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <div className="size-1 shrink-0 bg-primary/40 rounded-full" />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 function DashboardPage() {
   const { t } = useTranslation();
-  const [advanced, setAdvanced] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: getDashboard,
@@ -922,62 +891,6 @@ function DashboardPage() {
                     }}
                   />
                 </div>
-
-                {/* Advanced Investment Analytics CTA */}
-                <div className="flex items-center justify-between rounded-2xl border bg-muted/30 p-4">
-                  <div className="flex items-start gap-3">
-                    <Sparkles className="mt-0.5 size-4 text-primary" />
-                    <div>
-                      <h3 className="text-sm font-medium">{t("dash.advInvAnalytics")}</h3>
-                      <p className="text-xs text-muted-foreground">
-                        {t("dash.advInvAnalyticsDesc")}
-                      </p>
-                    </div>
-                  </div>
-                  <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
-                    {advanced ? t("dash.hidePreview") : t("dash.seeComing")}
-                  </Button>
-                </div>
-
-                {/* Advanced features preview (hidden by default) */}
-                {advanced && (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <PreviewCard
-                      title="Rental Growth"
-                      description="Track how rental income changes over time."
-                      list={["Rent increase history", "Rental growth trends", "Yield improvements"]}
-                    />
-                    <PreviewCard
-                      title="Property Appreciation"
-                      description="Monitor how your property's value changes."
-                      list={["Value history", "Appreciation trends", "Capital growth"]}
-                    />
-                    <PreviewCard
-                      title="Total Return"
-                      description="Combine rental income and property appreciation."
-                      list={["Rental Income +", "Property Value Growth =", "Total Return"]}
-                    />
-                    <PreviewCard
-                      title="Payback Progress"
-                      description="Understand how much of your investment has been recovered."
-                      list={["Recovered Capital", "Remaining Capital", "Payback Progress"]}
-                    />
-                    <PreviewCard
-                      title="Market Intelligence"
-                      description="Track market trends in your region."
-                      list={[
-                        "Regional growth",
-                        "Market benchmarks",
-                        "Property performance vs market",
-                      ]}
-                    />
-                    <PreviewCard
-                      title="Inflation-Adjusted Returns"
-                      description="Understand real investment performance."
-                      list={["Nominal Return", "Real Return", "Inflation Impact"]}
-                    />
-                  </div>
-                )}
               </>
             )}
           </>
