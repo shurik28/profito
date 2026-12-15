@@ -29,6 +29,7 @@ import { ActivityTimeline } from "@/features/dashboard/components/ActivityTimeli
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
 import { AppreciationChart } from "@/features/analytics/components/charts/AppreciationChart";
+import { PortfolioOverview } from "@/features/portfolio/components/PortfolioOverview";
 import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
 import { VerifyEmailBanner } from "@/components/shared/VerifyEmailBanner";
 import {
@@ -835,20 +836,6 @@ function DashboardPage() {
     (p) => p.property.id === editRentPropertyId,
   )?.property;
 
-  const cf = data?.netCashFlow ?? 0;
-  const inc = data?.monthlyIncome ?? 0;
-  const exp = data?.monthlyExpenses ?? 0;
-  const yearlyProfit = cf * 12;
-
-  const totalValue = data?.totalValue ?? 0;
-  const combinedPurchasePrice = allProperties.reduce(
-    (sum, p) => sum + Number(p.property.purchase_price ?? 0),
-    0,
-  );
-  const portfolioGain = totalValue - combinedPurchasePrice;
-  const portfolioGainPct =
-    combinedPurchasePrice > 0 ? (portfolioGain / combinedPurchasePrice) * 100 : 0;
-
   return (
     <>
       <TopBar
@@ -885,170 +872,113 @@ function DashboardPage() {
           </div>
         ) : propertiesCount === 0 ? (
           <OnboardingHero />
-        ) : propertiesCount === 1 ? (
-          <SinglePropertyDashboard data={data!} />
         ) : (
           <>
-            {/* Hero: KPI summary */}
-            <section className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-              <KpiCard
-                label={t("dash.portValue")}
-                tone="royal"
-                delay={0}
-                tooltip={t("dash.portValueTooltip")}
-                value={<Money value={totalValue} />}
-                hint={
-                  combinedPurchasePrice > 0 ? (
-                    <div className="flex items-center gap-1.5">
-                      <div
-                        className={cn(
-                          "font-semibold tabular-nums",
-                          portfolioGain > 0
-                            ? "text-success"
-                            : portfolioGain < 0
-                              ? "text-destructive"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {portfolioGain > 0 ? "+" : ""}
-                        <Money value={portfolioGain} /> ({portfolioGain > 0 ? "+" : ""}
-                        {formatPercent(portfolioGainPct, 1)})
-                      </div>
-                      <span className="text-muted-foreground font-normal">{t("dash.growth")}</span>
-                    </div>
-                  ) : (
-                    `${propertiesCount} ${t("dash.properties")}`
-                  )
-                }
-              />
-              <KpiCard
-                label={t("dash.monthlyIncome")}
-                tone="teal"
-                delay={60}
-                value={<Money value={inc} />}
-                hint={t("dash.totPortIncome")}
-              />
-              <KpiCard
-                label={t("dash.monthlyExpenses")}
-                tone="default"
-                delay={120}
-                value={<Money value={exp} />}
-                hint={t("dash.totPortExpenses")}
-              />
-              <KpiCard
-                label={t("dash.netCashFlow")}
-                tone="navy"
-                delay={180}
-                value={
-                  data?.byProperty.every(
-                    (p) => p.property.usage_status && p.property.usage_status !== "rented",
-                  ) ? (
-                    <span className="text-muted-foreground font-medium text-lg">
-                      {t("dash.noActiveIncome")}
-                    </span>
-                  ) : cf === 0 ? (
-                    <span className="text-muted-foreground">{t("dash.breakEven")}</span>
-                  ) : (
-                    <span className={cf > 0 ? "text-success" : "text-destructive"}>
-                      {cf > 0 ? "+" : ""}
-                      <Money value={cf} />
-                    </span>
-                  )
-                }
-                hint={t("dash.netPortCashFlow")}
-              />
-            </section>
+            <PortfolioOverview data={data!} />
 
-            <HealthCard health={health} loading={isLoading} />
+            <h3 className="pt-4 text-xl font-semibold tracking-tight">{t("cat.real_estate")}</h3>
 
-            {/* Properties */}
-            <SectionCard title={t("dash.yourProps")} description={t("dash.primaryNav")}>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {allProperties.map((stat) => (
-                  <PropertyCard key={stat.property.id} stat={stat} />
-                ))}
-              </div>
-            </SectionCard>
+            {propertiesCount === 1 && <SinglePropertyDashboard data={data!} />}
+            {propertiesCount > 1 && (
+              <>
+                <HealthCard health={health} loading={isLoading} />
 
-            {/* Recent Activity Timeline */}
-            <div className="rounded-3xl border bg-card p-6 shadow-sm mt-8">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-                {t("dash.invTimeline")}
-              </h4>
-              <ActivityTimeline
-                events={data?.recentEvents ?? []}
-                limit={5}
-                properties={data?.properties ?? []}
-                onEditProperty={(pid) => setEditPropertyId(pid ?? null)}
-                onEditRent={(pid, event) => {
-                  setEditRentPropertyId(pid ?? null);
-                  if (event?.id?.startsWith("rent_")) {
-                    const periodIdOrIdx = event.id.replace("rent_", "");
-                    const prop = data?.byProperty.find((p) => p.property.id === pid)?.property;
-                    if (prop && prop.rental_periods) {
-                      let period = prop.rental_periods.find((p) => p.id === periodIdOrIdx);
-                      if (!period) {
-                        period = prop.rental_periods.find(
-                          (p) =>
-                            new Date(p.startDate).toISOString() ===
-                            new Date(event.occurred_at).toISOString(),
-                        );
-                      }
-                      setEditingRentPeriod(period ?? null);
-                    } else setEditingRentPeriod(null);
-                  } else setEditingRentPeriod(null);
-                }}
-              />
-            </div>
+                {/* Properties */}
+                <SectionCard title={t("dash.yourProps")} description={t("dash.primaryNav")}>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {allProperties.map((stat) => (
+                      <PropertyCard key={stat.property.id} stat={stat} />
+                    ))}
+                  </div>
+                </SectionCard>
 
-            {/* Advanced Investment Analytics CTA */}
-            <div className="flex items-center justify-between rounded-2xl border bg-muted/30 p-4">
-              <div className="flex items-start gap-3">
-                <Sparkles className="mt-0.5 size-4 text-primary" />
-                <div>
-                  <h3 className="text-sm font-medium">{t("dash.advInvAnalytics")}</h3>
-                  <p className="text-xs text-muted-foreground">{t("dash.advInvAnalyticsDesc")}</p>
+                {/* Recent Activity Timeline */}
+                <div className="rounded-3xl border bg-card p-6 shadow-sm mt-8">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
+                    {t("dash.invTimeline")}
+                  </h4>
+                  <ActivityTimeline
+                    events={data?.recentEvents ?? []}
+                    limit={5}
+                    properties={data?.properties ?? []}
+                    onEditProperty={(pid) => setEditPropertyId(pid ?? null)}
+                    onEditRent={(pid, event) => {
+                      setEditRentPropertyId(pid ?? null);
+                      if (event?.id?.startsWith("rent_")) {
+                        const periodIdOrIdx = event.id.replace("rent_", "");
+                        const prop = data?.byProperty.find((p) => p.property.id === pid)?.property;
+                        if (prop && prop.rental_periods) {
+                          let period = prop.rental_periods.find((p) => p.id === periodIdOrIdx);
+                          if (!period) {
+                            period = prop.rental_periods.find(
+                              (p) =>
+                                new Date(p.startDate).toISOString() ===
+                                new Date(event.occurred_at).toISOString(),
+                            );
+                          }
+                          setEditingRentPeriod(period ?? null);
+                        } else setEditingRentPeriod(null);
+                      } else setEditingRentPeriod(null);
+                    }}
+                  />
                 </div>
-              </div>
-              <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
-                {advanced ? t("dash.hidePreview") : t("dash.seeComing")}
-              </Button>
-            </div>
 
-            {/* Advanced features preview (hidden by default) */}
-            {advanced && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <PreviewCard
-                  title="Rental Growth"
-                  description="Track how rental income changes over time."
-                  list={["Rent increase history", "Rental growth trends", "Yield improvements"]}
-                />
-                <PreviewCard
-                  title="Property Appreciation"
-                  description="Monitor how your property's value changes."
-                  list={["Value history", "Appreciation trends", "Capital growth"]}
-                />
-                <PreviewCard
-                  title="Total Return"
-                  description="Combine rental income and property appreciation."
-                  list={["Rental Income +", "Property Value Growth =", "Total Return"]}
-                />
-                <PreviewCard
-                  title="Payback Progress"
-                  description="Understand how much of your investment has been recovered."
-                  list={["Recovered Capital", "Remaining Capital", "Payback Progress"]}
-                />
-                <PreviewCard
-                  title="Market Intelligence"
-                  description="Track market trends in your region."
-                  list={["Regional growth", "Market benchmarks", "Property performance vs market"]}
-                />
-                <PreviewCard
-                  title="Inflation-Adjusted Returns"
-                  description="Understand real investment performance."
-                  list={["Nominal Return", "Real Return", "Inflation Impact"]}
-                />
-              </div>
+                {/* Advanced Investment Analytics CTA */}
+                <div className="flex items-center justify-between rounded-2xl border bg-muted/30 p-4">
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="mt-0.5 size-4 text-primary" />
+                    <div>
+                      <h3 className="text-sm font-medium">{t("dash.advInvAnalytics")}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {t("dash.advInvAnalyticsDesc")}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => setAdvanced(!advanced)}>
+                    {advanced ? t("dash.hidePreview") : t("dash.seeComing")}
+                  </Button>
+                </div>
+
+                {/* Advanced features preview (hidden by default) */}
+                {advanced && (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <PreviewCard
+                      title="Rental Growth"
+                      description="Track how rental income changes over time."
+                      list={["Rent increase history", "Rental growth trends", "Yield improvements"]}
+                    />
+                    <PreviewCard
+                      title="Property Appreciation"
+                      description="Monitor how your property's value changes."
+                      list={["Value history", "Appreciation trends", "Capital growth"]}
+                    />
+                    <PreviewCard
+                      title="Total Return"
+                      description="Combine rental income and property appreciation."
+                      list={["Rental Income +", "Property Value Growth =", "Total Return"]}
+                    />
+                    <PreviewCard
+                      title="Payback Progress"
+                      description="Understand how much of your investment has been recovered."
+                      list={["Recovered Capital", "Remaining Capital", "Payback Progress"]}
+                    />
+                    <PreviewCard
+                      title="Market Intelligence"
+                      description="Track market trends in your region."
+                      list={[
+                        "Regional growth",
+                        "Market benchmarks",
+                        "Property performance vs market",
+                      ]}
+                    />
+                    <PreviewCard
+                      title="Inflation-Adjusted Returns"
+                      description="Understand real investment performance."
+                      list={["Nominal Return", "Real Return", "Inflation Impact"]}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </>
         )}

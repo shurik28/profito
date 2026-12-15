@@ -21,6 +21,7 @@ import { Route as AuthenticatedTenantsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedPropertiesRouteImport } from './routes/_authenticated/properties'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedLiabilitiesRouteImport } from './routes/_authenticated/liabilities'
 import { Route as AuthenticatedExpensesRouteImport } from './routes/_authenticated/expenses'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCalculatorRouteImport } from './routes/_authenticated/calculator'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedTenantsIndexRouteImport } from './routes/_authenticated/tenants.index'
 import { Route as AuthenticatedPropertiesIndexRouteImport } from './routes/_authenticated/properties.index'
 import { Route as AuthenticatedPropertiesPropertyIdRouteImport } from './routes/_authenticated/properties.$propertyId'
+import { Route as AuthenticatedAssetsCategoryRouteImport } from './routes/_authenticated/assets.$category'
 import { Route as AuthenticatedPropertiesPropertyIdAnalyticsRouteImport } from './routes/_authenticated/properties.$propertyId.analytics'
 
 const StartRoute = StartRouteImport.update({
@@ -89,6 +91,12 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLiabilitiesRoute =
+  AuthenticatedLiabilitiesRouteImport.update({
+    id: '/liabilities',
+    path: '/liabilities',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedExpensesRoute = AuthenticatedExpensesRouteImport.update({
   id: '/expenses',
   path: '/expenses',
@@ -127,6 +135,12 @@ const AuthenticatedPropertiesPropertyIdRoute =
     path: '/$propertyId',
     getParentRoute: () => AuthenticatedPropertiesRoute,
   } as any)
+const AuthenticatedAssetsCategoryRoute =
+  AuthenticatedAssetsCategoryRouteImport.update({
+    id: '/assets/$category',
+    path: '/assets/$category',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedPropertiesPropertyIdAnalyticsRoute =
   AuthenticatedPropertiesPropertyIdAnalyticsRouteImport.update({
     id: '/analytics',
@@ -146,10 +160,12 @@ export interface FileRoutesByFullPath {
   '/calculator': typeof AuthenticatedCalculatorRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/expenses': typeof AuthenticatedExpensesRoute
+  '/liabilities': typeof AuthenticatedLiabilitiesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/tenants': typeof AuthenticatedTenantsRouteWithChildren
+  '/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
   '/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/tenants/': typeof AuthenticatedTenantsIndexRoute
@@ -167,8 +183,10 @@ export interface FileRoutesByTo {
   '/calculator': typeof AuthenticatedCalculatorRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/expenses': typeof AuthenticatedExpensesRoute
+  '/liabilities': typeof AuthenticatedLiabilitiesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
   '/properties': typeof AuthenticatedPropertiesIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
@@ -188,10 +206,12 @@ export interface FileRoutesById {
   '/_authenticated/calculator': typeof AuthenticatedCalculatorRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/expenses': typeof AuthenticatedExpensesRoute
+  '/_authenticated/liabilities': typeof AuthenticatedLiabilitiesRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/properties': typeof AuthenticatedPropertiesRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/tenants': typeof AuthenticatedTenantsRouteWithChildren
+  '/_authenticated/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/_authenticated/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
   '/_authenticated/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
@@ -211,10 +231,12 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/dashboard'
     | '/expenses'
+    | '/liabilities'
     | '/onboarding'
     | '/properties'
     | '/settings'
     | '/tenants'
+    | '/assets/$category'
     | '/properties/$propertyId'
     | '/properties/'
     | '/tenants/'
@@ -232,8 +254,10 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/dashboard'
     | '/expenses'
+    | '/liabilities'
     | '/onboarding'
     | '/settings'
+    | '/assets/$category'
     | '/properties/$propertyId'
     | '/properties'
     | '/tenants'
@@ -252,10 +276,12 @@ export interface FileRouteTypes {
     | '/_authenticated/calculator'
     | '/_authenticated/dashboard'
     | '/_authenticated/expenses'
+    | '/_authenticated/liabilities'
     | '/_authenticated/onboarding'
     | '/_authenticated/properties'
     | '/_authenticated/settings'
     | '/_authenticated/tenants'
+    | '/_authenticated/assets/$category'
     | '/_authenticated/properties/$propertyId'
     | '/_authenticated/properties/'
     | '/_authenticated/tenants/'
@@ -359,6 +385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/liabilities': {
+      id: '/_authenticated/liabilities'
+      path: '/liabilities'
+      fullPath: '/liabilities'
+      preLoaderRoute: typeof AuthenticatedLiabilitiesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/expenses': {
       id: '/_authenticated/expenses'
       path: '/expenses'
@@ -407,6 +440,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/properties/$propertyId'
       preLoaderRoute: typeof AuthenticatedPropertiesPropertyIdRouteImport
       parentRoute: typeof AuthenticatedPropertiesRoute
+    }
+    '/_authenticated/assets/$category': {
+      id: '/_authenticated/assets/$category'
+      path: '/assets/$category'
+      fullPath: '/assets/$category'
+      preLoaderRoute: typeof AuthenticatedAssetsCategoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/properties/$propertyId/analytics': {
       id: '/_authenticated/properties/$propertyId/analytics'
@@ -466,10 +506,12 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCalculatorRoute: typeof AuthenticatedCalculatorRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedExpensesRoute: typeof AuthenticatedExpensesRoute
+  AuthenticatedLiabilitiesRoute: typeof AuthenticatedLiabilitiesRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedPropertiesRoute: typeof AuthenticatedPropertiesRouteWithChildren
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTenantsRoute: typeof AuthenticatedTenantsRouteWithChildren
+  AuthenticatedAssetsCategoryRoute: typeof AuthenticatedAssetsCategoryRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -477,10 +519,12 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCalculatorRoute: AuthenticatedCalculatorRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedExpensesRoute: AuthenticatedExpensesRoute,
+  AuthenticatedLiabilitiesRoute: AuthenticatedLiabilitiesRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedPropertiesRoute: AuthenticatedPropertiesRouteWithChildren,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTenantsRoute: AuthenticatedTenantsRouteWithChildren,
+  AuthenticatedAssetsCategoryRoute: AuthenticatedAssetsCategoryRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
