@@ -8,6 +8,7 @@ import {
   carriedValue,
   computeGrowth,
   investmentXirr,
+  isSetupExpense,
   periodStart,
   rentEarned,
   type Flow,
@@ -127,6 +128,10 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
   for (const p of properties) {
     const cur = p.currency ?? "USD";
     const own = expenses.filter((e) => e.property_id === p.id);
+    const periodsOf = p.rental_periods ?? [];
+    const firstRent = periodsOf.length ? periodsOf.map((x) => x.startDate).sort()[0] : null;
+    const isInvest = (e: (typeof own)[number]) =>
+      isInvestmentExpense(e, p) || isSetupExpense(e, firstRent);
     const flows: Flow[] = [];
     if (p.purchase_price) {
       flows.push({
@@ -142,7 +147,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       });
     }
     for (const e of own) {
-      if (isInvestmentExpense(e, p)) flows.push({ date: e.spent_on, amount: Number(e.amount) });
+      if (isInvest(e)) flows.push({ date: e.spent_on, amount: Number(e.amount) });
     }
     const vals: ValuePoint[] = (valsRes.data ?? [])
       .filter((v: { asset_id: string }) => v.asset_id === p.id)
@@ -159,7 +164,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
             .filter((i) => i.property_id === p.id && inWindow(i.received_on, from, to))
             .reduce((s, i) => s + Number(i.amount), 0);
     const running = own
-      .filter((e) => !isInvestmentExpense(e, p) && inWindow(e.spent_on, from, to))
+      .filter((e) => !isInvest(e) && inWindow(e.spent_on, from, to))
       .reduce((s, e) => s + Number(e.amount), 0);
     rentTotal += scale(rent, cur);
     const part = scaled({ values: vals, flows, income: rent, expenses: running }, cur);

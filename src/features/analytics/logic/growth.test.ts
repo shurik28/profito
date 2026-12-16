@@ -4,6 +4,7 @@ import {
   computeGrowth,
   investmentXirr,
   periodStart,
+  isSetupExpense,
   rentEarned,
   valueAt,
   xirr,
@@ -175,5 +176,18 @@ describe("carriedValue", () => {
   });
   it("uses the valuation once there is one", () => {
     expect(carriedValue(values, flows, "2026-07-01")).toBe(68000);
+  });
+});
+
+describe("isSetupExpense", () => {
+  it("counts furniture and anything before the first rent as setup", () => {
+    expect(isSetupExpense({ spent_on: "2026-03-01", category: "furniture" }, "2026-01-01")).toBe(
+      true,
+    );
+    expect(isSetupExpense({ spent_on: "2025-12-05", category: "other" }, "2026-01-01")).toBe(true);
+    expect(isSetupExpense({ spent_on: "2026-03-01", category: "utilities" }, "2026-01-01")).toBe(
+      false,
+    );
+    expect(isSetupExpense({ spent_on: "2026-03-01", category: "utilities" }, null)).toBe(false);
   });
 });

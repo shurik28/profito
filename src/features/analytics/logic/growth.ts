@@ -204,3 +204,15 @@ export function periodStart(period: GrowthPeriod, to: string): string | null {
   else d.setUTCFullYear(d.getUTCFullYear() - 1);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Money spent before a property is first rented out (furniture, setup) or on furniture and
+ * renovation at any time is part of getting it ready, so it counts as money put in.
+ */
+export function isSetupExpense(
+  expense: { spent_on: string; category?: string | null },
+  firstRentStart: string | null,
+): boolean {
+  if (expense.category === "furniture" || expense.category === "renovation") return true;
+  return firstRentStart != null && ts(expense.spent_on) < ts(firstRentStart);
+}

@@ -22,17 +22,15 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function GainFigure({ g }: { g: CategoryGrowth }) {
   const tone = g.gain > 0 ? "text-success" : g.gain < 0 ? "text-destructive" : "";
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className={cn("text-3xl font-semibold tracking-tight", tone)}>
-        <Money value={g.gain} signed />
-      </span>
+    <span className={cn("tabular-nums", tone)}>
+      <Money value={g.gain} signed />
       {g.returnPct != null && (
-        <span className={cn("text-sm font-medium", tone)}>
+        <span className="ml-2 align-middle text-sm font-medium">
           {g.returnPct > 0 ? "+" : ""}
           {formatPercent(g.returnPct, 1)}
         </span>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -46,7 +44,7 @@ function PeriodTabs({
   const { t } = useTranslation();
   return (
     <Tabs value={period} onValueChange={(v) => onChange(v as GrowthPeriod)}>
-      <TabsList className="h-8 rounded-lg">
+      <TabsList className="h-7 rounded-lg">
         <TabsTrigger value="month">{t("growth.month")}</TabsTrigger>
         <TabsTrigger value="year">{t("growth.year")}</TabsTrigger>
         <TabsTrigger value="all">{t("growth.all")}</TabsTrigger>
@@ -55,7 +53,10 @@ function PeriodTabs({
   );
 }
 
-/** Compact "how much did I earn" tile: the figure and the period, nothing else. */
+/**
+ * Compact "how much did I earn" tile. It follows the KpiCard layout (label, big figure, small
+ * line) so the figures line up with the neighbouring tiles.
+ */
 export function GrowthCard({
   category,
   className,
@@ -70,22 +71,26 @@ export function GrowthCard({
   const hasData = g && (g.contributed > 0 || g.value > 0);
 
   return (
-    <SectionCard
-      className={className}
-      title={t("growth.title")}
-      action={<PeriodTabs period={period} onChange={setPeriod} />}
+    <div
+      title={t("growth.note")}
+      className={cn("surface-card animate-rise rounded-card p-5", className)}
     >
-      {!g ? (
-        <div className="h-10 animate-pulse rounded-xl bg-muted/50" />
-      ) : !hasData ? (
-        <p className="text-sm text-muted-foreground">{t("growth.empty")}</p>
-      ) : (
-        <div className="space-y-1">
+      <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+        {t("growth.title")}
+      </div>
+      <div className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">
+        {!g ? (
+          <div className="h-9 w-32 animate-pulse rounded-lg bg-muted/50" />
+        ) : hasData ? (
           <GainFigure g={g} />
-          <p className="text-xs text-muted-foreground">{t("growth.note")}</p>
-        </div>
-      )}
-    </SectionCard>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </div>
+      <div className="mt-2 flex items-center text-xs text-muted-foreground">
+        <PeriodTabs period={period} onChange={setPeriod} />
+      </div>
+    </div>
   );
 }
 
