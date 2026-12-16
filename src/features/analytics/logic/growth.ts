@@ -182,7 +182,8 @@ export function rentEarned(periods: RentPeriodLike[], from: string | null, to: s
   let total = 0;
   for (const p of periods) {
     const s = Math.max(ts(p.startDate), fromT);
-    const e = Math.min(p.endDate ? ts(p.endDate) : toT, toT);
+    // The end date is the last day of the lease, so the lease runs through it.
+    const e = Math.min(p.endDate ? ts(p.endDate) + DAY : toT, toT);
     if (e <= s) continue;
     const sd = new Date(s);
     const ed = new Date(e);

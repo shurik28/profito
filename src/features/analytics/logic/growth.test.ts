@@ -154,6 +154,15 @@ describe("rentEarned", () => {
     ];
     expect(rentEarned(periods, "2026-05-01", "2026-08-01")).toBe(420 * 3);
   });
+  it("counts a lease that ends on the last day of a month as full months", () => {
+    expect(
+      rentEarned(
+        [{ startDate: "2026-01-01", endDate: "2026-04-30", amount: 380 }],
+        null,
+        "2026-12-16",
+      ),
+    ).toBe(380 * 4);
+  });
   it("is zero before the lease starts", () => {
     expect(rentEarned([{ startDate: "2027-01-01", amount: 100 }], null, "2026-12-01")).toBe(0);
   });
