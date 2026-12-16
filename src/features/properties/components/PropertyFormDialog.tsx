@@ -48,6 +48,7 @@ import {
   createProperty,
   deleteProperty,
   updateProperty,
+  isNotRentable,
   USAGE_STATUS_LABELS,
   type Property,
   type PropertyType,
@@ -358,7 +359,13 @@ export function PropertyFormDialog({
         notes: d.notes ?? null,
       };
 
-      if (!property && d.estimated_monthly_rent && d.estimated_monthly_rent > 0) {
+      // Estimated rent is only a forecast: it becomes a rent period once the property can be rented.
+      if (
+        !property &&
+        d.estimated_monthly_rent &&
+        d.estimated_monthly_rent > 0 &&
+        !isNotRentable(d.usage_status ?? null)
+      ) {
         const initialStart =
           rentalStartDate || d.purchase_date || new Date().toISOString().slice(0, 10);
         payload.rental_periods = [

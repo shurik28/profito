@@ -167,6 +167,9 @@ export const is = {
   "cat.desc.other": "Annað sem vert er að fylgjast með: list, farartæki, safngripir.",
   "dash.add": "Bæta við",
   "dash.addWhat": "Hverju ertu að bæta við?",
+  "dash.notRentedYet": "Ekki í útleigu enn",
+  "dash.notRentedYetBody": "Áætluð leiga er aðeins spá. Leigusaga hefst þegar leigjandi flytur inn.",
+  "dash.investedTotal": "Fjárfest með viðgerðum:",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 

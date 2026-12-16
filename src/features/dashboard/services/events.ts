@@ -1,5 +1,6 @@
 import { supabase } from "@/shared/supabase/client";
 import type { Database } from "@/shared/supabase/types";
+import { effectiveRentPeriods } from "@/features/properties/services/properties";
 
 export type InvestmentEvent = Database["public"]["Tables"]["investment_events"]["Row"];
 export type InvestmentEventInsert = Database["public"]["Tables"]["investment_events"]["Insert"];
@@ -21,14 +22,8 @@ export async function listEvents(params?: {
   if (params?.type && params.type !== "all") {
     const typeMapping = {
       rental: ["rental_started", "rent_increased", "rent_decreased"],
-      expenses: [
-        "expense_added",
-        "capital_improvement_added"
-      ],
-      property: [
-        "property_created",
-        "property_value_updated",
-      ],
+      expenses: ["expense_added", "capital_improvement_added"],
+      property: ["property_created", "property_value_updated"],
       investment: ["purchase_price_updated", "estimated_value_updated"],
     };
     q = q.in("event_type", typeMapping[params.type]);
@@ -80,7 +75,11 @@ export async function listEvents(params?: {
   const properties = await listProperties();
 
   const { listExpenses } = await import("@/features/expenses/services/expenses");
-  const expenses = await listExpenses(params?.propertyId && params.propertyId !== "all" ? { propertyId: params.propertyId } : undefined);
+  const expenses = await listExpenses(
+    params?.propertyId && params.propertyId !== "all"
+      ? { propertyId: params.propertyId }
+      : undefined,
+  );
 
   let synthesizedEvents: InvestmentEvent[] = [];
 
@@ -124,11 +123,10 @@ export async function listEvents(params?: {
     });
 
     // Rental Periods
-    if (property.rental_periods && property.rental_periods.length > 0) {
+    const realPeriods = effectiveRentPeriods(property);
+    if (realPeriods.length > 0) {
       // Sort periods by start date just in case
-      const sortedPeriods = [...property.rental_periods].sort((a, b) =>
-        a.startDate.localeCompare(b.startDate),
-      );
+      const sortedPeriods = [...realPeriods].sort((a, b) => a.startDate.localeCompare(b.startDate));
 
       sortedPeriods.forEach((period, idx) => {
         let eventType = "rental_started";
@@ -210,14 +208,8 @@ export async function listEvents(params?: {
   if (params?.type && params.type !== "all") {
     const typeMapping = {
       rental: ["rental_started", "rent_increased", "rent_decreased"],
-      expenses: [
-        "expense_added",
-        "capital_improvement_added",
-      ],
-      property: [
-        "property_created",
-        "property_value_updated",
-      ],
+      expenses: ["expense_added", "capital_improvement_added"],
+      property: ["property_created", "property_value_updated"],
       investment: ["purchase_price_updated", "estimated_value_updated"],
     };
     synthesizedEvents = synthesizedEvents.filter((e) =>

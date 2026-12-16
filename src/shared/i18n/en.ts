@@ -166,6 +166,9 @@ export const en = {
   "cat.desc.other": "Anything else worth tracking: art, vehicles, collectibles.",
   "dash.add": "Add",
   "dash.addWhat": "What are you adding?",
+  "dash.notRentedYet": "Not rented yet",
+  "dash.notRentedYetBody": "Estimated rent is only a forecast. Rent history starts when a tenant moves in.",
+  "dash.investedTotal": "Invested incl. repairs:",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

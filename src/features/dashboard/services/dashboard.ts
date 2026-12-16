@@ -56,14 +56,16 @@ function monthLabel(d: Date) {
 }
 
 export async function getDashboard(): Promise<DashboardData> {
-  const [properties, expenses, income, upcomingExpenses, recentEvents, tenants] = await Promise.all([
-    listProperties(),
-    listExpenses(),
-    listIncome(),
-    getUpcomingExpenses(),
-    listEvents({ important_only: true }).then((e) => e.slice(0, 5)),
-    listTenants(),
-  ]);
+  const [properties, expenses, income, upcomingExpenses, recentEvents, tenants] = await Promise.all(
+    [
+      listProperties(),
+      listExpenses(),
+      listIncome(),
+      getUpcomingExpenses(),
+      listEvents({ important_only: true }).then((e) => e.slice(0, 5)),
+      listTenants(),
+    ],
+  );
 
   const totalValue = properties.reduce(
     (s, p) => s + Number(p.current_value ?? p.purchase_price ?? 0),
@@ -73,7 +75,7 @@ export async function getDashboard(): Promise<DashboardData> {
   // Investment expenses (improvements, or anything spent before the property is ready)
   // raise what was invested; only operating expenses count as running costs below.
   const operatingExpenses = expenses.filter(
-    (e) => !isInvestmentExpense(e, propertyById.get(e.property_id)),
+    (e) => !isInvestmentExpense(e, propertyById.get(e.property_id ?? "")),
   );
   const totalInvested = properties.reduce(
     (s, p) =>
@@ -187,7 +189,8 @@ export async function getDashboard(): Promise<DashboardData> {
       hasRecentIncome,
       expenseEntriesCount,
       activeTenant: tenants.find((t) => t.property_id === p.id && t.status === "active") || null,
-      upcomingTenant: tenants.find((t) => t.property_id === p.id && t.status === "upcoming") || null,
+      upcomingTenant:
+        tenants.find((t) => t.property_id === p.id && t.status === "upcoming") || null,
     };
   });
 
