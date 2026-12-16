@@ -75,7 +75,12 @@ export function computeGrowth(input: GrowthInput): GrowthResult {
   const contributed = inPeriod.filter((f) => f.amount > 0).reduce((s, f) => s + f.amount, 0);
   const withdrawn = -inPeriod.filter((f) => f.amount < 0).reduce((s, f) => s + f.amount, 0);
 
-  const startValue = from ? (valueAt(values, from) ?? 0) : 0;
+  // No valuation before the start (it was added later): the money put in until then is the
+  // best guess, so the whole value is not mistaken for growth.
+  const startValue = from
+    ? (valueAt(values, from) ??
+      flows.filter((f) => ts(f.date) <= startT).reduce((s, f) => s + f.amount, 0))
+    : 0;
   const endValue = valueAt(values, to) ?? 0;
 
   // An open period with no start: the first contribution is the starting capital.

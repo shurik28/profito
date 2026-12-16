@@ -37,7 +37,13 @@ function GainFigure({ g }: { g: CategoryGrowth }) {
 }
 
 /** "How much did I earn": whole portfolio, or one category when `category` is given. */
-export function GrowthCard({ category }: { category?: AssetCategoryId }) {
+export function GrowthCard({
+  category,
+  className,
+}: {
+  category?: AssetCategoryId;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const [period, setPeriod] = useState<GrowthPeriod>("all");
   const [open, setOpen] = useState(false);
@@ -47,6 +53,7 @@ export function GrowthCard({ category }: { category?: AssetCategoryId }) {
 
   return (
     <SectionCard
+      className={className}
       title={t("growth.title")}
       description={t("growth.subtitle")}
       action={

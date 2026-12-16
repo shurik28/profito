@@ -106,6 +106,21 @@ describe("computeGrowth", () => {
   });
 });
 
+describe("computeGrowth without early valuations", () => {
+  it("does not show the whole value as growth when history starts late", () => {
+    const g = computeGrowth({
+      from: "2026-01-01",
+      to: "2026-12-01",
+      values: [{ date: "2026-06-01", value: 1100 }],
+      flows: [{ date: "2025-01-01", amount: 1000 }],
+      income: 0,
+      expenses: 0,
+    });
+    expect(g.startValue).toBe(1000);
+    expect(g.gain).toBe(100);
+  });
+});
+
 describe("xirr", () => {
   it("is about 10% for 10% growth over one year", () => {
     const r = investmentXirr([{ date: "2025-12-01", amount: 1000 }], 1100, "2026-12-01");
