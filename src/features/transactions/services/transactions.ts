@@ -51,7 +51,7 @@ type UntypedClient = {
 };
 const db = supabase as unknown as UntypedClient;
 
-const TX_INCOME = new Set(["income", "interest"]);
+const TX_INCOME = new Set(["income", "interest", "invest_sell"]);
 
 /**
  * Unified history from `v_transaction_history` (expenses + income + transactions). While that
