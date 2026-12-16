@@ -1,1 +1,5 @@
 project_id = "qllzhvbakwiuhrywsimk"
+
+[functions.investments-api]
+# Called with a personal API token (pft_...), not a Supabase JWT. The function checks it itself.
+verify_jwt = false

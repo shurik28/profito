@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useProfile } from "@/hooks/use-profile";
 import { updateProfile } from "@/features/settings/services/profile";
+import { ApiAccessCard } from "@/features/settings/components/ApiAccessCard";
 import { supabase } from "@/shared/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { seedDemoData, clearDemoData } from "@/features/dashboard/services/demo";
@@ -490,6 +491,8 @@ function SettingsPage() {
             </AlertDialog>
           </div>
         </SectionCard>
+
+        <ApiAccessCard />
 
         <SectionCard title={t("settings.privacy")} description={t("settings.privacyDesc")}>
           <div className="flex flex-wrap items-center gap-3">
