@@ -100,7 +100,7 @@ function useActivePill(path: string, layoutKey: string) {
 const itemClass = cn(
   "relative z-10 rounded-xl font-semibold text-sidebar-foreground/80 transition-[width,height,padding,color]",
   SYNC,
-  "group-data-[collapsible=icon]:!p-2",
+  "group-data-[collapsible=icon]:!p-[7px]",
   "data-[active=true]:bg-transparent data-[active=true]:text-primary-foreground",
 );
 
@@ -110,7 +110,7 @@ function NavLink({ item, path, label }: { item: NavItem; path: string; label: st
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={label} size="lg" className={itemClass}>
         <Link to={item.url} className="flex items-center gap-3">
-          <item.icon className="size-[1.15rem] shrink-0" strokeWidth={1.7} />
+          <item.icon className="size-[18px]! shrink-0" strokeWidth={1.7} />
           <span>{label}</span>
         </Link>
       </SidebarMenuButton>
@@ -159,9 +159,12 @@ export function AppSidebar() {
       : isActive(c.url);
 
   return (
-    <Sidebar collapsible="icon" variant="floating" className="p-3">
-      <SidebarHeader className="px-3 pt-4 pb-2">
-        <Link to="/dashboard" className="flex items-center">
+    <Sidebar collapsible="icon" variant="floating">
+      <SidebarHeader className="px-3 pt-4 pb-2 group-data-[collapsible=icon]:px-0">
+        <Link
+          to="/dashboard"
+          className="flex items-center group-data-[collapsible=icon]:justify-center"
+        >
           <Logo compact={collapsed} />
         </Link>
       </SidebarHeader>
@@ -198,7 +201,7 @@ export function AppSidebar() {
                       tabIndex={collapsed ? -1 : 0}
                       className="relative z-10 flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                     >
-                      <Layers className="size-[1.15rem] shrink-0" strokeWidth={1.7} />
+                      <Layers className="size-[18px] shrink-0" strokeWidth={1.7} />
                       <span className="flex-1">{t("nav.assets")}</span>
                       <ChevronDown
                         className={cn(
@@ -239,14 +242,14 @@ export function AppSidebar() {
                                 "relative z-10 flex h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold outline-none transition-[width,height,padding,color]",
                                 SYNC,
                                 "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                                "group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:!p-2",
+                                "group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:!p-[7px]",
                                 active
                                   ? "text-primary-foreground"
                                   : "text-sidebar-foreground/75 hover:bg-sidebar-accent",
                               )}
                             >
                               <c.icon
-                                className="size-[1.15rem] shrink-0"
+                                className="size-[18px]! shrink-0"
                                 strokeWidth={1.7}
                                 style={active ? undefined : { color: c.color }}
                               />

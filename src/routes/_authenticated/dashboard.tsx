@@ -30,6 +30,7 @@ import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitT
 import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
 import { AppreciationChart } from "@/features/analytics/components/charts/AppreciationChart";
 import { HealthCard, getHealth } from "@/features/portfolio/components/PortfolioHealthCard";
+import { AddAssetMenu } from "@/features/portfolio/components/AddAssetMenu";
 import { PortfolioOverview } from "@/features/portfolio/components/PortfolioOverview";
 import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
 import { VerifyEmailBanner } from "@/components/shared/VerifyEmailBanner";
@@ -100,15 +101,7 @@ function DashboardPage() {
       <TopBar
         title={t("dash.portfolio")}
         description={t("dash.descAll")}
-        action={
-          <PropertyFormDialog
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" /> {t("dash.addProperty")}
-              </Button>
-            }
-          />
-        }
+        action={<AddAssetMenu />}
       />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">

@@ -164,6 +164,8 @@ export const en = {
   "cat.desc.financial": "Shares, funds and bonds from your brokers.",
   "cat.desc.cash": "Money on accounts and in hand that you keep available.",
   "cat.desc.other": "Anything else worth tracking: art, vehicles, collectibles.",
+  "dash.add": "Add",
+  "dash.addWhat": "What are you adding?",
   "nav.tagline": "Investment intelligence",
   "nav.language": "Language",
 

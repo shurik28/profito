@@ -8,7 +8,6 @@ import { TopBar } from "@/components/shared/TopBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SortableGrid } from "@/components/shared/SortableGrid";
 import { PropertyCard } from "@/features/properties/components/PropertyCard";
 import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
 import { getDashboard } from "@/features/dashboard/services/dashboard";
@@ -65,13 +64,11 @@ function PropertiesPage() {
         ) : (
           <div className="space-y-6">
             {data!.byProperty.length > 1 && (
-              <SortableGrid
-                storageKey="profito.order.properties"
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                handleClassName="left-3 right-auto bg-background/80 backdrop-blur"
-                items={data!.byProperty.map((stat) => ({ id: stat.property.id, stat }))}
-                renderItem={({ stat }) => <PropertyCard stat={stat} />}
-              />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {data!.byProperty.map((stat) => (
+                  <PropertyCard key={stat.property.id} stat={stat} />
+                ))}
+              </div>
             )}
             <RealEstateOverview data={data!} />
           </div>
