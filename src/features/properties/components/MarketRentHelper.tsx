@@ -25,7 +25,8 @@ export function MarketRentHelper({
 
   const ratio = actualMonthlyRent / estimatedMonthlyRent;
   const close = ratio >= 0.95 && ratio <= 1.1;
-  const below = ratio < 0.95;
+  // No rent yet (not rented): being "below market" would be meaningless.
+  const below = actualMonthlyRent > 0 && ratio < 0.95;
   const above = ratio > 1.1;
 
   return (

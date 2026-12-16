@@ -45,8 +45,13 @@ function AnalyticsPage() {
   // Capital Growth
   const totalValue = dashQ.data?.totalValue ?? 0;
   const totalInvested = dashQ.data?.totalInvested ?? 0;
-  const capitalGrowth = totalValue - totalInvested;
-  const capitalGrowthPct = totalInvested > 0 ? (capitalGrowth / totalInvested) * 100 : 0;
+  // Growth compares value with purchase prices: improvements do not count as lost value.
+  const totalPurchase =
+    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price ?? 0), 0) ?? 0;
+  const renovationTotal =
+    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.renovation_cost ?? 0), 0) ?? 0;
+  const capitalGrowth = totalValue - totalPurchase;
+  const capitalGrowthPct = totalPurchase > 0 ? (capitalGrowth / totalPurchase) * 100 : 0;
 
   // Rental Performance
   let startingRent = 0;
@@ -66,7 +71,8 @@ function AnalyticsPage() {
   const totalHistoricalIncome = incQ.data?.reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
   const totalHistoricalExpenses = expQ.data?.reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
   const rentalProfitEarned = totalHistoricalIncome - totalHistoricalExpenses;
-  const totalReturn = rentalProfitEarned + capitalGrowth;
+  // Recorded expenses are already in the profit; the renovation field is not, so take it off here.
+  const totalReturn = rentalProfitEarned + capitalGrowth - renovationTotal;
 
   const trend = useMemo(() => {
     const base = dashQ.data?.trend ?? [];
