@@ -953,6 +953,7 @@ export const en = {
   "dash.mo": "/mo",
   "dash.mortgageDesc": "Mortgage",
   "dash.capitalGrowth": "Capital Growth",
+  "dash.investedImprovements": "Plus improvements",
   "dash.assetAppreciation": "Asset appreciation over time.",
   "dash.propValEvol": "Property Value Evolution",
   "dash.updateValue": "Update Value",

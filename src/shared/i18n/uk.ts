@@ -956,6 +956,7 @@ export const uk: Record<string, string> = {
   "dash.mo": "/міс",
   "dash.mortgageDesc": "Іпотека",
   "dash.capitalGrowth": "Зростання капіталу",
+  "dash.investedImprovements": "Плюс поліпшення",
   "dash.assetAppreciation": "Зростання вартості активу з часом.",
   "dash.propValEvol": "Еволюція вартості об'єкта",
   "dash.updateValue": "Оновити вартість",

@@ -132,7 +132,8 @@ export function UpdateRentDialog({
           }
         }
 
-        if (rentPeriods.length === 0) {
+        // Only a rented property had an earlier rent; otherwise the estimate is not history.
+        if (rentPeriods.length === 0 && property.usage_status === "rented") {
           const initialStart =
             property.rental_start_date ||
             property.purchase_date ||

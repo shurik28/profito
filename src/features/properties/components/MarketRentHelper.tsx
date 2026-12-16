@@ -48,30 +48,32 @@ export function MarketRentHelper({
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2 text-xs">
-        {close && (
-          <>
-            <CheckCircle2 className="size-3.5 text-success" />
-            <span className="text-success">Your rent is close to market pricing.</span>
-          </>
-        )}
-        {below && (
-          <>
-            <TrendingDown className="size-3.5 text-warning" />
-            <span className="text-warning">
-              Your rent appears below market average ({Math.round((1 - ratio) * 100)}% below).
-            </span>
-          </>
-        )}
-        {above && (
-          <>
-            <Sparkles className="size-3.5 text-primary" />
-            <span className="text-primary">
-              Your rent is above local estimates ({Math.round((ratio - 1) * 100)}% above).
-            </span>
-          </>
-        )}
-      </div>
+      {actualMonthlyRent > 0 && (
+        <div className="mt-3 flex items-center gap-2 text-xs">
+          {close && (
+            <>
+              <CheckCircle2 className="size-3.5 text-success" />
+              <span className="text-success">Your rent is close to market pricing.</span>
+            </>
+          )}
+          {below && (
+            <>
+              <TrendingDown className="size-3.5 text-warning" />
+              <span className="text-warning">
+                Your rent appears below market average ({Math.round((1 - ratio) * 100)}% below).
+              </span>
+            </>
+          )}
+          {above && (
+            <>
+              <Sparkles className="size-3.5 text-primary" />
+              <span className="text-primary">
+                Your rent is above local estimates ({Math.round((ratio - 1) * 100)}% above).
+              </span>
+            </>
+          )}
+        </div>
+      )}
       <p className="mt-2 text-[11px] text-muted-foreground">
         Future premium features will include AI-powered rental market analysis.
       </p>
