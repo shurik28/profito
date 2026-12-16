@@ -15,7 +15,7 @@ export function TopBar({
   action?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 px-4 pt-4 pb-2 sm:px-6">
+    <header className="app-topbar sticky top-0 z-30 flex items-center gap-3 px-4 pt-4 pb-3 sm:px-6">
       <SidebarTrigger className="surface-card size-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>

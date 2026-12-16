@@ -165,6 +165,8 @@ export const is = {
   "cat.desc.financial": "Hlutabréf, sjóðir og skuldabréf frá miðlurum þínum.",
   "cat.desc.cash": "Fé á reikningum og í handraðanum sem þú hefur aðgengilegt.",
   "cat.desc.other": "Annað sem vert er að fylgjast með: list, farartæki, safngripir.",
+  "dash.add": "Bæta við",
+  "dash.addWhat": "Hverju ertu að bæta við?",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",
 

@@ -165,6 +165,8 @@ export const uk: Record<string, string> = {
   "cat.desc.financial": "Акції, фонди й облігації від ваших брокерів.",
   "cat.desc.cash": "Гроші на рахунках і вдома, які у вас під рукою.",
   "cat.desc.other": "Усе інше, що варто відстежувати: мистецтво, авто, колекції.",
+  "dash.add": "Додати",
+  "dash.addWhat": "Що саме додаєте?",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 

@@ -7,10 +7,19 @@ export const Route = createFileRoute("/_authenticated/assets/$category")({
     // Real estate keeps its own pages under /properties.
     if (!isCategoryId(params.category) || params.category === "real_estate") throw notFound();
   },
+  validateSearch: (s: Record<string, unknown>): { add?: 1 } =>
+    s.add === 1 || s.add === "1" ? { add: 1 } : {},
   component: AssetsPage,
 });
 
 function AssetsPage() {
   const { category } = Route.useParams();
-  return <AssetCategoryPage categoryId={category as Exclude<AssetCategoryId, "real_estate">} />;
+  const { add } = Route.useSearch();
+  return (
+    <AssetCategoryPage
+      key={category}
+      categoryId={category as Exclude<AssetCategoryId, "real_estate">}
+      startAdding={add === 1}
+    />
+  );
 }

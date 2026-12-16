@@ -30,7 +30,12 @@ import { useTranslation } from "@/shared/i18n";
 import { formatMoney, formatPercent } from "@/shared/lib/format";
 import { formatDate } from "@/shared/i18n/utils";
 import { DISPLAY_CURRENCIES } from "@/hooks/use-display-currency";
-import { accruedInterest, daysToMaturity, totalInterest, type DepositCapitalization } from "../logic/deposit";
+import {
+  accruedInterest,
+  daysToMaturity,
+  totalInterest,
+  type DepositCapitalization,
+} from "../logic/deposit";
 import {
   CRYPTO_CLASSES,
   EARN_KINDS,
@@ -55,7 +60,13 @@ import {
 type Category = Exclude<AssetCategoryId, "real_estate">;
 
 /** One page for every non-real-estate category: a calm list, one simple "add" flow. */
-export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
+export function AssetCategoryPage({
+  categoryId,
+  startAdding = false,
+}: {
+  categoryId: Category;
+  startAdding?: boolean;
+}) {
   const { t, bcp47 } = useTranslation();
   const qc = useQueryClient();
   const { summary } = usePortfolio();
@@ -66,7 +77,7 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
     queryKey: ["assets", categoryId],
     queryFn: () => listAssetsByCategory(categoryId),
   });
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   const [editing, setEditing] = useState<AssetItem | null>(null);
 
   const refresh = () => {
@@ -101,9 +112,13 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
   /** What an Earn position is worth: its share of the coin's current value. */
   const positionValue = (pos: EarnPosition) => {
     const coin = all.find((a) => a.id === pos.assetId);
-    return coin?.value != null && coin.quantity ? (coin.value * pos.quantity) / coin.quantity : null;
+    return coin?.value != null && coin.quantity
+      ? (coin.value * pos.quantity) / coin.quantity
+      : null;
   };
-  const earnCurrencies = new Set(positions.map((x) => all.find((a) => a.id === x.assetId)?.currency));
+  const earnCurrencies = new Set(
+    positions.map((x) => all.find((a) => a.id === x.assetId)?.currency),
+  );
   const earnCurrency = earnCurrencies.size === 1 ? ([...earnCurrencies][0] ?? null) : null; // never mix currencies
   const earnTotal = positions.reduce((sum, x) => sum + (positionValue(x) ?? 0), 0);
   const yearlyEarn = positions.reduce(
@@ -205,7 +220,9 @@ export function AssetCategoryPage({ categoryId }: { categoryId: Category }) {
                           t(`crypto.earn.${pos.kind}` as never),
                           pos.platform,
                           `${pos.apyPct}%`,
-                          pos.endDate ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) }) : null,
+                          pos.endDate
+                            ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) })
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -447,11 +464,7 @@ function AddAssetDialog({
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <div className="space-y-1.5">
               <Label>{t("assets.worthToday")}</Label>
-              <Input
-                inputMode="decimal"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-              />
+              <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>{t("settings.currency")}</Label>
@@ -481,7 +494,11 @@ function AddAssetDialog({
               </div>
               <div className="space-y-1.5">
                 <Label>{t("deposit.startDate")}</Label>
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t("deposit.endDate")}</Label>
@@ -494,11 +511,13 @@ function AddAssetDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(["none", "monthly", "quarterly", "yearly", "at_maturity"] as const).map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {t(`deposit.cap.${c}` as never)}
-                      </SelectItem>
-                    ))}
+                    {(["none", "monthly", "quarterly", "yearly", "at_maturity"] as const).map(
+                      (c) => (
+                        <SelectItem key={c} value={c}>
+                          {t(`deposit.cap.${c}` as never)}
+                        </SelectItem>
+                      ),
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -659,7 +678,11 @@ function AddEarnDialog({
           </div>
           <div className="space-y-1.5">
             <Label>{t("assets.quantity")}</Label>
-            <Input inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+            <Input
+              inputMode="decimal"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{t("crypto.earnType")}</Label>
@@ -712,7 +735,8 @@ function depositLine(
   locale: string,
   currency: string,
 ): string | null {
-  if (!d.startDate) return d.endDate ? t("deposit.until" as never, { date: formatDate(d.endDate, locale) }) : null;
+  if (!d.startDate)
+    return d.endDate ? t("deposit.until" as never, { date: formatDate(d.endDate, locale) }) : null;
   const terms = {
     principal: d.principal,
     ratePct: d.ratePct,
@@ -721,10 +745,18 @@ function depositLine(
     capitalization: d.capitalization,
   };
   const now = new Date();
-  const parts = [t("deposit.earned" as never, { amount: formatMoney(accruedInterest(terms, now), currency, locale) })];
+  const parts = [
+    t("deposit.earned" as never, {
+      amount: formatMoney(accruedInterest(terms, now), currency, locale),
+    }),
+  ];
   const total = totalInterest(terms);
-  if (total != null) parts.push(t("deposit.atMaturity" as never, { amount: formatMoney(total, currency, locale) }));
+  if (total != null)
+    parts.push(t("deposit.atMaturity" as never, { amount: formatMoney(total, currency, locale) }));
   const days = daysToMaturity(d.endDate, now);
-  if (days != null) parts.push(days >= 0 ? t("deposit.daysLeft" as never, { n: days }) : t("deposit.matured" as never));
+  if (days != null)
+    parts.push(
+      days >= 0 ? t("deposit.daysLeft" as never, { n: days }) : t("deposit.matured" as never),
+    );
   return parts.join(" · ");
 }

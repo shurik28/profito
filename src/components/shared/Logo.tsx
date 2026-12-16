@@ -7,7 +7,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <img
         src="/profito-logo.svg"
         alt="Profito Investment Intelligence"
-        className="size-7 object-contain"
+        className="size-7 shrink-0 object-contain"
         aria-hidden="true"
       />
       {!compact && <span className="font-semibold tracking-tight text-base">Profito</span>}

@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -49,7 +49,6 @@ function AuthenticatedLayout() {
   }, []);
 
   // Re-key on the path so each page content gets a soft entrance (the top bar stays still).
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
 
   if (!ready) {
     return (
@@ -64,7 +63,7 @@ function AuthenticatedLayout() {
       <div className="app-canvas flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent pb-24 md:pb-0">
-          <div key={pathname} className="page-enter flex min-w-0 flex-1 flex-col">
+          <div className="page-enter flex min-w-0 flex-1 flex-col">
             <Outlet />
           </div>
         </SidebarInset>
