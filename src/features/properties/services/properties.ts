@@ -119,17 +119,26 @@ export function mapProperty(row: any): Property {
   };
 }
 
+/** Renovating or not-ready properties cannot have a tenant: estimated rent is only a forecast. */
+export function isNotRentable(status: UsageStatus | null | undefined): boolean {
+  return status === "renovating" || status === "not_ready";
+}
+
+/** Rent periods that really happened. Empty while the property is not ready to rent. */
+export function effectiveRentPeriods(property: Property): RentalPeriod[] {
+  return isNotRentable(property.usage_status) ? [] : (property.rental_periods ?? []);
+}
+
 export function getActiveRent(property: Property): number {
   // Single source of truth: the active lease. Legacy rent periods are only a fallback
   // for properties that have no active lease yet.
   if (property.current_rent != null) return Number(property.current_rent);
-  if (!property.rental_periods || property.rental_periods.length === 0) return 0;
+  const periods = effectiveRentPeriods(property);
+  if (periods.length === 0) return 0;
 
   const now = new Date().toISOString().slice(0, 10);
   // Sort by startDate descending to get the most recently started active period
-  const sorted = [...property.rental_periods].sort((a, b) =>
-    b.startDate.localeCompare(a.startDate),
-  );
+  const sorted = [...periods].sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   const activePeriod = sorted.find((p) => p.startDate <= now && (!p.endDate || p.endDate >= now));
 
@@ -273,7 +282,8 @@ export async function updateProperty(id: string, patch: Partial<PropertyInsert>)
     if (investment_strategy !== undefined) meta.investment_strategy = investment_strategy;
     if (region_data !== undefined) meta.region_data = region_data;
 
-    let history: PropertyValueRecord[] = property_value_history ?? meta.property_value_history ?? [];
+    let history: PropertyValueRecord[] =
+      property_value_history ?? meta.property_value_history ?? [];
     if (patch.estimated_value !== undefined && property_value_history === undefined) {
       // Auto-generate a value record if the user is updating estimated_value directly
       const latestValue =

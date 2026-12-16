@@ -268,14 +268,23 @@
     var(--shadow-soft);
 }
 
-/* Sticky top bar: frosted so page content never shows through the text. */
+/* Sticky top bar: clear at the top of the page, frosted once content scrolls under it. */
 .app-topbar {
-  background: color-mix(in oklab, var(--color-background) 82%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
+  background: transparent;
+  transition:
+    background-color 200ms var(--ease-out),
+    backdrop-filter 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.app-topbar[data-scrolled="true"] {
+  background: color-mix(in oklab, var(--color-background) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--color-foreground) 6%, transparent),
+    0 12px 28px -20px color-mix(in oklab, var(--color-foreground) 28%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .app-topbar {
+  .app-topbar[data-scrolled="true"] {
     background: var(--color-background);
     backdrop-filter: none;
   }

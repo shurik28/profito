@@ -48,6 +48,7 @@ import {
   createProperty,
   deleteProperty,
   updateProperty,
+  isNotRentable,
   USAGE_STATUS_LABELS,
   type Property,
   type PropertyType,
@@ -351,14 +352,20 @@ export function PropertyFormDialog({
         purchase_price: d.purchase_price,
         currency: d.currency ?? "ISK",
         renovation_cost: d.renovation_cost,
-        current_value: d.purchase_price,
-        estimated_value: d.purchase_price,
+        // A new property starts valued at its price; editing must not reset an updated valuation.
+        ...(property ? {} : { current_value: d.purchase_price, estimated_value: d.purchase_price }),
         estimated_monthly_rent: d.estimated_monthly_rent ?? null,
         rental_start_date: rentalStartDate || null,
         notes: d.notes ?? null,
       };
 
-      if (!property && d.estimated_monthly_rent && d.estimated_monthly_rent > 0) {
+      // Estimated rent is only a forecast: it becomes a rent period once the property can be rented.
+      if (
+        !property &&
+        d.estimated_monthly_rent &&
+        d.estimated_monthly_rent > 0 &&
+        !isNotRentable(d.usage_status ?? null)
+      ) {
         const initialStart =
           rentalStartDate || d.purchase_date || new Date().toISOString().slice(0, 10);
         payload.rental_periods = [

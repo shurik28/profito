@@ -167,6 +167,9 @@ export const uk: Record<string, string> = {
   "cat.desc.other": "Усе інше, що варто відстежувати: мистецтво, авто, колекції.",
   "dash.add": "Додати",
   "dash.addWhat": "Що саме додаєте?",
+  "dash.notRentedYet": "Ще не здається",
+  "dash.notRentedYetBody": "Орієнтовна оренда лише прогноз. Історія оренди почнеться, коли в'їде орендар.",
+  "dash.investedTotal": "Вкладено з ремонтом:",
   "nav.tagline": "Інвестиційна аналітика",
   "nav.language": "Мова",
 

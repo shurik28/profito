@@ -76,6 +76,8 @@ import {
   addPhotosToProperty,
   updateProperty,
   getActiveRent,
+  effectiveRentPeriods,
+  isNotRentable,
 } from "@/features/properties/services/properties";
 import {
   listExpenses,
@@ -324,7 +326,7 @@ function PropertyDetailPage() {
 
   const rentPeriods = useMemo(() => {
     let rp: Array<{ amount: number; startDate: string; endDate?: string | null }> = [];
-    if (!property) return rp;
+    if (!property || isNotRentable(property.usage_status)) return rp;
     try {
       const meta =
         typeof property.metadata === "string" ? JSON.parse(property.metadata) : property.metadata;
@@ -428,9 +430,13 @@ function PropertyDetailPage() {
     });
   }, [invested, stats.cashFlow]);
 
+  // Growth is the change in value against what the property was bought for. Money spent on
+  // repairs or design is an investment (it raises "invested", used for ROI) and must not
+  // count as a loss in value.
+  const purchasePrice = Number(property?.purchase_price ?? 0);
   const appreciation = useMemo(() => {
-    return invested > 0 ? ((currentValue - invested) / invested) * 100 : 0;
-  }, [currentValue, invested]);
+    return purchasePrice > 0 ? ((currentValue - purchasePrice) / purchasePrice) * 100 : 0;
+  }, [currentValue, purchasePrice]);
 
   const irrValue = useMemo(() => {
     const annualCF = stats.cashFlow * 12;
@@ -792,7 +798,8 @@ function PropertyDetailPage() {
                         )}
                       >
                         {appreciation > 0 ? "+" : ""}
-                        <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
+                        <Money value={currentValue - purchasePrice} /> (
+                        {appreciation > 0 ? "+" : ""}
                         {formatPercent(appreciation, 1)}) {t("dash.growth")}
                       </div>
                     </div>
@@ -1057,8 +1064,13 @@ function PropertyDetailPage() {
                           {t("dash.purchasePrice")}
                         </div>
                         <div className="text-lg font-bold text-foreground mt-0.5 tabular-nums">
-                          <Money value={invested} />
+                          <Money value={purchasePrice} />
                         </div>
+                        {invested > purchasePrice && (
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">
+                            {t("dash.investedTotal")} <Money value={invested} />
+                          </div>
+                        )}
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
@@ -1085,7 +1097,8 @@ function PropertyDetailPage() {
                         )}
                       >
                         {appreciation > 0 ? "+" : ""}
-                        <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
+                        <Money value={currentValue - purchasePrice} /> (
+                        {appreciation > 0 ? "+" : ""}
                         {formatPercent(appreciation, 1)})
                       </div>
                     </div>
@@ -1202,7 +1215,7 @@ function PropertyDetailPage() {
                     className="flex-1 rounded-3xl border border-border/50 shadow-sm"
                   >
                     {(() => {
-                      let periods = property.rental_periods || [];
+                      let periods = effectiveRentPeriods(property);
                       if (periods.length > 0) {
                         const sorted = [...periods].sort((a, b) =>
                           a.startDate.localeCompare(b.startDate),
@@ -1218,6 +1231,17 @@ function PropertyDetailPage() {
                           filtered.push({ ...current });
                         }
                         periods = filtered;
+                      }
+
+                      if (periods.length === 0 && isNotRentable(property.usage_status)) {
+                        return (
+                          <div className="rounded-2xl bg-muted/40 px-5 py-8 text-center">
+                            <p className="text-sm font-semibold">{t("dash.notRentedYet")}</p>
+                            <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
+                              {t("dash.notRentedYetBody")}
+                            </p>
+                          </div>
+                        );
                       }
 
                       if (periods.length === 0) {

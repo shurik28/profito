@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CurrencySwitcher } from "./CurrencySwitcher";
 import { NotificationsMenu } from "./NotificationsMenu";
@@ -14,8 +14,13 @@ export function TopBar({
   description?: string;
   action?: ReactNode;
 }) {
+  const scrolled = useScrolled();
+
   return (
-    <header className="app-topbar sticky top-0 z-30 flex items-center gap-3 px-4 pt-4 pb-3 sm:px-6">
+    <header
+      data-scrolled={scrolled}
+      className="app-topbar sticky top-0 z-30 flex items-center gap-3 px-4 pt-4 pb-3 sm:px-6"
+    >
       <SidebarTrigger className="surface-card size-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
@@ -34,4 +39,21 @@ export function TopBar({
       </div>
     </header>
   );
+}
+
+/** True once the page (or any scroll area inside it) has moved, so the bar can get its backing. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      const header = document.querySelector("header.app-topbar");
+      // Only scroll areas that contain the bar move it; ignore tables, dialogs and the like.
+      if (el && header && !el.contains(header)) return;
+      setScrolled((el ? el.scrollTop : window.scrollY) > 4);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+  return scrolled;
 }
