@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { ASSET_CATEGORIES, type AssetCategoryId } from "@/features/portfolio/categories";
+import { GrowthCard } from "@/features/portfolio/components/GrowthCard";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
 import { formatMoney, formatPercent } from "@/shared/lib/format";
@@ -58,6 +59,15 @@ import {
 } from "../services/assets";
 
 type Category = Exclude<AssetCategoryId, "real_estate">;
+
+/** Suggestions for "where it is kept"; people can type anything. */
+const SOURCE_SUGGESTIONS: Record<Category, string[]> = {
+  financial: ["Interactive Brokers", "Revolut", "Freetrade", "eToro"],
+  crypto: ["Binance", "Coinbase", "Kraken", "Ledger", "MetaMask"],
+  deposits: ["Bank", "Revolut", "Wise"],
+  cash: ["Bank", "PayPal", "Wise", "Revolut", "Cash at home"],
+  other: [],
+};
 
 /** One page for every non-real-estate category: a calm list, one simple "add" flow. */
 export function AssetCategoryPage({
@@ -96,6 +106,7 @@ export function AssetCategoryPage({
 
   const [tab, setTab] = useState<"all" | CryptoClass | "earn">("all");
   const [addingEarn, setAddingEarn] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState("");
   const all = listQ.data ?? [];
   const earnQ = useQuery({
     queryKey: ["earn"],
@@ -104,10 +115,12 @@ export function AssetCategoryPage({
   });
   const positions = earnQ.data ?? [];
   const showEarn = categoryId === "crypto" && tab === "earn";
-  const items =
+  const byTab =
     categoryId !== "crypto" || tab === "all" || tab === "earn"
       ? all
       : all.filter((a) => a.cryptoClass === tab);
+  const sources = [...new Set(all.map((a) => a.source).filter((x): x is string => !!x))].sort();
+  const items = sourceFilter ? byTab.filter((a) => a.source === sourceFilter) : byTab;
 
   /** What an Earn position is worth: its share of the coin's current value. */
   const positionValue = (pos: EarnPosition) => {
@@ -158,6 +171,24 @@ export function AssetCategoryPage({
             hint={t("dash.allCategories")}
           />
         </section>
+
+        <GrowthCard category={categoryId} />
+
+        {sources.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {["", ...sources].map((x) => (
+              <Button
+                key={x || "all"}
+                size="sm"
+                variant={sourceFilter === x ? "default" : "outline"}
+                className="rounded-full"
+                onClick={() => setSourceFilter(x)}
+              >
+                {x || t("source.all")}
+              </Button>
+            ))}
+          </div>
+        )}
 
         {categoryId === "crypto" && (
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
@@ -295,6 +326,7 @@ export function AssetCategoryPage({
                       : a.symbol
                         ? `${a.symbol} · ${a.quantity ?? 0}`
                         : t(`asset.type.${a.typeKey}` as never)}
+                    {a.source && !a.deposit ? ` · ${a.source}` : ""}
                   </p>
                 </div>
                 <p className="text-right text-base font-semibold tabular-nums">
@@ -362,6 +394,7 @@ function AddAssetDialog({
   const typeChoices = TYPE_CHOICES[category] ?? [];
   const [typeKey, setTypeKey] = useState<string>("");
   const [bank, setBank] = useState("");
+  const [source, setSource] = useState("");
   const [rate, setRate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -382,6 +415,7 @@ function AddAssetDialog({
     setEndDate("");
     setStartDate("");
     setCap("none");
+    setSource("");
   };
 
   const save = useMutation({
@@ -392,6 +426,7 @@ function AddAssetDialog({
         typeKey: typeKey || typeChoices[0],
         currency,
         value: Number(value),
+        source: source.trim() || undefined,
         symbol: symbol.trim() || undefined,
         quantity: quantity ? Number(quantity) : undefined,
         cryptoClass: isCrypto ? effectiveClass : undefined,
@@ -481,6 +516,20 @@ function AddAssetDialog({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("source.label")}</Label>
+            <Input
+              list="asset-sources"
+              placeholder={t("source.placeholder")}
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            />
+            <datalist id="asset-sources">
+              {SOURCE_SUGGESTIONS[category].map((x) => (
+                <option key={x} value={x} />
+              ))}
+            </datalist>
           </div>
           {isDeposit && (
             <div className="grid grid-cols-2 gap-3">

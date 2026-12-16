@@ -9,6 +9,7 @@ import { summarizePortfolio } from "../services/portfolio";
 import { SortableGrid } from "@/components/shared/SortableGrid";
 import { AllocationDonut } from "./AllocationDonut";
 import { CategoryCard } from "./CategoryCard";
+import { GrowthCard } from "./GrowthCard";
 
 /** Global view across every asset category. */
 export function PortfolioOverview({ data }: { data: DashboardData }) {
@@ -33,6 +34,8 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           hint={t("dash.allCategories")}
         />
       </section>
+
+      <GrowthCard />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <SectionCard
