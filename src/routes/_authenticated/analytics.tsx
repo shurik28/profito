@@ -6,6 +6,7 @@ import { Sparkles, TrendingUp, TrendingDown, Lock } from "lucide-react";
 import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { SectionCard } from "@/components/shared/SectionCard";
+import { GrowthDetails } from "@/features/portfolio/components/GrowthCard";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { Money } from "@/components/shared/Money";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -192,6 +193,7 @@ function AnalyticsPage() {
           />
         ) : (
           <>
+            <GrowthDetails />
             {/* Investment Snapshot */}
             <h2 className="text-sm font-semibold tracking-wide text-foreground uppercase mt-2">
               Investment Snapshot

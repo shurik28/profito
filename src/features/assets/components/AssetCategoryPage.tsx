@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Archive } from "lucide-react";
 import { toast } from "sonner";
+import { Money } from "@/components/shared/Money";
 import { TopBar } from "@/components/shared/TopBar";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import {
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { ASSET_CATEGORIES, type AssetCategoryId } from "@/features/portfolio/categories";
 import { GrowthCard } from "@/features/portfolio/components/GrowthCard";
+import { useGrowth } from "@/features/portfolio/hooks/use-growth";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
 import { formatMoney, formatPercent } from "@/shared/lib/format";
@@ -80,6 +82,7 @@ export function AssetCategoryPage({
   const { t, bcp47 } = useTranslation();
   const qc = useQueryClient();
   const { summary } = usePortfolio();
+  const interestEarned = useGrowth("all").data?.depositInterest ?? 0;
   const category = ASSET_CATEGORIES.find((c) => c.id === categoryId)!;
   const own = summary.categories.find((c) => c.id === categoryId);
 
@@ -168,7 +171,15 @@ export function AssetCategoryPage({
             delay={60}
             label={t("cat.share")}
             value={formatPercent((own?.share ?? 0) * 100, 0)}
-            hint={t("dash.allCategories")}
+            hint={
+              categoryId === "deposits" && interestEarned > 0 ? (
+                <>
+                  {t("growth.interest")}: <Money value={interestEarned} />
+                </>
+              ) : (
+                t("dash.allCategories")
+              )
+            }
           />
         </section>
 

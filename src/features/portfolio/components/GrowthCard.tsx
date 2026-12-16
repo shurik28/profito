@@ -36,7 +36,26 @@ function GainFigure({ g }: { g: CategoryGrowth }) {
   );
 }
 
-/** "How much did I earn": whole portfolio, or one category when `category` is given. */
+function PeriodTabs({
+  period,
+  onChange,
+}: {
+  period: GrowthPeriod;
+  onChange: (p: GrowthPeriod) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Tabs value={period} onValueChange={(v) => onChange(v as GrowthPeriod)}>
+      <TabsList className="h-8 rounded-lg">
+        <TabsTrigger value="month">{t("growth.month")}</TabsTrigger>
+        <TabsTrigger value="year">{t("growth.year")}</TabsTrigger>
+        <TabsTrigger value="all">{t("growth.all")}</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/** Compact "how much did I earn" tile: the figure and the period, nothing else. */
 export function GrowthCard({
   category,
   className,
@@ -46,7 +65,6 @@ export function GrowthCard({
 }) {
   const { t } = useTranslation();
   const [period, setPeriod] = useState<GrowthPeriod>("all");
-  const [open, setOpen] = useState(false);
   const { data } = useGrowth(period);
   const g = data ? (category ? data.byCategory[category] : data.total) : null;
   const hasData = g && (g.contributed > 0 || g.value > 0);
@@ -55,66 +73,62 @@ export function GrowthCard({
     <SectionCard
       className={className}
       title={t("growth.title")}
-      description={t("growth.subtitle")}
-      action={
-        <Tabs value={period} onValueChange={(v) => setPeriod(v as GrowthPeriod)}>
-          <TabsList className="h-8 rounded-lg">
-            <TabsTrigger value="month">{t("growth.month")}</TabsTrigger>
-            <TabsTrigger value="year">{t("growth.year")}</TabsTrigger>
-            <TabsTrigger value="all">{t("growth.all")}</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      }
+      action={<PeriodTabs period={period} onChange={setPeriod} />}
     >
       {!g ? (
-        <div className="h-16 animate-pulse rounded-xl bg-muted/50" />
+        <div className="h-10 animate-pulse rounded-xl bg-muted/50" />
       ) : !hasData ? (
         <p className="text-sm text-muted-foreground">{t("growth.empty")}</p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-1">
           <GainFigure g={g} />
           <p className="text-xs text-muted-foreground">{t("growth.note")}</p>
-          {(!category || category === "real_estate") && data && data.rentEarned > 0 && (
-            <Row label={t("growth.rent")}>
-              <Money value={data.rentEarned} signed />
-            </Row>
-          )}
-          {(!category || category === "deposits") && data && data.depositInterest > 0 && (
-            <Row label={t("growth.interest")}>
-              <Money value={data.depositInterest} signed />
-            </Row>
-          )}
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            className="text-xs font-medium text-primary hover:underline"
-          >
-            {open ? t("growth.hide") : t("growth.details")}
-          </button>
-          {open && (
-            <div className="divide-y rounded-xl bg-muted/30 px-4">
-              <Row label={t("growth.contributed")}>
-                <Money value={g.contributed} />
-              </Row>
-              <Row label={t("growth.valueChange")}>
-                <Money value={g.valueChange} signed />
-              </Row>
-              <Row label={t("growth.income")}>
-                <Money value={g.income} signed />
-              </Row>
-              <Row label={t("growth.expenses")}>
-                <Money value={-g.expenses} signed />
-              </Row>
-              <Row label={t("growth.valueNow")}>
-                <Money value={g.value} />
-              </Row>
-              {g.yearlyPct != null && (
-                <Row label={t("growth.yearly")}>{formatPercent(g.yearlyPct, 1)}</Row>
-              )}
-            </div>
-          )}
         </div>
       )}
+    </SectionCard>
+  );
+}
+
+/** Full breakdown for the analytics page. */
+export function GrowthDetails() {
+  const { t } = useTranslation();
+  const [period, setPeriod] = useState<GrowthPeriod>("all");
+  const { data } = useGrowth(period);
+  const g = data?.total;
+  if (!data || !g || (g.contributed <= 0 && g.value <= 0)) return null;
+  return (
+    <SectionCard
+      title={t("growth.title")}
+      description={t("growth.subtitle")}
+      action={<PeriodTabs period={period} onChange={setPeriod} />}
+    >
+      <GainFigure g={g} />
+      <div className="mt-3 divide-y rounded-xl bg-muted/30 px-4">
+        <Row label={t("growth.contributed")}>
+          <Money value={g.contributed} />
+        </Row>
+        <Row label={t("growth.valueChange")}>
+          <Money value={g.valueChange} signed />
+        </Row>
+        <Row label={t("growth.income")}>
+          <Money value={g.income} signed />
+        </Row>
+        <Row label={t("growth.expenses")}>
+          <Money value={-g.expenses} signed />
+        </Row>
+        <Row label={t("growth.rent")}>
+          <Money value={data.rentEarned} signed />
+        </Row>
+        <Row label={t("growth.interest")}>
+          <Money value={data.depositInterest} signed />
+        </Row>
+        <Row label={t("growth.valueNow")}>
+          <Money value={g.value} />
+        </Row>
+        {g.yearlyPct != null && (
+          <Row label={t("growth.yearly")}>{formatPercent(g.yearlyPct, 1)}</Row>
+        )}
+      </div>
     </SectionCard>
   );
 }
