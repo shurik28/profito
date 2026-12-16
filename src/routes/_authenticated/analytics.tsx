@@ -44,8 +44,7 @@ function AnalyticsPage() {
 
   // Capital Growth
   const totalValue = dashQ.data?.totalValue ?? 0;
-  const totalInvested =
-    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price || 0), 0) ?? 0;
+  const totalInvested = dashQ.data?.totalInvested ?? 0;
   const capitalGrowth = totalValue - totalInvested;
   const capitalGrowthPct = totalInvested > 0 ? (capitalGrowth / totalInvested) * 100 : 0;
 

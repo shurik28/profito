@@ -97,6 +97,7 @@ import {
 } from "@/features/analytics/logic/finance";
 import { computeHealth, dataCompletenessPct } from "@/features/analytics/logic/health";
 import { usePropertyPhoto } from "@/features/properties/hooks/use-property-photo";
+import { investedCapital, isInvestmentExpense } from "@/features/analytics/logic/investment";
 import { formatPercent } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 
@@ -354,7 +355,9 @@ function PropertyDetailPage() {
     const ninety = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
 
     const recentIncome = (incomeQ.data ?? []).filter((i) => new Date(i.received_on) >= ninety);
-    const recentExp = (expensesQ.data ?? []).filter((e) => new Date(e.spent_on) >= ninety);
+    const recentExp = (expensesQ.data ?? []).filter(
+      (e) => new Date(e.spent_on) >= ninety && !isInvestmentExpense(e, property),
+    );
 
     const activeMonths = new Set<string>();
     const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -378,9 +381,10 @@ function PropertyDetailPage() {
     return { monthlyIncome, monthlyExpenses, cashFlow, hasRecentIncome };
   }, [incomeQ.data, expensesQ.data, property, rentPeriods]);
 
-  const invested = useMemo(() => {
-    return Number(property?.purchase_price ?? 0) + Number(property?.renovation_cost ?? 0);
-  }, [property]);
+  const invested = useMemo(
+    () => (property ? investedCapital(property, expensesQ.data ?? []) : 0),
+    [property, expensesQ.data],
+  );
 
   const currentValue = useMemo(() => {
     return Number(
@@ -400,9 +404,10 @@ function PropertyDetailPage() {
           monthlyExpenses: stats.monthlyExpenses,
           hasRecentIncome: stats.hasRecentIncome,
           expenseEntriesCount: expensesQ.data?.length ?? 0,
+          invested,
         })
       : null;
-  }, [property, stats, expensesQ.data]);
+  }, [property, stats, expensesQ.data, invested]);
 
   const completeness = useMemo(() => {
     return property ? dataCompletenessPct(property) : 100;
@@ -470,13 +475,14 @@ function PropertyDetailPage() {
       }
     }
     for (const e of expensesQ.data ?? []) {
+      if (isInvestmentExpense(e, property)) continue;
       const d = new Date(e.spent_on);
       const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const j = idx.get(k);
       if (j !== undefined) months[j].expenses += Number(e.amount);
     }
     return months.map((m) => ({ month: m.label, income: m.income, expenses: m.expenses }));
-  }, [incomeQ.data, expensesQ.data, rentPeriods]);
+  }, [incomeQ.data, expensesQ.data, rentPeriods, property]);
 
   const rentalMetrics = useMemo(() => {
     let startingRent = 0;

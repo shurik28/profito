@@ -1,3 +1,4 @@
+import { investedCapital, isInvestmentExpense } from "@/features/analytics/logic/investment";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,7 +102,7 @@ function PropertyAnalyticsPage() {
     const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const recentIncome = income.filter((i) => new Date(i.received_on) >= ninety);
     const recentExp = expenses.filter(
-      (e) => new Date(e.spent_on) >= ninety && e.expense_type !== "capital",
+      (e) => new Date(e.spent_on) >= ninety && !isInvestmentExpense(e, property),
     );
 
     let monthlyIncome = 0;
@@ -176,7 +177,7 @@ function PropertyAnalyticsPage() {
       }
     }
     for (const e of expenses) {
-      if (e.expense_type === "capital") continue;
+      if (isInvestmentExpense(e, property)) continue;
       const d = new Date(e.spent_on);
       const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const j = idx.get(k);
@@ -188,7 +189,7 @@ function PropertyAnalyticsPage() {
   const expenseBreakdown = useMemo(() => {
     const map = new Map<string, number>();
     for (const e of expenses) {
-      if (e.expense_type === "capital") continue;
+      if (isInvestmentExpense(e, property)) continue;
       map.set(e.category, (map.get(e.category) ?? 0) + Number(e.amount));
     }
     return Array.from(map.entries()).map(([name, value]) => ({ name, value }));
@@ -229,7 +230,7 @@ function PropertyAnalyticsPage() {
     }
 
     for (const ex of expenses) {
-      if (ex.expense_type === "capital") continue;
+      if (isInvestmentExpense(ex, property)) continue;
       const y = new Date(ex.spent_on).getFullYear();
       const e = map.get(y) ?? { income: 0, expenses: 0 };
       e.expenses += Number(ex.amount);
@@ -251,11 +252,7 @@ function PropertyAnalyticsPage() {
     );
   }
 
-  const capitalImprovements = expenses
-    .filter((e) => e.expense_type === "capital")
-    .reduce((sum, e) => sum + Number(e.amount), 0);
-
-  const invested = Number(property.purchase_price ?? 0) + Number(property.renovation_cost ?? 0) + capitalImprovements;
+  const invested = investedCapital(property, expenses);
   const currentValue = Number(
     property.estimated_value ?? property.current_value ?? property.purchase_price ?? 0,
   );
@@ -277,6 +274,7 @@ function PropertyAnalyticsPage() {
     monthlyExpenses: stats.monthlyExpenses,
     hasRecentIncome: stats.hasRecentIncome,
     expenseEntriesCount: expenses.length,
+    invested,
   });
   const completeness = dataCompletenessPct(property);
 

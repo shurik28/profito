@@ -1,3 +1,4 @@
+import { investedCapital, isInvestmentExpense } from "@/features/analytics/logic/investment";
 import {
   listExpenses,
   getUpcomingExpenses,
@@ -68,8 +69,19 @@ export async function getDashboard(): Promise<DashboardData> {
     (s, p) => s + Number(p.current_value ?? p.purchase_price ?? 0),
     0,
   );
+  const propertyById = new Map(properties.map((p) => [p.id, p] as const));
+  // Investment expenses (improvements, or anything spent before the property is ready)
+  // raise what was invested; only operating expenses count as running costs below.
+  const operatingExpenses = expenses.filter(
+    (e) => !isInvestmentExpense(e, propertyById.get(e.property_id)),
+  );
   const totalInvested = properties.reduce(
-    (s, p) => s + Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0),
+    (s, p) =>
+      s +
+      investedCapital(
+        p,
+        expenses.filter((e) => e.property_id === p.id),
+      ),
     0,
   );
 
@@ -82,8 +94,8 @@ export async function getDashboard(): Promise<DashboardData> {
   }
   const idx = new Map(buckets.map((b, i) => [b.key, i] as const));
 
-  // Add expenses to buckets as normal
-  for (const e of expenses) {
+  // Only operating expenses reduce monthly profit
+  for (const e of operatingExpenses) {
     const k = monthKey(new Date(e.spent_on));
     const j = idx.get(k);
     if (j !== undefined) buckets[j].expenses += Number(e.amount);
@@ -136,7 +148,7 @@ export async function getDashboard(): Promise<DashboardData> {
     const propertyRecentIncome = income.filter(
       (i) => i.property_id === p.id && new Date(i.received_on) >= ninetyAgo,
     );
-    const propertyRecentExpenses = expenses.filter(
+    const propertyRecentExpenses = operatingExpenses.filter(
       (e) => e.property_id === p.id && new Date(e.spent_on) >= ninetyAgo,
     );
 
@@ -156,7 +168,10 @@ export async function getDashboard(): Promise<DashboardData> {
     const exp = propertyRecentExpenses.reduce((s, e) => s + Number(e.amount), 0) / divisor;
 
     const cf = inc - exp;
-    const invested = Number(p.purchase_price ?? 0) + Number(p.renovation_cost ?? 0);
+    const invested = investedCapital(
+      p,
+      expenses.filter((e) => e.property_id === p.id),
+    );
     const roi = roiFn({ annualNetCashFlow: cf * 12, totalInvested: invested });
     const occupied = p.usage_status ? p.usage_status === "rented" : inc > 0;
     const hasRecentIncome = propertyRecentIncome.length > 0;
