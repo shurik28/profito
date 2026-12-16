@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { getAssetTotals } from "@/features/assets/services/assets";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
@@ -14,7 +16,9 @@ import { GrowthCard } from "./GrowthCard";
 /** Global view across every asset category. */
 export function PortfolioOverview({ data }: { data: DashboardData }) {
   const { t } = useTranslation();
-  const summary = summarizePortfolio(data);
+  // Every category, not only real estate: the registry totals feed the figures and the donut.
+  const assets = useQuery({ queryKey: ["asset-totals"], queryFn: getAssetTotals });
+  const summary = summarizePortfolio(data, assets.data);
 
   return (
     <div className="space-y-6">

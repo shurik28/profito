@@ -329,6 +329,7 @@ export type NewEarnInput = {
   kind: EarnKind;
   platform?: string;
   apyPct: number;
+  startDate?: string;
   endDate?: string;
 };
 
@@ -342,6 +343,7 @@ export async function addEarnPosition(input: NewEarnInput) {
     kind: input.kind,
     platform: input.platform?.trim() || null,
     apy_pct: input.apyPct,
+    ...(input.startDate ? { start_date: input.startDate } : {}),
     end_date: input.endDate || null,
   });
   if (error) throw error;

@@ -48,7 +48,7 @@ export const uk: Record<string, string> = {
   "cat.other": "Інше",
   "cat.noAssets": "Активів поки немає",
   "cat.assetCount": "Активів: {n}",
-  "cat.emptyHint": "Тут поки порожньо. Ця категорія з'явиться згодом.",
+  "cat.emptyHint": "Тут поки порожньо. Відкрийте розділ, щоб додати перший актив.",
   "cat.ofPortfolio": "портфеля",
   "cat.assetsAcross": "У категоріях: {n}",
   "cat.pageDesc": "Активи цієї категорії",
@@ -1091,4 +1091,6 @@ export const uk: Record<string, string> = {
   "source.hint": "Наприклад Binance, Revolut, Ledger, банк",
   "source.all": "Усі місця",
   "growth.estimatedChange": "Зміна вартості за вашою оцінкою (не рахується як зароблене)",
+  "deposit.openEnded": "Безстроковий",
+  "deposit.endDateShort": "Закінчується",
 };

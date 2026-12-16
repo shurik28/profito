@@ -47,7 +47,7 @@ export const en = {
   "cat.other": "Other",
   "cat.noAssets": "No assets yet",
   "cat.assetCount": "{n} assets",
-  "cat.emptyHint": "Nothing here yet. This category will be available soon.",
+  "cat.emptyHint": "Nothing here yet. Open it to add your first asset.",
   "cat.ofPortfolio": "of portfolio",
   "cat.assetsAcross": "Across {n} categories",
   "cat.pageDesc": "Assets in this category",
@@ -1087,4 +1087,6 @@ export const en = {
   "source.hint": "For example Binance, Revolut, Ledger, bank",
   "source.all": "All places",
   "growth.estimatedChange": "Your own estimate of value change (not counted as earned)",
+  "deposit.openEnded": "Open-ended",
+  "deposit.endDateShort": "Ends on",
 };

@@ -7,6 +7,7 @@ import { TopBar } from "@/components/shared/TopBar";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {
@@ -264,6 +265,11 @@ export function AssetCategoryPage({
                           `${pos.apyPct}%`,
                           pos.endDate
                             ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) })
+                            : t("deposit.openEnded"),
+                          pos.endDate && daysToMaturity(pos.endDate, new Date()) != null
+                            ? t("deposit.daysLeft", {
+                                n: daysToMaturity(pos.endDate, new Date()) ?? 0,
+                              })
                             : null,
                         ]
                           .filter(Boolean)
@@ -368,12 +374,14 @@ export function AssetCategoryPage({
       <AddAssetDialog
         open={adding}
         category={categoryId}
+        knownSources={sources}
         onClose={() => setAdding(false)}
         onDone={refresh}
       />
       <AddEarnDialog
         open={addingEarn}
         coins={all}
+        knownSources={sources}
         onClose={() => setAddingEarn(false)}
         onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
       />
@@ -382,14 +390,93 @@ export function AssetCategoryPage({
   );
 }
 
+/** Free text for where something is kept; names used before and common ones are one tap away. */
+function SourceField({
+  label,
+  value,
+  onChange,
+  suggestions,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  suggestions: string[];
+}) {
+  const { t } = useTranslation();
+  const shown = suggestions
+    .filter((x) => x.toLowerCase() !== value.trim().toLowerCase())
+    .slice(0, 8);
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <Input
+        placeholder={t("source.placeholder")}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {shown.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {shown.map((x) => (
+            <button
+              key={x}
+              type="button"
+              onClick={() => onChange(x)}
+              className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Term of a deposit or Earn plan: open-ended, or an end date with the days left shown live. */
+function TermField({
+  openEnded,
+  onOpenEnded,
+  endDate,
+  onEndDate,
+}: {
+  openEnded: boolean;
+  onOpenEnded: (v: boolean) => void;
+  endDate: string;
+  onEndDate: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const days = openEnded || !endDate ? null : daysToMaturity(endDate, new Date());
+  return (
+    <div className="col-span-2 space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <Label>{t("deposit.openEnded")}</Label>
+        <Switch checked={openEnded} onCheckedChange={onOpenEnded} />
+      </div>
+      {!openEnded && (
+        <div className="space-y-1.5">
+          <Label>{t("deposit.endDateShort")}</Label>
+          <Input type="date" value={endDate} onChange={(e) => onEndDate(e.target.value)} />
+          {days != null && (
+            <p className="text-xs text-muted-foreground">
+              {days >= 0 ? t("deposit.daysLeft", { n: days }) : t("deposit.matured")}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AddAssetDialog({
   open,
   category,
+  knownSources,
   onClose,
   onDone,
 }: {
   open: boolean;
   category: Category;
+  knownSources: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -406,6 +493,7 @@ function AddAssetDialog({
   const [typeKey, setTypeKey] = useState<string>("");
   const [bank, setBank] = useState("");
   const [source, setSource] = useState("");
+  const [openEnded, setOpenEnded] = useState(true);
   const [rate, setRate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -427,6 +515,7 @@ function AddAssetDialog({
     setStartDate("");
     setCap("none");
     setSource("");
+    setOpenEnded(true);
   };
 
   const save = useMutation({
@@ -446,7 +535,7 @@ function AddAssetDialog({
               bank,
               ratePct: Number(rate) || 0,
               startDate: startDate || undefined,
-              endDate: endDate || undefined,
+              endDate: openEnded ? undefined : endDate || undefined,
               capitalization: cap,
             }
           : undefined,
@@ -528,20 +617,12 @@ function AddAssetDialog({
               </Select>
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label>{t("source.label")}</Label>
-            <Input
-              list="asset-sources"
-              placeholder={t("source.placeholder")}
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-            />
-            <datalist id="asset-sources">
-              {SOURCE_SUGGESTIONS[category].map((x) => (
-                <option key={x} value={x} />
-              ))}
-            </datalist>
-          </div>
+          <SourceField
+            label={t("source.label")}
+            value={source}
+            onChange={setSource}
+            suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS[category]])]}
+          />
           {isDeposit && (
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 space-y-1.5">
@@ -560,10 +641,12 @@ function AddAssetDialog({
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label>{t("deposit.endDate")}</Label>
-                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-              </div>
+              <TermField
+                openEnded={openEnded}
+                onOpenEnded={setOpenEnded}
+                endDate={endDate}
+                onEndDate={setEndDate}
+              />
               <div className="space-y-1.5">
                 <Label>{t("deposit.capitalization")}</Label>
                 <Select value={cap} onValueChange={(v) => setCap(v as DepositCapitalization)}>
@@ -673,11 +756,13 @@ function UpdateValueDialog({
 function AddEarnDialog({
   open,
   coins,
+  knownSources,
   onClose,
   onDone,
 }: {
   open: boolean;
   coins: AssetItem[];
+  knownSources: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -688,6 +773,8 @@ function AddEarnDialog({
   const [platform, setPlatform] = useState("");
   const [apy, setApy] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [openEnded, setOpenEnded] = useState(true);
   const withCoins = coins.filter((c) => c.symbol && c.quantity);
 
   const save = useMutation({
@@ -698,7 +785,8 @@ function AddEarnDialog({
         kind,
         platform,
         apyPct: Number(apy) || 0,
-        endDate: endDate || undefined,
+        startDate: startDate || undefined,
+        endDate: openEnded ? undefined : endDate || undefined,
       }),
     onSuccess: () => {
       onDone();
@@ -708,6 +796,8 @@ function AddEarnDialog({
       setPlatform("");
       setApy("");
       setEndDate("");
+      setStartDate("");
+      setOpenEnded(true);
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -763,14 +853,24 @@ function AddEarnDialog({
             <Label>{t("crypto.apy")}</Label>
             <Input inputMode="decimal" value={apy} onChange={(e) => setApy(e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label>{t("crypto.platform")}</Label>
-            <Input value={platform} onChange={(e) => setPlatform(e.target.value)} />
+          <div className="col-span-2">
+            <SourceField
+              label={t("crypto.platform")}
+              value={platform}
+              onChange={setPlatform}
+              suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS.crypto])]}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label>{t("deposit.endDate")}</Label>
-            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            <Label>{t("deposit.startDate")}</Label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
+          <TermField
+            openEnded={openEnded}
+            onOpenEnded={setOpenEnded}
+            endDate={endDate}
+            onEndDate={setEndDate}
+          />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
