@@ -134,6 +134,13 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
         amount: Number(p.purchase_price),
       });
     }
+    // Renovation entered on the property itself is also money put in.
+    if (Number(p.renovation_cost) > 0) {
+      flows.push({
+        date: (p.purchase_date ?? p.created_at).slice(0, 10),
+        amount: Number(p.renovation_cost),
+      });
+    }
     for (const e of own) {
       if (isInvestmentExpense(e, p)) flows.push({ date: e.spent_on, amount: Number(e.amount) });
     }
@@ -155,9 +162,9 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       .filter((e) => !isInvestmentExpense(e, p) && inWindow(e.spent_on, from, to))
       .reduce((s, e) => s + Number(e.amount), 0);
     rentTotal += scale(rent, cur);
-    parts
-      .get("real_estate")!
-      .push(scaled({ values: vals, flows, income: rent, expenses: running }, cur));
+    const part = scaled({ values: vals, flows, income: rent, expenses: running }, cur);
+    estimated.add(part);
+    parts.get("real_estate")!.push(part);
   }
 
   // Other assets: what was put in is the cost basis, deposits also earn interest.
