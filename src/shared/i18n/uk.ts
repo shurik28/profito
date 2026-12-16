@@ -1018,7 +1018,6 @@ export const uk: Record<string, string> = {
   "auth.termsPrivacy":
     "Продовжуючи, ви погоджуєтеся з нашими Умовами та Політикою конфіденційності.",
   "content-type": "Content-type (UK)",
-  ".": " (UK)",
   "gallery.noPhotos": "Поки немає завантажених фото.",
   "gallery.cover": "Обкладинка",
   "gallery.view": "Переглянути",

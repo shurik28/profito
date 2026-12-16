@@ -11,8 +11,7 @@ import { useEffect } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/shared/supabase/client";
-import "@/shared/i18n/config";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "@/shared/i18n";
 import appCss from "../styles.css?url";
 import faviconAsset from "@/assets/favicon.ico.asset.json";
 import logoAsset from "@/assets/profito-logo.svg.asset.json";
@@ -148,14 +147,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  const { i18n } = useTranslation();
+  const { locale } = useTranslation();
   // The language and the dark class are set on the client before hydration, so
   // the server markup legitimately differs for these two attributes.
   useEffect(() => {
-    document.documentElement.lang = i18n.language || "en";
-  }, [i18n.language]);
+    document.documentElement.lang = locale;
+  }, [locale]);
   return (
-    <html lang={i18n.language || "en"} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
