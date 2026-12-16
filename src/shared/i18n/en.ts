@@ -1014,7 +1014,6 @@ export const en = {
   "auth.creatingAccount": "Creating account…",
   "auth.termsPrivacy": "By continuing, you agree to our Terms and Privacy Policy.",
   "content-type": "Content-type",
-  ".": "",
   "gallery.noPhotos": "No photos uploaded yet.",
   "gallery.cover": "Cover",
   "gallery.view": "View",
