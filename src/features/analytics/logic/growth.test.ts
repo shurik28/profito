@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { computeGrowth, investmentXirr, periodStart, rentEarned, valueAt, xirr } from "./growth";
+import {
+  carriedValue,
+  computeGrowth,
+  investmentXirr,
+  periodStart,
+  rentEarned,
+  valueAt,
+  xirr,
+} from "./growth";
 
 describe("valueAt", () => {
   const v = [
@@ -155,5 +163,17 @@ describe("periodStart", () => {
     expect(periodStart("month", "2026-12-16")).toBe("2026-11-16");
     expect(periodStart("year", "2026-12-16")).toBe("2025-12-16");
     expect(periodStart("all", "2026-12-16")).toBeNull();
+  });
+});
+
+describe("carriedValue", () => {
+  const flows = [{ date: "2025-12-03", amount: 65000 }];
+  const values = [{ date: "2026-06-02", value: 68000 }];
+  it("uses the money put in until the first valuation", () => {
+    expect(carriedValue(values, flows, "2025-12-16")).toBe(65000);
+    expect(carriedValue(values, flows, "2025-12-01")).toBe(0);
+  });
+  it("uses the valuation once there is one", () => {
+    expect(carriedValue(values, flows, "2026-07-01")).toBe(68000);
   });
 });

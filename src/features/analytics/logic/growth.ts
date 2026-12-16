@@ -59,6 +59,21 @@ export function valueAt(values: ValuePoint[], date: string): number | null {
   return best ? best.value : null;
 }
 
+/**
+ * What one asset was worth on `date`: its latest valuation, or, when it had not been valued yet,
+ * the money put into it by then. Applied per asset before summing, so a period that starts between
+ * a purchase and its first valuation does not count the whole asset as growth.
+ */
+export function carriedValue(values: ValuePoint[], flows: Flow[], date: string): number {
+  const known = valueAt(values, date);
+  if (known != null) return known;
+  const t = ts(date);
+  return Math.max(
+    0,
+    flows.filter((f) => ts(f.date) <= t).reduce((s, f) => s + f.amount, 0),
+  );
+}
+
 export function computeGrowth(input: GrowthInput): GrowthResult {
   const { from, to, values, flows, income, expenses } = input;
   const firstFlow = flows.length ? Math.min(...flows.map((f) => ts(f.date))) : null;

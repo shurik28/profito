@@ -5,6 +5,7 @@ import { listExpenses } from "@/features/expenses/services/expenses";
 import { listIncome } from "@/features/expenses/services/income";
 import { isInvestmentExpense } from "@/features/analytics/logic/investment";
 import {
+  carriedValue,
   computeGrowth,
   investmentXirr,
   periodStart,
@@ -232,14 +233,9 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
         list.flatMap((l) => l.values.map((v) => v.date)).concat([to].concat(from ? [from] : [])),
       ),
     ].sort();
-    const latest = (l: Parts, d: string) => {
-      let best: ValuePoint | null = null;
-      for (const v of l.values) if (v.date <= d && (!best || v.date >= best.date)) best = v;
-      return best?.value ?? 0;
-    };
     merged.values = dates.map((d) => ({
       date: d,
-      value: list.reduce((s, l) => s + latest(l, d), 0),
+      value: list.reduce((s, l) => s + carriedValue(l.values, l.flows, d), 0),
     }));
     const g = computeGrowth({ from, to, ...merged });
     let yearly: number | null = null;
