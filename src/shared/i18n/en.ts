@@ -1071,7 +1071,7 @@ export const en = {
   "growth.year": "Year",
   "growth.all": "All time",
   "growth.empty": "Add your assets and values, and growth appears here.",
-  "growth.note": "Money you put in, including reinvestment, is not counted as profit.",
+  "growth.note": "Money you put in and your own property estimates are not counted as earned.",
   "growth.rent": "Earned from rent",
   "growth.interest": "Deposit interest",
   "growth.details": "Details",
@@ -1086,4 +1086,5 @@ export const en = {
   "source.placeholder": "Exchange, service, wallet…",
   "source.hint": "For example Binance, Revolut, Ledger, bank",
   "source.all": "All places",
+  "growth.estimatedChange": "Your own estimate of value change (not counted as earned)",
 };

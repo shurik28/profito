@@ -110,6 +110,9 @@ export function GrowthDetails() {
         <Row label={t("growth.valueChange")}>
           <Money value={g.valueChange} signed />
         </Row>
+        <Row label={t("growth.estimatedChange")}>
+          <Money value={g.estimatedChange} signed />
+        </Row>
         <Row label={t("growth.income")}>
           <Money value={g.income} signed />
         </Row>

@@ -1075,7 +1075,7 @@ export const uk: Record<string, string> = {
   "growth.year": "Рік",
   "growth.all": "Весь час",
   "growth.empty": "Додайте активи та їхню вартість, і тут зʼявиться приріст.",
-  "growth.note": "Гроші, які ви вклали, зокрема реінвестиції, не рахуються як прибуток.",
+  "growth.note": "Ваші вкладення та власні оцінки нерухомості не рахуються як зароблене.",
   "growth.rent": "Зароблено з оренди",
   "growth.interest": "Відсотки по депозитах",
   "growth.details": "Детальніше",
@@ -1090,4 +1090,5 @@ export const uk: Record<string, string> = {
   "source.placeholder": "Біржа, сервіс, гаманець…",
   "source.hint": "Наприклад Binance, Revolut, Ledger, банк",
   "source.all": "Усі місця",
+  "growth.estimatedChange": "Зміна вартості за вашою оцінкою (не рахується як зароблене)",
 };

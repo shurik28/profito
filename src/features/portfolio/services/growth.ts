@@ -30,7 +30,10 @@ export type CategoryGrowth = {
   /** Annualised return since the start, only when there is enough history. */
   yearlyPct: number | null;
   contributed: number;
+  /** Change in value of assets with a market price (stocks, crypto, cash). */
   valueChange: number;
+  /** Change in value you estimated yourself (real estate, other). Not counted as earned. */
+  estimatedChange: number;
   income: number;
   expenses: number;
   value: number;
@@ -61,6 +64,7 @@ function emptyGrowth(): CategoryGrowth {
     yearlyPct: null,
     contributed: 0,
     valueChange: 0,
+    estimatedChange: 0,
     income: 0,
     expenses: 0,
     value: 0,
@@ -105,6 +109,8 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     }
   }
 
+  /** Assets valued by the owner, not by a market: their value change is shown apart. */
+  const estimated = new Set<Parts>();
   const parts = new Map<AssetCategoryId, Parts[]>(IDS.map((id) => [id, [] as Parts[]]));
   const scale = (n: number, cur: string) => n * (rates.get(cur) ?? 0);
   const scaled = (p: Parts, cur: string): Parts => ({
@@ -216,11 +222,12 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       inc = Math.max(0, upTo - before);
       interestTotal += scale(inc, cur);
     }
-    parts.get(cat)!.push(scaled({ values: vals, flows, income: inc, expenses: 0 }, cur));
+    const part = scaled({ values: vals, flows, income: inc, expenses: 0 }, cur);
+    if (cat === "other") estimated.add(part);
+    parts.get(cat)!.push(part);
   }
 
-  const combine = (list: Parts[]): CategoryGrowth => {
-    if (list.length === 0) return emptyGrowth();
+  const mergeParts = (list: Parts[]): Parts => {
     const merged: Parts = {
       values: [],
       flows: list.flatMap((l) => l.flows),
@@ -237,7 +244,19 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       date: d,
       value: list.reduce((s, l) => s + carriedValue(l.values, l.flows, d), 0),
     }));
+    return merged;
+  };
+  const growthOf = (list: Parts[]) => computeGrowth({ from, to, ...mergeParts(list) });
+
+  const combine = (list: Parts[]): CategoryGrowth => {
+    if (list.length === 0) return emptyGrowth();
+    const merged = mergeParts(list);
     const g = computeGrowth({ from, to, ...merged });
+    // Value change of owner-estimated assets is reported apart and left out of the earned total.
+    const est = list.filter((l) => estimated.has(l));
+    const estimatedChange = est.length ? growthOf(est).valueChange : 0;
+    const gain = g.gain - estimatedChange;
+    const returnPct = g.base > 0 ? (gain / g.base) * 100 : null;
     let yearly: number | null = null;
     const first = merged.flows.length ? merged.flows.map((f) => f.date).sort()[0] : null;
     if (first && (Date.parse(to) - Date.parse(first)) / 86_400_000 >= 90) {
@@ -249,11 +268,12 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       yearly = r == null ? null : r * 100;
     }
     return {
-      gain: g.gain,
-      returnPct: g.returnPct,
+      gain,
+      returnPct,
       yearlyPct: period === "all" ? yearly : null,
       contributed: g.contributed,
-      valueChange: g.valueChange,
+      valueChange: g.valueChange - estimatedChange,
+      estimatedChange,
       income: g.income,
       expenses: g.expenses,
       value: g.endValue,

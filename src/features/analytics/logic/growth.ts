@@ -41,6 +41,8 @@ export type GrowthResult = {
   gain: number;
   /** Modified Dietz return for the period, in percent. null when there is no capital base. */
   returnPct: number | null;
+  /** Capital the return is measured against (start value + time-weighted contributions). */
+  base: number;
 };
 
 const DAY = 86_400_000;
@@ -121,6 +123,7 @@ export function computeGrowth(input: GrowthInput): GrowthResult {
     expenses,
     gain,
     returnPct,
+    base,
   };
 }
 
