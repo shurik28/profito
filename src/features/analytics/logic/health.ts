@@ -27,6 +27,8 @@ export type HealthInput = {
   monthlyExpenses: number;
   hasRecentIncome: boolean; // income recorded in last 90 days
   expenseEntriesCount: number;
+  /** Total invested including investment expenses; defaults to price + renovation. */
+  invested?: number;
 };
 
 export type HealthResult = {
@@ -72,7 +74,8 @@ export function missingFields(property: HealthInput["property"]): string[] {
 export function computeHealth(input: HealthInput): HealthResult {
   const { property, monthlyIncome, monthlyExpenses, hasRecentIncome, expenseEntriesCount } = input;
   const annualCF = (monthlyIncome - monthlyExpenses) * 12;
-  const invested = Number(property.purchase_price ?? 0) + Number(property.renovation_cost ?? 0);
+  const invested =
+    input.invested ?? Number(property.purchase_price ?? 0) + Number(property.renovation_cost ?? 0);
   const roi = invested > 0 ? (annualCF / invested) * 100 : 0;
   const completeness = dataCompletenessPct(property);
 
