@@ -14,6 +14,7 @@ import {
 import { listEvents, type InvestmentEvent } from "@/features/dashboard/services/events";
 import { listTenants, type Tenant } from "@/features/tenants/services/tenants";
 import { roi as roiFn } from "@/features/analytics/logic/finance";
+import { getExchangeRate } from "@/features/properties/services/rates";
 
 export type PropertyStat = {
   property: Property;
@@ -67,8 +68,21 @@ export async function getDashboard(): Promise<DashboardData> {
     ],
   );
 
+  // Every property keeps its own currency; all totals below are in the base currency (USD).
+  const rates = new Map<string, number>([["USD", 1]]);
+  for (const cur of new Set(properties.map((p) => (p.currency ?? "USD").toUpperCase()))) {
+    if (rates.has(cur)) continue;
+    try {
+      rates.set(cur, await getExchangeRate(cur, "USD"));
+    } catch {
+      // Unknown rate: keep the amount as is rather than dropping the property.
+    }
+  }
+  const rateOfProperty = (p: Property | undefined) =>
+    p ? (rates.get((p.currency ?? "USD").toUpperCase()) ?? 1) : 1;
+
   const totalValue = properties.reduce(
-    (s, p) => s + Number(p.current_value ?? p.purchase_price ?? 0),
+    (s, p) => s + Number(p.current_value ?? p.purchase_price ?? 0) * rateOfProperty(p),
     0,
   );
   const propertyById = new Map(properties.map((p) => [p.id, p] as const));
@@ -83,7 +97,8 @@ export async function getDashboard(): Promise<DashboardData> {
       investedCapital(
         p,
         expenses.filter((e) => e.property_id === p.id),
-      ),
+      ) *
+        rateOfProperty(p),
     0,
   );
 
@@ -100,7 +115,10 @@ export async function getDashboard(): Promise<DashboardData> {
   for (const e of operatingExpenses) {
     const k = monthKey(new Date(e.spent_on));
     const j = idx.get(k);
-    if (j !== undefined) buckets[j].expenses += Number(e.amount);
+    if (j !== undefined) {
+      buckets[j].expenses +=
+        Number(e.amount) * rateOfProperty(propertyById.get(e.property_id ?? ""));
+    }
   }
 
   // Calculate income for buckets per property
@@ -115,7 +133,7 @@ export async function getDashboard(): Promise<DashboardData> {
           return b.key >= start && (!end || b.key <= end);
         });
         if (activePeriod) {
-          b.income += activePeriod.amount;
+          b.income += activePeriod.amount * rateOfProperty(p);
         }
       });
     } else {
@@ -124,7 +142,7 @@ export async function getDashboard(): Promise<DashboardData> {
       for (const i of pIncome) {
         const k = monthKey(new Date(i.received_on));
         const j = idx.get(k);
-        if (j !== undefined) buckets[j].income += Number(i.amount);
+        if (j !== undefined) buckets[j].income += Number(i.amount) * rateOfProperty(p);
       }
     }
   }
@@ -160,20 +178,22 @@ export async function getDashboard(): Promise<DashboardData> {
 
     const divisor = Math.max(1, activeMonths.size);
 
+    const rate = rateOfProperty(p);
     let inc = 0;
     if (rentPeriods.length > 0) {
-      inc = getActiveRent(p);
+      inc = getActiveRent(p) * rate;
     } else {
-      inc = propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor;
+      inc = (propertyRecentIncome.reduce((s, i) => s + Number(i.amount), 0) / divisor) * rate;
     }
 
-    const exp = propertyRecentExpenses.reduce((s, e) => s + Number(e.amount), 0) / divisor;
+    const exp = (propertyRecentExpenses.reduce((s, e) => s + Number(e.amount), 0) / divisor) * rate;
 
     const cf = inc - exp;
-    const invested = investedCapital(
-      p,
-      expenses.filter((e) => e.property_id === p.id),
-    );
+    const invested =
+      investedCapital(
+        p,
+        expenses.filter((e) => e.property_id === p.id),
+      ) * rate;
     const roi = roiFn({ annualNetCashFlow: cf * 12, totalInvested: invested });
     const occupied = p.usage_status ? p.usage_status === "rented" : inc > 0;
     const hasRecentIncome = propertyRecentIncome.length > 0;

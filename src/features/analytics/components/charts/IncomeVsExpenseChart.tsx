@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { useCurrency } from "@/hooks/use-profile";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormat } from "@/hooks/use-money-format";
 import { CHART_TOOLTIP, CHART_GRID, CHART_ANIM } from "./chart-style";
 
 export function IncomeVsExpenseChart({
@@ -18,6 +18,7 @@ export function IncomeVsExpenseChart({
   data: Array<{ month: string; income: number; expenses: number }>;
 }) {
   const currency = useCurrency();
+  const { money } = useMoneyFormat();
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -33,12 +34,12 @@ export function IncomeVsExpenseChart({
           <YAxis
             stroke="var(--color-muted-foreground)"
             tick={{ fontSize: 11 }}
-            tickFormatter={(v) => formatMoney(v, currency, undefined, { notation: "compact" })}
+            tickFormatter={(v) => money(v, currency, undefined, { notation: "compact" })}
             axisLine={false}
             tickLine={false}
             width={60}
           />
-          <Tooltip {...CHART_TOOLTIP} formatter={(v: number) => formatMoney(v, currency)} />
+          <Tooltip {...CHART_TOOLTIP} formatter={(v: number) => money(v, currency)} />
           <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
           <Bar {...CHART_ANIM} dataKey="income" fill="var(--color-chart-1)" radius={[6, 6, 0, 0]} />
           <Bar

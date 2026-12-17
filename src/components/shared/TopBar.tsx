@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { CurrencySwitcher } from "./CurrencySwitcher";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { SearchPalette } from "./SearchPalette";
+import { BalanceToggle } from "./BalanceToggle";
 import { UserMenu } from "./UserMenu";
 
 export function TopBar({
@@ -39,6 +40,7 @@ export function TopBar({
         <div className="hidden sm:block">
           <CurrencySwitcher />
         </div>
+        <BalanceToggle className="surface-card hidden size-11 rounded-xl hover:bg-muted sm:inline-flex" />
         <NotificationsMenu />
         <UserMenu />
       </div>

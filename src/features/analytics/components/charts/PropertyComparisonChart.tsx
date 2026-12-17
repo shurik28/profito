@@ -9,6 +9,8 @@ import {
   Legend,
   ReferenceLine,
 } from "recharts";
+import { HIDDEN_AMOUNT } from "@/hooks/use-hide-balances";
+import { useMoneyFormat } from "@/hooks/use-money-format";
 import { CHART_TOOLTIP, CHART_GRID, CHART_ANIM } from "./chart-style";
 
 export type PropertyComparisonData = {
@@ -19,6 +21,7 @@ export type PropertyComparisonData = {
 };
 
 export function PropertyComparisonChart({ data }: { data: PropertyComparisonData[] }) {
+  const { hidden } = useMoneyFormat();
   return (
     <div className="h-[300px] w-full mt-4">
       <ResponsiveContainer width="100%" height="100%">
@@ -29,6 +32,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
             stroke="var(--color-muted-foreground)"
             tick={{ fontSize: 11 }}
             tickFormatter={(v) => {
+              if (hidden) return "";
               if (Math.abs(v) >= 1000) return `$${(v / 1000).toFixed(0)}k`;
               return `$${v}`;
             }}
@@ -47,7 +51,9 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
           <Tooltip
             {...CHART_TOOLTIP}
             formatter={(v: number, name: string) => [
-              `$${v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+              hidden
+                ? HIDDEN_AMOUNT
+                : `$${v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
               name === "totalReturn"
                 ? "Total Return"
                 : name === "capitalGrowth"
