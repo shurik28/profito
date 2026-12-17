@@ -28,7 +28,7 @@ import { getDashboard } from "@/features/dashboard/services/dashboard";
 import { ASSET_CATEGORIES, type AssetCategoryId } from "@/features/portfolio/categories";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useCurrency } from "@/hooks/use-profile";
-import { formatSignedMoney } from "@/shared/lib/format";
+import { useMoneyFormat } from "@/hooks/use-money-format";
 import { cn } from "@/shared/lib/utils";
 import { useTranslation } from "@/shared/i18n";
 import {
@@ -44,6 +44,7 @@ const FILTERS = ["all", "income", "expense"] as const;
 
 export function HistoryTable() {
   const { t, bcp47 } = useTranslation();
+  const { signed: formatSignedMoney } = useMoneyFormat();
   const profileCurrency = useCurrency();
   const { currency: target } = useDisplayCurrency();
   const qc = useQueryClient();

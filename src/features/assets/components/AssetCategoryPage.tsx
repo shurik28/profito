@@ -31,7 +31,8 @@ import { GrowthCard } from "@/features/portfolio/components/GrowthCard";
 import { useGrowth } from "@/features/portfolio/hooks/use-growth";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
-import { formatMoney, formatPercent } from "@/shared/lib/format";
+import { useMoneyFormat } from "@/hooks/use-money-format";
+import { formatPercent } from "@/shared/lib/format";
 import { formatDate } from "@/shared/i18n/utils";
 import { DISPLAY_CURRENCIES } from "@/hooks/use-display-currency";
 import {
@@ -81,6 +82,7 @@ export function AssetCategoryPage({
   startAdding?: boolean;
 }) {
   const { t, bcp47 } = useTranslation();
+  const { money: formatMoney } = useMoneyFormat();
   const qc = useQueryClient();
   const { summary } = usePortfolio();
   const interestEarned = useGrowth("all").data?.depositInterest ?? 0;
@@ -336,7 +338,7 @@ export function AssetCategoryPage({
                       ? [
                           a.deposit.bank,
                           `${a.deposit.ratePct}%`,
-                          depositLine(a.deposit, t, bcp47, a.currency),
+                          depositLine(a.deposit, t, bcp47, a.currency, formatMoney),
                         ]
                           .filter(Boolean)
                           .join(" · ")
@@ -894,6 +896,7 @@ function depositLine(
   t: (key: never, vars?: Record<string, string | number>) => string,
   locale: string,
   currency: string,
+  formatMoney: (v: number, c: string, l: string) => string,
 ): string | null {
   if (!d.startDate)
     return d.endDate ? t("deposit.until" as never, { date: formatDate(d.endDate, locale) }) : null;

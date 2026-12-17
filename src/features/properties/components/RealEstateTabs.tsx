@@ -6,7 +6,7 @@ const TABS: { url: string; key: TranslationKey }[] = [
   { url: "/properties", key: "re.tab.overview" },
   { url: "/tenants", key: "nav.tenants" },
   { url: "/expenses", key: "nav.cashflow" },
-  { url: "/analytics", key: "nav.analytics" },
+  { url: "/properties/analytics", key: "nav.analytics" },
 ];
 
 /** Section tabs shared by every Real estate page. */

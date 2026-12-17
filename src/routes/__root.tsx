@@ -69,6 +69,18 @@ const themeBootScript = `(() => {
   } catch {}
 })();`;
 
+// A signed-in visitor on "/" is redirected to the app; mark the page early so the landing page
+// is never painted for them (the real session check still runs in the route).
+const sessionHintScript = `(() => {
+  try {
+    if (location.pathname !== '/') return;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^sb-.+-auth-token$/.test(k)) { document.documentElement.setAttribute('data-session', '1'); break; }
+    }
+  } catch {}
+})();`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -127,6 +139,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       { children: themeBootScript },
+      { children: sessionHintScript },
       {
         type: "application/ld+json",
         children: JSON.stringify({

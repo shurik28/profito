@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAssetTotals } from "@/features/assets/services/assets";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { SectionCard } from "@/components/shared/SectionCard";
+import { BalanceToggle } from "@/components/shared/BalanceToggle";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import type { DashboardData } from "@/features/dashboard/services/dashboard";
@@ -27,7 +28,12 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           tone="navy"
           label={t("dash.totalAssets")}
           tooltip={t("dash.totalAssetsTooltip")}
-          value={<AnimatedMoney value={summary.totalValue} />}
+          value={
+            <span className="inline-flex items-center gap-1.5">
+              <AnimatedMoney value={summary.totalValue} />
+              <BalanceToggle />
+            </span>
+          }
           hint={t("cat.assetsAcross", { n: summary.categories.filter((c) => c.count > 0).length })}
         />
         <KpiCard
