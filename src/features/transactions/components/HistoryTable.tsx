@@ -114,6 +114,14 @@ export function HistoryTable() {
     (rows ?? []).some((r) => r.category === c.id),
   );
 
+  const entryTitle = (r: HistoryEntry) => {
+    const what = r.assetName ?? r.label;
+    if (r.txType === "invest_buy") return `${t("hist.buy")} · ${r.label}`;
+    if (r.txType === "invest_sell") return `${t("hist.sell")} · ${r.label}`;
+    if (r.txType === "added") return `${t("hist.added")} · ${what}`;
+    return r.label;
+  };
+
   if (isLoading) return <Skeleton className="h-96 w-full rounded-card" />;
 
   return (
@@ -177,9 +185,10 @@ export function HistoryTable() {
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold capitalize">{r.label}</p>
+                  <p className="truncate text-sm font-semibold capitalize">{entryTitle(r)}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {new Date(r.occurredOn).toLocaleDateString()} · {propertyName(r.propertyId)}
+                    {new Date(r.occurredOn).toLocaleDateString()} ·{" "}
+                    {r.assetName ?? propertyName(r.propertyId)}
                   </p>
                 </div>
                 <span
@@ -208,7 +217,7 @@ export function HistoryTable() {
                     </p>
                   )}
                 </div>
-                {isAdmin && (
+                {isAdmin && r.source !== "assets" && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -218,7 +227,7 @@ export function HistoryTable() {
                     <Pencil className="size-4" />
                   </Button>
                 )}
-                {isAdmin && (
+                {isAdmin && r.source !== "assets" && (
                   <Button
                     variant="ghost"
                     size="icon"

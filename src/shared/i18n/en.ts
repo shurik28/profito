@@ -135,7 +135,7 @@ export const en = {
   "nav.history": "History",
   "dash.descAll": "All your assets in one place.",
   "re.tab.overview": "Overview",
-  "hist.desc": "Every income and expense across your assets.",
+  "hist.desc": "Every income, expense and purchase across all your assets.",
   "hist.filter": "Filter",
   "hist.filter.all": "All",
   "hist.filter.income": "Income",
@@ -1107,4 +1107,7 @@ export const en = {
   "an.topHoldings": "Biggest positions",
   "an.topHoldingsHint": "Where most of your money sits",
   "re.tab.analytics": "Real estate analytics",
+  "hist.buy": "Bought",
+  "hist.sell": "Sold",
+  "hist.added": "Added",
 };

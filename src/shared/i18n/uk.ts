@@ -136,7 +136,7 @@ export const uk: Record<string, string> = {
   "nav.history": "Історія операцій",
   "dash.descAll": "Усі ваші активи в одному місці.",
   "re.tab.overview": "Огляд",
-  "hist.desc": "Усі доходи й витрати по ваших активах.",
+  "hist.desc": "Усі доходи, витрати й покупки по всіх ваших активах.",
   "hist.filter": "Фільтр",
   "hist.filter.all": "Усі",
   "hist.filter.income": "Доходи",
@@ -1111,4 +1111,7 @@ export const uk: Record<string, string> = {
   "an.topHoldings": "Найбільші позиції",
   "an.topHoldingsHint": "Де зосереджена більшість ваших коштів",
   "re.tab.analytics": "Аналітика нерухомості",
+  "hist.buy": "Куплено",
+  "hist.sell": "Продано",
+  "hist.added": "Додано",
 };
