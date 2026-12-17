@@ -31,7 +31,9 @@ import { GrowthCard } from "@/features/portfolio/components/GrowthCard";
 import { useGrowth } from "@/features/portfolio/hooks/use-growth";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
-import { formatMoney, formatPercent } from "@/shared/lib/format";
+import { useDisplayMoney } from "@/hooks/use-display-money";
+import { useMoneyFormat } from "@/hooks/use-money-format";
+import { formatPercent } from "@/shared/lib/format";
 import { formatDate } from "@/shared/i18n/utils";
 import { DISPLAY_CURRENCIES } from "@/hooks/use-display-currency";
 import {
@@ -112,6 +114,9 @@ export function AssetCategoryPage({
   const [addingEarn, setAddingEarn] = useState(false);
   const [sourceFilter, setSourceFilter] = useState("");
   const all = listQ.data ?? [];
+  // Values are stored in each asset's own currency; show them in the chosen display currency.
+  const { format: formatMoney, wanted } = useDisplayMoney(all.map((a) => a.currency));
+  const { money: ownMoney } = useMoneyFormat();
   const earnQ = useQuery({
     queryKey: ["earn"],
     queryFn: listEarnPositions,
@@ -336,7 +341,7 @@ export function AssetCategoryPage({
                       ? [
                           a.deposit.bank,
                           `${a.deposit.ratePct}%`,
-                          depositLine(a.deposit, t, bcp47, a.currency),
+                          depositLine(a.deposit, t, bcp47, a.currency, formatMoney),
                         ]
                           .filter(Boolean)
                           .join(" · ")
@@ -348,6 +353,11 @@ export function AssetCategoryPage({
                 </div>
                 <p className="text-right text-base font-semibold tabular-nums">
                   {a.value == null ? "—" : formatMoney(a.value, a.currency, bcp47)}
+                  {a.value != null && a.currency.toUpperCase() !== wanted && (
+                    <span className="block text-[11px] font-normal text-muted-foreground">
+                      {ownMoney(a.value, a.currency, bcp47)}
+                    </span>
+                  )}
                 </p>
                 <Button
                   variant="ghost"
@@ -894,6 +904,7 @@ function depositLine(
   t: (key: never, vars?: Record<string, string | number>) => string,
   locale: string,
   currency: string,
+  formatMoney: (v: number, c: string, l: string) => string,
 ): string | null {
   if (!d.startDate)
     return d.endDate ? t("deposit.until" as never, { date: formatDate(d.endDate, locale) }) : null;

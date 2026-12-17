@@ -101,7 +101,7 @@ const itemClass = cn(
   "relative z-10 rounded-xl font-semibold text-sidebar-foreground/80 transition-[width,height,padding,color]",
   SYNC,
   "group-data-[collapsible=icon]:!p-[7px]",
-  "data-[active=true]:bg-transparent data-[active=true]:text-primary-foreground",
+  "data-[active=true]:bg-transparent data-[active=true]:text-primary",
 );
 
 function NavLink({ item, path, label }: { item: NavItem; path: string; label: string }) {
@@ -143,13 +143,18 @@ function Collapse({
 }
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const path = useRouterState({ select: (r) => r.location.pathname });
   const { t } = useTranslation();
   const { summary } = usePortfolio();
   const [assetsOpen, setAssetsOpen] = useState(true);
   const { navRef, box, glide, pillKey } = useActivePill(path, `${collapsed}-${assetsOpen}`);
+
+  // On phones the menu is a sheet: close it as soon as a destination is chosen.
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [path, isMobile, setOpenMobile]);
 
   const isActive = (url: string) => path === url || path.startsWith(url + "/");
   // Real estate owns its tabs: properties, tenants, cash flow, analytics.
@@ -176,7 +181,7 @@ export function AppSidebar() {
                 key={pillKey}
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute z-0 animate-pill-in rounded-xl bg-linear-to-br from-primary to-[color-mix(in_oklab,var(--primary)_80%,var(--navy))] shadow-[0_10px_22px_-12px_color-mix(in_oklab,var(--primary)_80%,transparent)]",
+                  "pointer-events-none absolute z-0 animate-pill-in rounded-xl bg-primary/12 ring-1 ring-primary/15 ring-inset",
                   glide &&
                     "transition-[top,left,width,height,opacity] duration-[300ms] ease-(--ease-out)",
                 )}
@@ -244,7 +249,7 @@ export function AppSidebar() {
                                 "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                                 "group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:!p-[7px]",
                                 active
-                                  ? "text-primary-foreground"
+                                  ? "text-primary"
                                   : "text-sidebar-foreground/75 hover:bg-sidebar-accent",
                               )}
                             >

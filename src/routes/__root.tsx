@@ -34,7 +34,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   return (
@@ -66,6 +66,18 @@ const themeBootScript = `(() => {
     const t = localStorage.getItem('profito.theme');
     const d = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (d) document.documentElement.classList.add('dark');
+  } catch {}
+})();`;
+
+// A signed-in visitor on "/" is redirected to the app; mark the page early so the landing page
+// is never painted for them (the real session check still runs in the route).
+const sessionHintScript = `(() => {
+  try {
+    if (location.pathname !== '/') return;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^sb-.+-auth-token$/.test(k)) { document.documentElement.setAttribute('data-session', '1'); break; }
+    }
   } catch {}
 })();`;
 
@@ -127,6 +139,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       { children: themeBootScript },
+      { children: sessionHintScript },
       {
         type: "application/ld+json",
         children: JSON.stringify({

@@ -1,5 +1,17 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Settings, User, Moon, Sun, Globe, Check, ChevronDown, Coins } from "lucide-react";
+import {
+  LogOut,
+  Settings,
+  User,
+  Moon,
+  Sun,
+  Globe,
+  Check,
+  ChevronDown,
+  Coins,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +27,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/shared/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
+import { useHideBalances } from "@/hooks/use-hide-balances";
 import { useTheme } from "@/hooks/use-theme";
 import { DISPLAY_CURRENCIES, useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useTranslation, type Locale } from "@/shared/i18n";
@@ -26,6 +39,7 @@ export function UserMenu() {
   const { theme, toggle } = useTheme();
   const { t, locale, setLocale } = useTranslation();
   const { currency, setCurrency } = useDisplayCurrency();
+  const { hidden, toggle: toggleBalances } = useHideBalances();
 
   const initial = (profile?.full_name ?? "U").trim().charAt(0).toUpperCase();
 
@@ -112,6 +126,15 @@ export function UserMenu() {
               ))}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuItem
+            onSelect={(e) => {
+              e.preventDefault();
+              toggleBalances();
+            }}
+          >
+            {hidden ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}
+            {hidden ? t("balances.show") : t("balances.hide")}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={toggle} className="sm:hidden">
             {theme === "dark" ? <Sun className="mr-2 size-4" /> : <Moon className="mr-2 size-4" />}
             {t("menu.toggleTheme")}

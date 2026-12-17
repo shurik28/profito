@@ -25,9 +25,10 @@ export const TENANTS_ITEM: NavItem = { url: "/tenants", icon: Users, key: "nav.t
 export const REAL_ESTATE_TABS: NavItem[] = [
   TENANTS_ITEM,
   { url: "/expenses", icon: Receipt, key: "nav.cashflow" },
-  { url: "/analytics", icon: LineChart, key: "nav.analytics" },
+  { url: "/properties/analytics", icon: LineChart, key: "re.tab.analytics" },
 ];
 export const MAIN_ITEMS: NavItem[] = [
+  { url: "/analytics", icon: LineChart, key: "nav.analytics" },
   { url: "/history", icon: History, key: "nav.history" },
   { url: "/calculator", icon: Calculator, key: "nav.calculator" },
   { url: "/settings", icon: Settings, key: "nav.settings" },

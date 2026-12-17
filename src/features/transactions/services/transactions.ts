@@ -2,6 +2,7 @@ import { supabase } from "@/shared/supabase/client";
 import { listExpenses, deleteExpense } from "@/features/expenses/services/expenses";
 import { listIncome, deleteIncome } from "@/features/expenses/services/income";
 import { getExchangeRate } from "@/features/properties/services/rates";
+import { CATEGORY_GROUP } from "@/features/assets/services/assets";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
 
 export type HistoryKind = "income" | "expense";
@@ -18,9 +19,13 @@ export type HistoryEntry = {
   /** Free-form label such as "repairs" or "rent". */
   label: string;
   propertyId: string | null;
+  /** Name of the asset (property, coin, deposit...) the row belongs to. */
+  assetName: string | null;
+  /** Raw transaction type, e.g. invest_buy; null for legacy income and expense rows. */
+  txType: string | null;
   notes: string | null;
-  /** Which table the row lives in, so edits and deletes can reach it. */
-  source: "expenses" | "income" | "transactions";
+  /** Which table the row lives in, so edits and deletes can reach it. `assets` rows are read-only. */
+  source: "expenses" | "income" | "transactions" | "assets";
 };
 
 type HistoryRow = {
@@ -32,7 +37,7 @@ type HistoryRow = {
   category: string | null;
   notes: string | null;
   asset_id: string | null;
-  source_table: HistoryEntry["source"];
+  source_table: Exclude<HistoryEntry["source"], "assets">;
 };
 
 type UntypedClient = {
@@ -62,8 +67,8 @@ export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
     .from("v_transaction_history")
     .select("id,type,amount,currency,occurred_on,category,notes,asset_id,source_table")
     .order("occurred_on", { ascending: false });
-  if (error) return listLegacyHistory(recordedIn);
-  return (data ?? []).map<HistoryEntry>((r) => ({
+  if (error) return withAssets(await listLegacyHistory(recordedIn), recordedIn);
+  const rows = (data ?? []).map<HistoryEntry>((r) => ({
     id: r.id,
     kind: TX_INCOME.has(r.type) ? "income" : "expense",
     occurredOn: r.occurred_on,
@@ -72,9 +77,76 @@ export async function listHistory(recordedIn = "USD"): Promise<HistoryEntry[]> {
     category: "real_estate",
     label: r.category ?? r.type,
     propertyId: r.asset_id,
+    assetName: null,
+    txType: r.source_table === "transactions" ? r.type : null,
     notes: r.notes,
     source: r.source_table,
   }));
+  return withAssets(rows, recordedIn);
+}
+
+type AssetRow = {
+  id: string;
+  name: string;
+  currency: string | null;
+  cost_basis: number | null;
+  acquired_on: string | null;
+  created_at: string;
+  type: { group: string } | null;
+};
+
+/**
+ * Adds the other sections to the history: names and sections for trades that point at an asset,
+ * and an "added" entry for every asset that has no recorded purchase (those added by hand).
+ */
+async function withAssets(rows: HistoryEntry[], recordedIn: string): Promise<HistoryEntry[]> {
+  // The registry tables are not in the generated Supabase types yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reg = supabase as any;
+  const { data, error } = await reg
+    .from("assets")
+    .select("id,name,currency,cost_basis,acquired_on,created_at,type:asset_types(group)")
+    .neq("status", "archived");
+  if (error) return rows;
+  const assets = (data ?? []) as AssetRow[];
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  const categoryOf = (group: string | undefined): AssetCategoryId | null =>
+    (Object.keys(CATEGORY_GROUP) as Array<keyof typeof CATEGORY_GROUP>).find(
+      (k) => CATEGORY_GROUP[k] === group,
+    ) ?? null;
+
+  const withBought = new Set<string>();
+  const out = rows.map((r) => {
+    const a = r.source === "transactions" && r.propertyId ? byId.get(r.propertyId) : undefined;
+    if (!a) return r;
+    withBought.add(a.id);
+    return {
+      ...r,
+      category: categoryOf(a.type?.group) ?? r.category,
+      assetName: a.name,
+      propertyId: null,
+    };
+  });
+
+  for (const a of assets) {
+    const category = categoryOf(a.type?.group);
+    if (!category || withBought.has(a.id) || !(Number(a.cost_basis) > 0)) continue;
+    out.push({
+      id: a.id,
+      kind: "expense",
+      occurredOn: (a.acquired_on ?? a.created_at).slice(0, 10),
+      amount: Number(a.cost_basis),
+      currency: a.currency ?? recordedIn,
+      category,
+      label: a.name,
+      propertyId: null,
+      assetName: a.name,
+      txType: "added",
+      notes: null,
+      source: "assets",
+    });
+  }
+  return out.sort((x, y) => y.occurredOn.localeCompare(x.occurredOn));
 }
 
 async function listLegacyHistory(recordedIn: string): Promise<HistoryEntry[]> {
@@ -89,6 +161,8 @@ async function listLegacyHistory(recordedIn: string): Promise<HistoryEntry[]> {
       category: "real_estate",
       label: String(e.category),
       propertyId: e.property_id ?? null,
+      assetName: null,
+      txType: null,
       notes: e.notes ?? null,
       source: "expenses",
     })),
@@ -101,6 +175,8 @@ async function listLegacyHistory(recordedIn: string): Promise<HistoryEntry[]> {
       category: "real_estate",
       label: String((i as { source?: string }).source ?? "rent"),
       propertyId: i.property_id ?? null,
+      assetName: null,
+      txType: null,
       notes: (i as { notes?: string | null }).notes ?? null,
       source: "income",
     })),
@@ -111,6 +187,7 @@ async function listLegacyHistory(recordedIn: string): Promise<HistoryEntry[]> {
 export async function deleteHistoryEntry(entry: Pick<HistoryEntry, "id" | "source">) {
   if (entry.source === "expenses") return deleteExpense(entry.id);
   if (entry.source === "income") return deleteIncome(entry.id);
+  if (entry.source === "assets") throw new Error("Archive this asset in its section instead.");
   const { error } = await db.from("transactions").delete().eq("id", entry.id);
   if (error) throw error;
 }
@@ -122,6 +199,7 @@ export async function updateHistoryEntry(
   entry: Pick<HistoryEntry, "id" | "source">,
   edit: HistoryEdit,
 ) {
+  if (entry.source === "assets") throw new Error("Change this asset in its section instead.");
   const values: Record<string, unknown> =
     entry.source === "expenses"
       ? { amount: edit.amount, spent_on: edit.occurredOn, notes: edit.notes }

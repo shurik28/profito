@@ -1,5 +1,6 @@
 import { formatMoney, formatSignedMoney } from "@/shared/lib/format";
 import { useFx } from "@/hooks/use-fx";
+import { HIDDEN_AMOUNT, useHideBalances } from "@/hooks/use-hide-balances";
 import { useTranslation } from "@/shared/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -17,15 +18,18 @@ export function Money({
   const { currency, convert } = useFx();
   const shown = convert(value);
   const { bcp47 } = useTranslation();
-  const text = signed
-    ? formatSignedMoney(shown, currency, bcp47)
-    : formatMoney(shown, currency, bcp47);
+  const { hidden } = useHideBalances();
+  const text = hidden
+    ? HIDDEN_AMOUNT
+    : signed
+      ? formatSignedMoney(shown, currency, bcp47)
+      : formatMoney(shown, currency, bcp47);
   return (
     <span
       className={cn(
         "tabular-nums",
-        signed && value < 0 && "text-destructive",
-        signed && value > 0 && "text-success",
+        !hidden && signed && value < 0 && "text-destructive",
+        !hidden && signed && value > 0 && "text-success",
         muted && "text-muted-foreground",
         className,
       )}

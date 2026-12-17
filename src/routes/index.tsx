@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { ArrowRight, LineChart, Receipt, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -42,8 +43,32 @@ function LandingPage() {
     { icon: LineChart, title: t("landing.feature3.title"), body: t("landing.feature3.body") },
   ];
 
+  // A stale hint (signed out or expired session) must not leave the loader up forever.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) document.documentElement.removeAttribute("data-session");
+    });
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <>
+      {/* Shown instead of the landing page while a signed-in visitor is sent to the app. */}
+      <div className="session-loader fixed inset-0 items-center justify-center bg-background">
+        <div className="size-6 animate-spin rounded-full border-2 border-muted border-t-primary" />
+      </div>
+      <LandingContent features={features} />
+    </>
+  );
+}
+
+function LandingContent({
+  features,
+}: {
+  features: { icon: typeof Wallet; title: string; body: string }[];
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="landing-root min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <span className="text-lg font-semibold tracking-tight">Profito</span>
         <div className="flex items-center gap-2">

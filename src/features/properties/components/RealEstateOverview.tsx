@@ -325,7 +325,7 @@ export function SinglePropertyDashboard({ data }: { data: DashboardData }) {
             variant="secondary"
             className="shrink-0 rounded-xl h-8 text-xs px-3"
           >
-            <Link to="/analytics">{t("dash.explorePremium")}</Link>
+            <Link to="/properties/analytics">{t("dash.explorePremium")}</Link>
           </Button>
         </div>
       </div>

@@ -381,3 +381,14 @@
 .dark input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }
+
+/* Signed-in visitors on "/" get a loader, not a flash of the landing page (see sessionHintScript). */
+.session-loader {
+  display: none;
+}
+html[data-session] .session-loader {
+  display: flex;
+}
+html[data-session] .landing-root {
+  display: none;
+}

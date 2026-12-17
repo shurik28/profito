@@ -1,3 +1,4 @@
+import { HIDDEN_AMOUNT, useHideBalances } from "@/hooks/use-hide-balances";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -529,18 +530,21 @@ function PropertyDetailPage() {
   }, [expensesQ.data]);
 
   // Computes premium conversational insights comparing property to portfolio averages and historical months
+  const { hidden: balancesHidden } = useHideBalances();
   const intelligenceInsights = useMemo(() => {
     if (!property) return [];
+    const shownAmount = (n: number) =>
+      balancesHidden ? HIDDEN_AMOUNT : `$${Math.round(n).toLocaleString()}`;
     const list: string[] = [];
 
     // Insight 1: Cash flow performance
     if (stats.cashFlow > 0) {
       list.push(
-        `This property generated a net positive +$${Math.round(stats.cashFlow).toLocaleString()} in profit this month.`,
+        `This property generated a net positive +${shownAmount(stats.cashFlow)} in profit this month.`,
       );
     } else if (stats.cashFlow < 0) {
       list.push(
-        `This property registered a temporary deficit of -$${Math.abs(Math.round(stats.cashFlow)).toLocaleString()} due to recent maintenance outlays.`,
+        `This property registered a temporary deficit of -${shownAmount(Math.abs(stats.cashFlow))} due to recent maintenance outlays.`,
       );
     }
 
@@ -594,7 +598,7 @@ function PropertyDetailPage() {
     }
 
     return list;
-  }, [property, stats, expensesQ.data, dashboardQ.data, roi]);
+  }, [property, stats, expensesQ.data, dashboardQ.data, roi, balancesHidden]);
 
   return (
     <>
