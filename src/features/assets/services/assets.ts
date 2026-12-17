@@ -40,6 +40,8 @@ export type AssetItem = {
   quantity: number | null;
   cryptoClass: CryptoClass | null;
   deposit: DepositInfo | null;
+  /** Where it is kept (exchange, service, wallet). */
+  source: string | null;
 };
 
 export type DepositInfo = {
@@ -109,8 +111,21 @@ export async function listAssetsByCategory(
     }
   }
 
+  // Optional column: ignore the error until the migration is applied.
+  const sources = new Map<string, string>();
+  const { data: srcRows, error: srcErr } = await db
+    .from("assets")
+    .select("id,storage_source")
+    .in("id", ids);
+  if (!srcErr) {
+    for (const r of (srcRows ?? []) as Array<{ id: string; storage_source: string | null }>) {
+      if (r.storage_source) sources.set(r.id, r.storage_source);
+    }
+  }
+
   return rows.map((r) => ({
     id: r.asset_id,
+    source: sources.get(r.asset_id) ?? null,
     name: r.name,
     typeKey: r.type_key,
     currency: r.value_currency ?? "USD",
@@ -134,6 +149,8 @@ export type NewAssetInput = {
   /** Optional, for stocks and crypto. */
   symbol?: string;
   quantity?: number;
+  /** Where it is kept: exchange, service, wallet. */
+  source?: string;
   /** Crypto only. */
   cryptoClass?: CryptoClass;
   /** Deposits only. */
@@ -159,6 +176,7 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
       name: input.name,
       currency: input.currency,
       cost_basis: input.value,
+      ...(input.source?.trim() ? { storage_source: input.source.trim() } : {}),
     })
     .select("id")
     .single();
@@ -213,6 +231,15 @@ export async function updateAssetValue(assetId: string, value: number, currency:
     currency,
     source: "user_provided",
   });
+  if (error) throw error;
+}
+
+/** Sets where an asset is kept. Needs the storage_source column. */
+export async function updateAssetSource(assetId: string, source: string) {
+  const { error } = await db
+    .from("assets")
+    .update({ storage_source: source.trim() || null })
+    .eq("id", assetId);
   if (error) throw error;
 }
 
@@ -302,6 +329,7 @@ export type NewEarnInput = {
   kind: EarnKind;
   platform?: string;
   apyPct: number;
+  startDate?: string;
   endDate?: string;
 };
 
@@ -315,6 +343,7 @@ export async function addEarnPosition(input: NewEarnInput) {
     kind: input.kind,
     platform: input.platform?.trim() || null,
     apy_pct: input.apyPct,
+    ...(input.startDate ? { start_date: input.startDate } : {}),
     end_date: input.endDate || null,
   });
   if (error) throw error;

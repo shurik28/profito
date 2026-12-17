@@ -34,6 +34,7 @@ import {
 import { type Income } from "@/features/expenses/services/income";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { useGrowth } from "@/features/portfolio/hooks/use-growth";
 import { useTranslation, t } from "@/shared/i18n";
 
 function StoryCard({
@@ -219,6 +220,7 @@ function QuickPhotoDialog({
 }
 
 export function SinglePropertyDashboard({ data }: { data: DashboardData }) {
+  const rentEarned = useGrowth("all").data?.rentEarned ?? 0;
   const { t } = useTranslation();
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -447,7 +449,19 @@ export function SinglePropertyDashboard({ data }: { data: DashboardData }) {
 
       {/* 2. Key Metrics Row */}
       <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Monthly Income" value={<Money value={inc} />} hint={t("dash.fromActive")} />
+        <KpiCard
+          label="Monthly Income"
+          value={<Money value={inc} />}
+          hint={
+            rentEarned > 0 ? (
+              <>
+                {t("growth.rent")}: <Money value={rentEarned} />
+              </>
+            ) : (
+              t("dash.fromActive")
+            )
+          }
+        />
         <KpiCard
           label="Monthly Expenses"
           value={<Money value={exp} />}

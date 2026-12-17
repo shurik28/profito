@@ -79,6 +79,8 @@ export type Property = BaseProperty & PropertyExtras;
 export type PropertyInsert = BaseInsert & Partial<PropertyExtras>;
 export const MAX_PROPERTY_PHOTO_BYTES = 1024 * 1024;
 
+const NOT_HANDED_OVER: ReadonlyArray<string> = ["renovating", "not_ready"];
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapProperty(row: any): Property {
   if (!row) return row;
@@ -99,6 +101,21 @@ export function mapProperty(row: any): Property {
     }
   } catch {
     // ignore
+  }
+
+  // A property that is not ready yet cannot have rented out. A single open period equal to the
+  // estimated rent was created from the estimate by the add form, so it is not rental history.
+  if (
+    NOT_HANDED_OVER.includes(row.usage_status) &&
+    rental_periods.length === 1 &&
+    !rental_periods[0].endDate &&
+    Number(rental_periods[0].amount) === Number(row.estimated_monthly_rent)
+  ) {
+    rental_periods = [];
+    const meta = parseMetadata(row.metadata);
+    delete meta.rentPeriods;
+    delete meta.rental_periods;
+    row = { ...row, metadata: meta };
   }
 
   // Display only the latest value if history exists

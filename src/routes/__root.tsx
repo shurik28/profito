@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/shared/supabase/client";
 import { useTranslation } from "@/shared/i18n";
+import { registerServiceWorker } from "@/shared/pwa/register";
 import appCss from "../styles.css?url";
 import faviconAsset from "@/assets/favicon.ico.asset.json";
 import logoAsset from "@/assets/profito-logo.svg.asset.json";
@@ -72,7 +73,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#EEF4F1" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Profito" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "format-detection", content: "telephone=no" },
       { title: "Profito — Real estate investment intelligence" },
       {
         name: "description",
@@ -115,7 +122,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/x-icon", href: faviconAsset.url },
       { rel: "shortcut icon", type: "image/x-icon", href: faviconAsset.url },
-      { rel: "apple-touch-icon", href: logoAsset.url },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
     scripts: [
       { children: themeBootScript },
@@ -169,6 +177,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
 
   useEffect(() => {
     const {

@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { getAssetTotals } from "@/features/assets/services/assets";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
@@ -9,15 +11,18 @@ import { summarizePortfolio } from "../services/portfolio";
 import { SortableGrid } from "@/components/shared/SortableGrid";
 import { AllocationDonut } from "./AllocationDonut";
 import { CategoryCard } from "./CategoryCard";
+import { GrowthCard } from "./GrowthCard";
 
 /** Global view across every asset category. */
 export function PortfolioOverview({ data }: { data: DashboardData }) {
   const { t } = useTranslation();
-  const summary = summarizePortfolio(data);
+  // Every category, not only real estate: the registry totals feed the figures and the donut.
+  const assets = useQuery({ queryKey: ["asset-totals"], queryFn: getAssetTotals });
+  const summary = summarizePortfolio(data, assets.data);
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 sm:gap-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <KpiCard
           tone="navy"
           label={t("dash.totalAssets")}
@@ -32,6 +37,7 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           value={<AnimatedMoney value={summary.monthlyCashFlow} signed />}
           hint={t("dash.allCategories")}
         />
+        <GrowthCard className="col-span-2 lg:col-span-1" />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">

@@ -42,10 +42,13 @@ function serveStatic(req, res, filePath) {
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
     ".txt": "text/plain",
+    ".webmanifest": "application/manifest+json",
   };
   if (mimeTypes[ext]) {
     res.setHeader("Content-Type", mimeTypes[ext]);
   }
+  // Service worker must be revalidated so updates roll out.
+  if (filePath.endsWith("sw.js")) res.setHeader("Cache-Control", "no-cache");
   createReadStream(filePath).pipe(res);
   return true;
 }
