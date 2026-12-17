@@ -26,6 +26,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPropertiesRouteImport } from './routes/_authenticated/properties'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTenantsRouteImport } from './routes/_authenticated/tenants'
+import { Route as AuthenticatedAssetsIndexRouteImport } from './routes/_authenticated/assets.index'
 import { Route as AuthenticatedAssetsCategoryRouteImport } from './routes/_authenticated/assets.$category'
 import { Route as AuthenticatedPropertiesIndexRouteImport } from './routes/_authenticated/properties.index'
 import { Route as AuthenticatedPropertiesPropertyIdRouteImport } from './routes/_authenticated/properties.$propertyId'
@@ -116,6 +117,12 @@ const AuthenticatedTenantsRoute = AuthenticatedTenantsRouteImport.update({
   path: '/tenants',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAssetsIndexRoute =
+  AuthenticatedAssetsIndexRouteImport.update({
+    id: '/assets/',
+    path: '/assets/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedAssetsCategoryRoute =
   AuthenticatedAssetsCategoryRouteImport.update({
     id: '/assets/$category',
@@ -166,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/tenants': typeof AuthenticatedTenantsRouteWithChildren
   '/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/assets/': typeof AuthenticatedAssetsIndexRoute
   '/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/tenants/': typeof AuthenticatedTenantsIndexRoute
   '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
@@ -187,6 +195,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/assets': typeof AuthenticatedAssetsIndexRoute
   '/properties': typeof AuthenticatedPropertiesIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
@@ -212,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated/tenants': typeof AuthenticatedTenantsRouteWithChildren
   '/_authenticated/assets/$category': typeof AuthenticatedAssetsCategoryRoute
   '/_authenticated/properties/$propertyId': typeof AuthenticatedPropertiesPropertyIdRouteWithChildren
+  '/_authenticated/assets/': typeof AuthenticatedAssetsIndexRoute
   '/_authenticated/properties/': typeof AuthenticatedPropertiesIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
   '/_authenticated/properties/$propertyId/analytics': typeof AuthenticatedPropertiesPropertyIdAnalyticsRoute
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/tenants'
     | '/assets/$category'
     | '/properties/$propertyId'
+    | '/assets/'
     | '/properties/'
     | '/tenants/'
     | '/properties/$propertyId/analytics'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/assets/$category'
     | '/properties/$propertyId'
+    | '/assets'
     | '/properties'
     | '/tenants'
     | '/properties/$propertyId/analytics'
@@ -282,6 +294,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tenants'
     | '/_authenticated/assets/$category'
     | '/_authenticated/properties/$propertyId'
+    | '/_authenticated/assets/'
     | '/_authenticated/properties/'
     | '/_authenticated/tenants/'
     | '/_authenticated/properties/$propertyId/analytics'
@@ -419,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTenantsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/assets/': {
+      id: '/_authenticated/assets/'
+      path: '/assets'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AuthenticatedAssetsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/assets/$category': {
       id: '/_authenticated/assets/$category'
       path: '/assets/$category'
@@ -511,6 +531,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTenantsRoute: typeof AuthenticatedTenantsRouteWithChildren
   AuthenticatedAssetsCategoryRoute: typeof AuthenticatedAssetsCategoryRoute
+  AuthenticatedAssetsIndexRoute: typeof AuthenticatedAssetsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -524,6 +545,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTenantsRoute: AuthenticatedTenantsRouteWithChildren,
   AuthenticatedAssetsCategoryRoute: AuthenticatedAssetsCategoryRoute,
+  AuthenticatedAssetsIndexRoute: AuthenticatedAssetsIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
