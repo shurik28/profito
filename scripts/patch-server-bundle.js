@@ -94,7 +94,7 @@ http.createServer(async (req, res) => {
   });
 
   try {
-    const webResponse = await server.fetch(webRequest);
+    const webResponse = await (typeof server !== "undefined" ? server : server_default).fetch(webRequest);
 
     res.statusCode = webResponse.status;
     res.statusMessage = webResponse.statusText;
