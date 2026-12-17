@@ -31,6 +31,7 @@ import { GrowthCard } from "@/features/portfolio/components/GrowthCard";
 import { useGrowth } from "@/features/portfolio/hooks/use-growth";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { useTranslation } from "@/shared/i18n";
+import { useDisplayMoney } from "@/hooks/use-display-money";
 import { useMoneyFormat } from "@/hooks/use-money-format";
 import { formatPercent } from "@/shared/lib/format";
 import { formatDate } from "@/shared/i18n/utils";
@@ -82,7 +83,6 @@ export function AssetCategoryPage({
   startAdding?: boolean;
 }) {
   const { t, bcp47 } = useTranslation();
-  const { money: formatMoney } = useMoneyFormat();
   const qc = useQueryClient();
   const { summary } = usePortfolio();
   const interestEarned = useGrowth("all").data?.depositInterest ?? 0;
@@ -114,6 +114,9 @@ export function AssetCategoryPage({
   const [addingEarn, setAddingEarn] = useState(false);
   const [sourceFilter, setSourceFilter] = useState("");
   const all = listQ.data ?? [];
+  // Values are stored in each asset's own currency; show them in the chosen display currency.
+  const { format: formatMoney, wanted } = useDisplayMoney(all.map((a) => a.currency));
+  const { money: ownMoney } = useMoneyFormat();
   const earnQ = useQuery({
     queryKey: ["earn"],
     queryFn: listEarnPositions,
@@ -350,6 +353,11 @@ export function AssetCategoryPage({
                 </div>
                 <p className="text-right text-base font-semibold tabular-nums">
                   {a.value == null ? "—" : formatMoney(a.value, a.currency, bcp47)}
+                  {a.value != null && a.currency.toUpperCase() !== wanted && (
+                    <span className="block text-[11px] font-normal text-muted-foreground">
+                      {ownMoney(a.value, a.currency, bcp47)}
+                    </span>
+                  )}
                 </p>
                 <Button
                   variant="ghost"
