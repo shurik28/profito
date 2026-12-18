@@ -32,6 +32,7 @@ import { useMemo, useState } from "react";
 
 import { TopBar } from "@/components/shared/TopBar";
 import { SectionCard } from "@/components/shared/SectionCard";
+import { RentToCardSetting } from "@/features/rent/components/RentToCardSetting";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { Money } from "@/components/shared/Money";
 import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
@@ -1037,6 +1038,8 @@ function PropertyDetailPage() {
                 </div>
               </div>
             </div>
+
+            <RentToCardSetting propertyId={propertyId} />
 
             {/* 2. CAPITAL GROWTH */}
             <div className="space-y-4 mt-8">

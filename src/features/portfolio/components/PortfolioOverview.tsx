@@ -11,6 +11,7 @@ import { summarizePortfolio } from "../services/portfolio";
 import { SortableGrid } from "@/components/shared/SortableGrid";
 import { AllocationDonut } from "./AllocationDonut";
 import { CategoryCard } from "./CategoryCard";
+import { RentDueCard } from "@/features/rent/components/RentDueCard";
 import { GrowthCard } from "./GrowthCard";
 
 /** Global view across every asset category. */
@@ -39,6 +40,8 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
         />
         <GrowthCard className="col-span-2 lg:col-span-1" />
       </section>
+
+      <RentDueCard />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <SectionCard
