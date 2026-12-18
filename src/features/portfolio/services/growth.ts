@@ -15,6 +15,7 @@ import {
   type GrowthPeriod,
   type ValuePoint,
 } from "@/features/analytics/logic/growth";
+import { listCreditedRent } from "@/features/rent/services/rent";
 import { accruedInterest } from "@/features/assets/logic/deposit";
 import type { DepositCapitalization } from "@/features/assets/logic/deposit";
 import { CATEGORY_GROUP } from "@/features/assets/services/assets";
@@ -94,6 +95,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     db.from("asset_valuations").select("asset_id,value,currency,as_of"),
     db.from("deposit_details").select("*"),
   ]);
+  const credited = await listCreditedRent();
   if (assetsRes.error) throw assetsRes.error;
   if (valsRes.error) throw valsRes.error;
 
@@ -219,6 +221,10 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     const flows: Flow[] = basis
       ? [{ date: (a.acquired_on ?? a.created_at).slice(0, 10), amount: basis }]
       : [];
+    // Rent credited to this card is a top-up (the rent itself is counted under real estate).
+    for (const c of credited) {
+      if (c.assetId === a.id) flows.push({ date: c.date, amount: c.amount });
+    }
     let inc = 0;
     const dep = deposits.get(a.id);
     if (cat === "deposits" && dep) {
