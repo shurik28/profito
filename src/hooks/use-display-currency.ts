@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type DisplayCurrency = "USD" | "EUR" | "ISK";
-export const DISPLAY_CURRENCIES: DisplayCurrency[] = ["USD", "EUR", "ISK"];
+export const DISPLAY_CURRENCIES = ["USD", "EUR", "ISK", "UAH", "GBP", "PLN"] as const;
+export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number];
 
 const KEY = "profito.displayCurrency";
 const EVENT = "profito:displayCurrency";
 
 function readStored(): DisplayCurrency | null {
   const stored = window.localStorage.getItem(KEY);
-  return stored === "USD" || stored === "EUR" || stored === "ISK" ? stored : null;
+  return (DISPLAY_CURRENCIES as readonly string[]).includes(stored ?? "")
+    ? (stored as DisplayCurrency)
+    : null;
 }
 
 /**
