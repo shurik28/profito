@@ -22,10 +22,8 @@ export const Route = createFileRoute("/")({
         content:
           "Track portfolio value, cash flow, ROI and expenses across every property with Profito.",
       },
-      { property: "og:url", content: "https://profito.lovable.app/" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://profito.lovable.app/" }],
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;

@@ -32,10 +32,8 @@ export const Route = createFileRoute("/signup")({
         property: "og:description",
         content: "Start tracking your property portfolio with Profito in minutes.",
       },
-      { property: "og:url", content: "https://profito.lovable.app/signup" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://profito.lovable.app/signup" }],
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
