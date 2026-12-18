@@ -22,7 +22,15 @@ const IDS: Record<string, string> = {
 
 const COOLDOWN_HOURS = 6;
 
-Deno.serve(async () => {
+
+// Only the scheduler may call this function: it must send the shared secret.
+function isAuthorized(req: Request): boolean {
+  const secret = Deno.env.get("CRON_SECRET");
+  return !!secret && req.headers.get("x-cron-secret") === secret;
+}
+
+Deno.serve(async (req: Request) => {
+  if (!isAuthorized(req)) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
   // Throttle: the job runs daily, so repeated calls inside a few hours do nothing.
   const since = new Date(Date.now() - COOLDOWN_HOURS * 3_600_000).toISOString();
   const { data: recent } = await admin

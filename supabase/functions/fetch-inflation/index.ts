@@ -287,7 +287,15 @@ async function fetchInflationForCountry(
 // ──────────────────────────────────────────────────────────────
 // Main handler
 // ──────────────────────────────────────────────────────────────
+
+// Only the scheduler may call this function: it must send the shared secret.
+function isAuthorized(req: Request): boolean {
+  const secret = Deno.env.get("CRON_SECRET");
+  return !!secret && req.headers.get("x-cron-secret") === secret;
+}
+
 Deno.serve(async (req: Request) => {
+  if (!isAuthorized(req)) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
   // Allow manual invocation via GET or POST
   if (req.method !== "GET" && req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
