@@ -74,7 +74,9 @@ export function KpiCard({
       {loading ? (
         <Skeleton className="mt-3 h-9 w-32" />
       ) : (
-        <div className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+        <div className="mt-3 text-[clamp(1.375rem,6.2vw,1.875rem)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-3xl">
+          {value}
+        </div>
       )}
       <div
         className={cn(
