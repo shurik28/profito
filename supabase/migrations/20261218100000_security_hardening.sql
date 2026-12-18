@@ -18,10 +18,18 @@ revoke select on public.v_asset_value, public.v_portfolio_by_group,
   public.v_liabilities_summary, public.v_current_rent, public.v_transaction_history from anon;
 
 -- S1. The daily price job now authenticates to the edge function with a shared secret.
--- Before applying: create the secret once in Supabase Vault:
---   select vault.create_secret('<long random string>', 'cron_secret');
--- and set the same value as the CRON_SECRET secret of the Edge Functions
--- `update-crypto-prices` and `fetch-inflation`.
+-- The secret is generated inside the database (Vault) and never leaves it.
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'cron_secret', 'Shared secret for scheduled edge functions')
+where not exists (select 1 from vault.secrets where name = 'cron_secret');
+
+create or replace function public.check_cron_secret(_secret text)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from vault.decrypted_secrets where name = 'cron_secret' and decrypted_secret = _secret);
+$$;
+revoke all on function public.check_cron_secret(text) from public, anon, authenticated;
+grant execute on function public.check_cron_secret(text) to service_role;
+
 select cron.unschedule('update-crypto-prices-daily')
 where exists (select 1 from cron.job where jobname = 'update-crypto-prices-daily');
 

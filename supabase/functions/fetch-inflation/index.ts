@@ -289,13 +289,22 @@ async function fetchInflationForCountry(
 // ──────────────────────────────────────────────────────────────
 
 // Only the scheduler may call this function: it must send the shared secret.
-function isAuthorized(req: Request): boolean {
-  const secret = Deno.env.get("CRON_SECRET");
-  return !!secret && req.headers.get("x-cron-secret") === secret;
+// The secret lives only in the database (Vault); this function never sees its value stored anywhere else.
+async function isAuthorized(req: Request): Promise<boolean> {
+  const given = req.headers.get("x-cron-secret");
+  if (!given) return false;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const res = await fetch(`${url}/rest/v1/rpc/check_cron_secret`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ _secret: given }),
+  });
+  return res.ok && (await res.json()) === true;
 }
 
 Deno.serve(async (req: Request) => {
-  if (!isAuthorized(req)) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+  if (!(await isAuthorized(req))) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
   // Allow manual invocation via GET or POST
   if (req.method !== "GET" && req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });

@@ -10,7 +10,7 @@ URL проєкту Supabase і публічний (publishable) ключ зав�
 2. **Доступ до сайту лише для вас і родичів**: Cloudflare Zero Trust Access (безкоштовно до 50 користувачів): домен проходить через Cloudflare, перед сайтом — вхід за email-кодом зі списку дозволених адрес. Альтернатива простіша: Basic Auth/захист паролем каталогу на Hostinger, але вона незручна для PWA на телефоні.
 3. **Домен**: увімкнути WHOIS-приховування (privacy) у реєстратора; не використовувати очевидні піддомени (`app.`, `profito.`); використовувати окремий піддомен із неочевидною назвою; DNSSEC і CAA-запис. Сертифікати потрапляють у публічний журнал Certificate Transparency, тому піддомен все одно можна знайти — тому п. 2 обов'язковий, а не «приховування назвою».
 4. **Старий домен `profito.lovable.app`** (він ще в sitemap/мета): вимкнути публікацію або видалити проєкт у Lovable, щоб не лишалась публічна копія.
-5. **Edge-функції**: після застосування міграції `20261218100000_security_hardening.sql` задати секрет `CRON_SECRET` і створити Vault-секрет `cron_secret` (інструкція в самій міграції), потім задеплоїти оновлені функції.
+5. **Edge-функції**: після застосування міграції `20261218100000_security_hardening.sql` секрет створюється в базі (Vault) самою міграцією, нічого вручну задавати не треба.
 6. **Репозиторій GitHub**: переконатись, що він приватний; ключ `SUPABASE_SERVICE_ROLE_KEY` лише в змінних середовища Hostinger, ніколи в коді; після завершення аудиту ротувати service role key.
 7. **Резервні копії**: увімкнути щоденні бекапи Supabase (Pro) або регулярний експорт.
 
@@ -19,4 +19,4 @@ URL проєкту Supabase і публічний (publishable) ключ зав�
 - `noindex` у `<meta name="robots">` і заголовку `X-Robots-Tag`
 - `/sitemap.xml` повертає 404, `llms.txt` видалено
 - Заголовки: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `Permissions-Policy`
-- Edge-функції `update-crypto-prices` та `fetch-inflation` вимагають заголовок `x-cron-secret`; `investments-api` більше не дозволяє виклики з браузера (CORS)
+- Edge-функції `update-crypto-prices` та `fetch-inflation` вимагають заголовок `x-cron-secret` (перевіряється через `check_cron_secret` у БД); `investments-api` більше не дозволяє виклики з браузера (CORS)
