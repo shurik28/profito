@@ -1,3 +1,4 @@
+import { AddButton } from "@/components/shared/AddButton";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Archive } from "lucide-react";
@@ -159,12 +160,7 @@ export function AssetCategoryPage({
       <TopBar
         title={t(category.labelKey)}
         description={t("cat.pageDesc")}
-        action={
-          <Button onClick={() => setAdding(true)} className="rounded-xl">
-            <Plus className="mr-1.5 size-4" />
-            {t("assets.add")}
-          </Button>
-        }
+        action={<AddButton onClick={() => setAdding(true)} />}
       />
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <section className="grid grid-cols-2 gap-3 sm:gap-4">

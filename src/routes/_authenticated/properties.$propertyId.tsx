@@ -32,6 +32,7 @@ import { useMemo, useState } from "react";
 
 import { TopBar } from "@/components/shared/TopBar";
 import { SectionCard } from "@/components/shared/SectionCard";
+import { RentToCardSetting } from "@/features/rent/components/RentToCardSetting";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { Money } from "@/components/shared/Money";
 import { PropertyFormDialog } from "@/features/properties/components/PropertyFormDialog";
@@ -611,10 +612,11 @@ function PropertyDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-xl h-8 text-xs bg-background/50 backdrop-blur border-primary/20 hover:bg-accent"
+                className="surface-card h-11 rounded-xl px-3.5 text-[15px] hover:bg-muted max-sm:w-11 max-sm:px-0"
                 onClick={() => setEditOpen(true)}
               >
-                <Pencil className="size-3.5 mr-1" /> {t("dash.editProperty")}
+                <Pencil className="size-[18px]" />
+                <span className="max-sm:hidden">{t("dash.editProperty")}</span>
               </Button>
 
               <AlertDialog>
@@ -622,9 +624,9 @@ function PropertyDetailPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                    className="surface-card size-11 rounded-xl text-destructive hover:bg-destructive/10"
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 className="size-[18px]" />
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-2xl border-border/60 bg-card">
@@ -1036,6 +1038,8 @@ function PropertyDetailPage() {
                 </div>
               </div>
             </div>
+
+            <RentToCardSetting propertyId={propertyId} />
 
             {/* 2. CAPITAL GROWTH */}
             <div className="space-y-4 mt-8">

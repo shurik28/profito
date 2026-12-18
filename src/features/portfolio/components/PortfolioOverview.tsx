@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getAssetTotals } from "@/features/assets/services/assets";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { SectionCard } from "@/components/shared/SectionCard";
-import { BalanceToggle } from "@/components/shared/BalanceToggle";
 import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import type { DashboardData } from "@/features/dashboard/services/dashboard";
@@ -12,6 +11,7 @@ import { summarizePortfolio } from "../services/portfolio";
 import { SortableGrid } from "@/components/shared/SortableGrid";
 import { AllocationDonut } from "./AllocationDonut";
 import { CategoryCard } from "./CategoryCard";
+import { RentDueCard } from "@/features/rent/components/RentDueCard";
 import { GrowthCard } from "./GrowthCard";
 
 /** Global view across every asset category. */
@@ -28,12 +28,7 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
           tone="navy"
           label={t("dash.totalAssets")}
           tooltip={t("dash.totalAssetsTooltip")}
-          value={
-            <span className="inline-flex items-center gap-1.5">
-              <AnimatedMoney value={summary.totalValue} />
-              <BalanceToggle />
-            </span>
-          }
+          value={<AnimatedMoney value={summary.totalValue} />}
           hint={t("cat.assetsAcross", { n: summary.categories.filter((c) => c.count > 0).length })}
         />
         <KpiCard
@@ -45,6 +40,8 @@ export function PortfolioOverview({ data }: { data: DashboardData }) {
         />
         <GrowthCard className="col-span-2 lg:col-span-1" />
       </section>
+
+      <RentDueCard />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <SectionCard

@@ -1,7 +1,8 @@
+import { AddButton } from "@/components/shared/AddButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Receipt, Trash2 } from "lucide-react";
+import { Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
@@ -72,15 +73,7 @@ function ExpensesPage() {
       <TopBar
         title={t("dash.expenses")}
         description={t("dash.expensesDesc")}
-        action={
-          <ExpenseFormDialog
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" /> {t("dash.addExpense")}
-              </Button>
-            }
-          />
-        }
+        action={<ExpenseFormDialog trigger={<AddButton />} />}
       />
       <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">

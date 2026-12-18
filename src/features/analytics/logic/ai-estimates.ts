@@ -2,7 +2,7 @@
 // These helpers intentionally return null today — UI must handle the
 // "not available yet" case gracefully and surface premium teaser copy.
 //
-// TODO: integrate Lovable AI Gateway + local market data sources.
+// TODO: integrate an AI provider + local market data sources.
 
 import type { Property } from "@/features/properties/services/properties";
 

@@ -1,3 +1,4 @@
+import { AddButton } from "@/components/shared/AddButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Users, Home, Banknote, Pencil, CalendarDays } from "lucide-react";
@@ -181,15 +182,7 @@ function TenantsPage() {
       <TopBar
         title="Tenants"
         description="Manage your tenants and their details."
-        action={
-          <TenantFormDialog
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" /> Add tenant
-              </Button>
-            }
-          />
-        }
+        action={<TenantFormDialog trigger={<AddButton />} />}
       />
       <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">

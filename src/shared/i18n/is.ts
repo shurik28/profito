@@ -34,6 +34,8 @@ export const is = {
   "topbar.notificationsEmpty": "Allt með kyrrum kjörum",
   "topbar.notificationsEmptyHint": "Nýjar upplýsingar um eignir þínar birtast hér.",
   "topbar.currency": "Birtingargjaldmiðill",
+  "sidebar.collapse": "Fella saman",
+  "sidebar.expand": "Stækka",
   "topbar.openMenu": "Opna valmynd",
   "dash.greetMorning": "Góðan daginn",
   "dash.greetAfternoon": "Góðan dag",
@@ -72,7 +74,8 @@ export const is = {
   "crypto.earn.locked": "Læst",
   "crypto.earn.other": "Annað",
   "crypto.earnSummary": "{total} er í Earn, um {yearly} á ári.",
-  "crypto.earnEmpty": "Hér eru myntir sem skila vöxtum. Þær eru áfram hluti af heildarupphæð rafmynta.",
+  "crypto.earnEmpty":
+    "Hér eru myntir sem skila vöxtum. Þær eru áfram hluti af heildarupphæð rafmynta.",
   "crypto.addToEarn": "Bæta í Earn",
   "crypto.addToEarnDesc": "Veldu mynt sem þú átt og hversu mikið af henni skilar vöxtum.",
   "crypto.coin": "Mynt",
@@ -168,7 +171,8 @@ export const is = {
   "dash.add": "Bæta við",
   "dash.addWhat": "Hverju ertu að bæta við?",
   "dash.notRentedYet": "Ekki í útleigu enn",
-  "dash.notRentedYetBody": "Áætluð leiga er aðeins spá. Leigusaga hefst þegar leigjandi flytur inn.",
+  "dash.notRentedYetBody":
+    "Áætluð leiga er aðeins spá. Leigusaga hefst þegar leigjandi flytur inn.",
   "dash.investedTotal": "Fjárfest með viðgerðum:",
   "nav.tagline": "Fjárfestingargreind",
   "nav.language": "Tungumál",

@@ -41,7 +41,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Primary"
-      className="surface-frame fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-3xl p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+      className="surface-frame fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-4 items-stretch gap-1 rounded-3xl p-1.5 md:hidden"
     >
       {TABS.map((tab) => {
         const active = tab.match(path);
@@ -51,7 +51,7 @@ export function MobileTabBar() {
             to={tab.url}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[10px] font-semibold transition-colors duration-200",
+              "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] leading-none font-semibold transition-colors duration-200",
               active ? "bg-primary/12 text-primary" : "text-muted-foreground",
             )}
           >
