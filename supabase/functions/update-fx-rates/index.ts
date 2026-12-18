@@ -13,6 +13,25 @@ const admin = createClient(
 
 const COOLDOWN_HOURS = 6;
 
+// Only the currencies people here actually use, to keep the table small.
+const CURRENCIES = new Set([
+  "USD",
+  "EUR",
+  "GBP",
+  "PLN",
+  "UAH",
+  "ISK",
+  "CHF",
+  "CZK",
+  "SEK",
+  "NOK",
+  "DKK",
+  "CAD",
+  "AUD",
+  "JPY",
+  "TRY",
+]);
+
 // Only the scheduler may call this function: it must send the shared secret kept in Vault.
 async function isAuthorized(req: Request): Promise<boolean> {
   const given = req.headers.get("x-cron-secret");
@@ -44,7 +63,7 @@ Deno.serve(async (req: Request) => {
 
   const now = new Date().toISOString();
   const rows = Object.entries(body.rates)
-    .filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)
+    .filter(([c, r]) => CURRENCIES.has(c) && Number.isFinite(r) && r > 0)
     .map(([currency, rate]) => ({ currency, rate, updated_at: now }));
   const { error } = await admin.from("fx_rates").upsert(rows, { onConflict: "currency" });
   if (error) return json({ error: error.message }, 500);
