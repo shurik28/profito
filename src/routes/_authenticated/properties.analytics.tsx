@@ -175,11 +175,15 @@ function AnalyticsPage() {
       <TopBar
         title="Investment Analytics"
         description="The complete picture of your investment performance."
-        action={
+        filters={
           <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
-            <TabsList>
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-              <TabsTrigger value="yearly">Yearly</TabsTrigger>
+            <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl">
+              <TabsTrigger value="monthly" className="rounded-lg text-[15px]">
+                Monthly
+              </TabsTrigger>
+              <TabsTrigger value="yearly" className="rounded-lg text-[15px]">
+                Yearly
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         }

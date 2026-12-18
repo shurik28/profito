@@ -29,7 +29,11 @@ import { ActivityTimeline } from "@/features/dashboard/components/ActivityTimeli
 import { ProfitTrendChart } from "@/features/analytics/components/charts/ProfitTrendChart";
 import { IncomeVsExpenseChart } from "@/features/analytics/components/charts/IncomeVsExpenseChart";
 import { AppreciationChart } from "@/features/analytics/components/charts/AppreciationChart";
-import { HealthCard, getHealth } from "@/features/portfolio/components/PortfolioHealthCard";
+import {
+  HealthCard,
+  getHealth,
+  useHealthDismissed,
+} from "@/features/portfolio/components/PortfolioHealthCard";
 import { AddAssetMenu } from "@/features/portfolio/components/AddAssetMenu";
 import { PortfolioOverview } from "@/features/portfolio/components/PortfolioOverview";
 import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
@@ -95,6 +99,7 @@ function DashboardPage() {
     queryFn: getDashboard,
   });
   const propertiesCount = data?.properties.length ?? 0;
+  const health = useHealthDismissed();
 
   return (
     <>
@@ -122,7 +127,9 @@ function DashboardPage() {
           <OnboardingHero />
         ) : (
           <>
-            <HealthCard health={getHealth(data)} loading={false} />
+            {!health.dismissed && (
+              <HealthCard health={getHealth(data)} loading={false} onDismiss={health.dismiss} />
+            )}
             <PortfolioOverview data={data!} />
           </>
         )}

@@ -34,6 +34,8 @@ export const en = {
   "topbar.notificationsEmpty": "All calm",
   "topbar.notificationsEmptyHint": "New updates about your properties will show up here.",
   "topbar.currency": "Display currency",
+  "sidebar.collapse": "Collapse",
+  "sidebar.expand": "Expand",
   "topbar.openMenu": "Open menu",
   "dash.greetMorning": "Good morning",
   "dash.greetAfternoon": "Good afternoon",

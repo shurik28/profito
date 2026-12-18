@@ -1,4 +1,5 @@
-import { Heart } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { Heart, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type DashboardData } from "@/features/dashboard/services/dashboard";
 import { cn } from "@/shared/lib/utils";
@@ -52,7 +53,45 @@ export function getHealth(d: DashboardData | undefined): Health {
   };
 }
 
-export function HealthCard({ health, loading }: { health: Health; loading: boolean }) {
+const DISMISS_KEY = "profito.healthDismissed";
+const listeners = new Set<() => void>();
+
+/** Closed for the rest of this browser session (until the tab is closed). */
+export function useHealthDismissed() {
+  const dismissed = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => {
+      try {
+        return window.sessionStorage.getItem(DISMISS_KEY) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  const dismiss = () => {
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      /* private mode: closed until reload */
+    }
+    listeners.forEach((l) => l());
+  };
+  return { dismissed, dismiss };
+}
+
+export function HealthCard({
+  health,
+  loading,
+  onDismiss,
+}: {
+  health: Health;
+  loading: boolean;
+  onDismiss?: () => void;
+}) {
   const toneStyles: Record<Health["tone"], string> = {
     great: "from-emerald-500/20 via-emerald-500/5 to-transparent",
     good: "from-sky-500/20 via-sky-500/5 to-transparent",
@@ -66,7 +105,7 @@ export function HealthCard({ health, loading }: { health: Health; loading: boole
     low: "text-rose-500",
   };
 
-  if (loading) return <Skeleton className="h-44 w-full rounded-card" />;
+  if (loading) return <Skeleton className="h-28 w-full rounded-card" />;
 
   const circumference = 2 * Math.PI * 28;
   const dash = (health.score / 100) * circumference;
@@ -74,13 +113,13 @@ export function HealthCard({ health, loading }: { health: Health; loading: boole
   return (
     <div
       className={cn(
-        "surface-card animate-rise relative overflow-hidden rounded-card bg-gradient-to-br p-5 sm:p-6",
+        "surface-card animate-rise relative overflow-hidden rounded-card bg-gradient-to-br p-4 pr-12 sm:p-5 sm:pr-14",
         toneStyles[health.tone],
       )}
     >
       <div className="flex items-start gap-4">
         <div className="relative shrink-0">
-          <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
+          <svg viewBox="0 0 64 64" className="size-14 -rotate-90">
             <circle
               cx="32"
               cy="32"
@@ -110,12 +149,20 @@ export function HealthCard({ health, loading }: { health: Health; loading: boole
           <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <Heart className="size-3.5" /> Portfolio health
           </div>
-          <h2 className="mt-1 text-xl font-semibold leading-tight sm:text-2xl">
-            {health.headline}
-          </h2>
+          <h2 className="mt-1 text-lg font-semibold leading-tight sm:text-xl">{health.headline}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{health.body}</p>
         </div>
       </div>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Close"
+          className="absolute top-2 right-2 grid size-9 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-[18px]" />
+        </button>
+      )}
     </div>
   );
 }

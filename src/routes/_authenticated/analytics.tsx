@@ -47,12 +47,18 @@ function AnalyticsPage() {
       <TopBar
         title={t("nav.analytics")}
         description={t("an.desc")}
-        action={
+        filters={
           <Tabs value={period} onValueChange={(v) => setPeriod(v as GrowthPeriod)}>
-            <TabsList>
-              <TabsTrigger value="month">{t("growth.month")}</TabsTrigger>
-              <TabsTrigger value="year">{t("growth.year")}</TabsTrigger>
-              <TabsTrigger value="all">{t("growth.all")}</TabsTrigger>
+            <TabsList className="grid h-11 w-full grid-cols-3 rounded-xl">
+              <TabsTrigger value="month" className="rounded-lg text-[15px]">
+                {t("growth.month")}
+              </TabsTrigger>
+              <TabsTrigger value="year" className="rounded-lg text-[15px]">
+                {t("growth.year")}
+              </TabsTrigger>
+              <TabsTrigger value="all" className="rounded-lg text-[15px]">
+                {t("growth.all")}
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         }
