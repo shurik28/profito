@@ -25,11 +25,8 @@ const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// Server-to-server API for scripts and assistants: no browser (CORS) access is granted.
+const CORS: Record<string, string> = {};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

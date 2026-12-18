@@ -30,10 +30,8 @@ export const Route = createFileRoute("/login")({
         property: "og:description",
         content: "Sign in to your Profito investment dashboard.",
       },
-      { property: "og:url", content: "https://profito.lovable.app/login" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://profito.lovable.app/login" }],
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
@@ -67,21 +65,7 @@ function LoginPage() {
   };
 
   return (
-    <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to your investment dashboard."
-      footer={
-        <>
-          No account yet?{" "}
-          <Link
-            to="/signup"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Create one
-          </Link>
-        </>
-      }
-    >
+    <AuthLayout title="Welcome back" subtitle="Sign in to your investment dashboard.">
       <div className="space-y-4">
         <GoogleButton />
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
