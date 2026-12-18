@@ -13,7 +13,22 @@ const admin = createClient(
 
 const COOLDOWN_HOURS = 6;
 
-Deno.serve(async () => {
+// Only the scheduler may call this function: it must send the shared secret kept in Vault.
+async function isAuthorized(req: Request): Promise<boolean> {
+  const given = req.headers.get("x-cron-secret");
+  if (!given) return false;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const res = await fetch(`${url}/rest/v1/rpc/check_cron_secret`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ _secret: given }),
+  });
+  return res.ok && (await res.json()) === true;
+}
+
+Deno.serve(async (req: Request) => {
+  if (!(await isAuthorized(req))) return json({ error: "Unauthorized" }, 401);
   const since = new Date(Date.now() - COOLDOWN_HOURS * 3_600_000).toISOString();
   const { data: recent } = await admin
     .from("fx_rates")

@@ -1,3 +1,4 @@
+-- Needs the cron secret from the security hardening migration (vault + check_cron_secret).
 -- Daily exchange rates (base USD). The Edge Function `update-fx-rates` fills this table once a
 -- day; the app reads it instead of calling an outside service. Additive: one table, one job.
 create table if not exists public.fx_rates (
@@ -22,7 +23,10 @@ select cron.schedule(
   '30 6 * * *',
   $$select net.http_post(
       url := 'https://qllzhvbakwiuhrywsimk.supabase.co/functions/v1/update-fx-rates',
-      headers := '{"Content-Type": "application/json"}'::jsonb,
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
+      ),
       body := '{}'::jsonb
   );$$
 );
