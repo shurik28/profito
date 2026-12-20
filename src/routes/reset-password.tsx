@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { checkNewPassword } from "@/features/auth/services/password-check";
 import { supabase } from "@/shared/supabase/client";
 import { useTranslation } from "@/shared/i18n";
 
@@ -22,11 +23,13 @@ function ResetPasswordPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) {
-      toast.error(t("toast.passwordMinLength"));
+    setLoading(true);
+    const problem = await checkNewPassword(password);
+    if (problem) {
+      setLoading(false);
+      toast.error(t(problem === "short" ? "toast.passwordMinLength" : "toast.passwordLeaked"));
       return;
     }
-    setLoading(true);
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
