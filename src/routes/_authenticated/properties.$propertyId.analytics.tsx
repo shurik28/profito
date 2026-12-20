@@ -1,4 +1,5 @@
 import { investedCapital, isInvestmentExpense } from "@/features/analytics/logic/investment";
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -253,9 +254,7 @@ function PropertyAnalyticsPage() {
   }
 
   const invested = investedCapital(property, expenses);
-  const currentValue = Number(
-    property.estimated_value ?? property.current_value ?? property.purchase_price ?? 0,
-  );
+  const currentValue = marketValue(property);
   const annualCF = stats.cashFlow * 12;
   const roi = roiFn({ annualNetCashFlow: annualCF, totalInvested: invested });
   const cap = capRateFn({
@@ -281,6 +280,7 @@ function PropertyAnalyticsPage() {
   // Approximate IRR over assumed 10-year hold
   const irrCashFlows = [-invested];
   for (let y = 1; y <= 10; y++) irrCashFlows.push(annualCF);
+  // Hypothetical sale at the market price (advanced estimate only, never part of profit).
   irrCashFlows[10] += currentValue;
   const irrValue = irrFn({ cashFlows: irrCashFlows });
 
@@ -365,19 +365,23 @@ function PropertyAnalyticsPage() {
           </SectionCard>
 
           <SectionCard
-            title="Property growth"
-            description="Purchase value vs. estimated value today."
+            title="Market price"
+            description="Invested vs. market price today. An estimate, not counted as profit."
           >
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Then</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Invested
+                  </div>
                   <div className="text-lg font-semibold tabular-nums">
                     <Money value={invested} />
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Now</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Market price
+                  </div>
                   <div className="text-lg font-semibold tabular-nums">
                     <Money value={currentValue} />
                   </div>
@@ -388,7 +392,9 @@ function PropertyAnalyticsPage() {
                   {appreciation >= 0 ? "+" : ""}
                   {formatPercent(appreciation, 1)}
                 </span>{" "}
-                <span className="text-muted-foreground">since purchase</span>
+                <span className="text-muted-foreground">
+                  unrealized gain (<Money value={currentValue - invested} signed />)
+                </span>
               </div>
               <p className="flex items-center gap-1.5 text-[11px] text-primary/80">
                 <Sparkles className="size-3" />
@@ -436,10 +442,10 @@ function PropertyAnalyticsPage() {
               <KpiCard label="ROI" value={formatPercent(roi, 1)} />
               <KpiCard label="Cap rate" value={formatPercent(cap, 1)} />
               <KpiCard
-                label="IRR (10-yr est.)"
+                label="IRR (10-yr est., incl. sale at market price)"
                 value={irrValue == null ? "—" : formatPercent(irrValue, 1)}
               />
-              <KpiCard label="Appreciation" value={formatPercent(appreciation, 1)} />
+              <KpiCard label="Unrealized gain" value={formatPercent(appreciation, 1)} />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
