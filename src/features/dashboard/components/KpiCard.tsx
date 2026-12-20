@@ -80,7 +80,7 @@ export function KpiCard({
       )}
       <div
         className={cn(
-          "mt-2 flex items-center gap-2 text-xs",
+          "mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs",
           coloured ? "text-white/70" : "text-muted-foreground",
         )}
       >
@@ -99,7 +99,7 @@ export function KpiCard({
             {trend.suffix ?? "%"}
           </span>
         ) : null}
-        {hint}
+        {hint != null && hint !== false ? <span className="min-w-0 break-words">{hint}</span> : null}
       </div>
     </div>
   );
