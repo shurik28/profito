@@ -1,5 +1,5 @@
 import { AddButton } from "@/components/shared/AddButton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Archive } from "lucide-react";
 import { toast } from "sonner";
@@ -51,6 +51,7 @@ import {
   type CryptoClass,
   type EarnKind,
 } from "../logic/crypto";
+import { findMergeTarget } from "../logic/merge";
 import {
   archiveAsset,
   addEarnPosition,
@@ -59,6 +60,7 @@ import {
   listAssetsByCategory,
   listEarnPositions,
   TYPE_CHOICES,
+  updateAssetDetails,
   updateAssetValue,
   type AssetItem,
   type EarnPosition,
@@ -358,7 +360,7 @@ export function AssetCategoryPage({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t("assets.updateValue")}
+                  aria-label={t("assets.edit")}
                   onClick={() => setEditing(a)}
                 >
                   <Pencil className="size-4" />
@@ -381,6 +383,7 @@ export function AssetCategoryPage({
         open={adding}
         category={categoryId}
         knownSources={sources}
+        existing={all}
         onClose={() => setAdding(false)}
         onDone={refresh}
       />
@@ -391,7 +394,13 @@ export function AssetCategoryPage({
         onClose={() => setAddingEarn(false)}
         onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
       />
-      <UpdateValueDialog asset={editing} onClose={() => setEditing(null)} onDone={refresh} />
+      <EditAssetDialog
+        asset={editing}
+        category={categoryId}
+        knownSources={sources}
+        onClose={() => setEditing(null)}
+        onDone={refresh}
+      />
     </>
   );
 }
@@ -477,16 +486,19 @@ function AddAssetDialog({
   open,
   category,
   knownSources,
+  existing,
   onClose,
   onDone,
 }: {
   open: boolean;
   category: Category;
   knownSources: string[];
+  existing: AssetItem[];
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, bcp47 } = useTranslation();
+  const { money: ownMoney } = useMoneyFormat();
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -524,11 +536,30 @@ function AddAssetDialog({
     setOpenEnded(true);
   };
 
+  // Cash and cards collect amounts in one asset instead of creating duplicates.
+  const mergeTarget =
+    category === "cash"
+      ? findMergeTarget(existing, {
+          typeKey: typeKey || typeChoices[0],
+          currency,
+          name,
+          source,
+        })
+      : null;
+
   const save = useMutation({
-    mutationFn: () =>
-      createAsset({
+    mutationFn: async () => {
+      if (mergeTarget) {
+        await updateAssetValue(
+          mergeTarget.id,
+          Math.round(((mergeTarget.value ?? 0) + Number(value)) * 100) / 100,
+          mergeTarget.currency,
+        );
+        return mergeTarget.name;
+      }
+      await createAsset({
         category,
-        name: name.trim(),
+        name: name.trim() || source.trim(),
         typeKey: typeKey || typeChoices[0],
         currency,
         value: Number(value),
@@ -545,17 +576,22 @@ function AddAssetDialog({
               capitalization: cap,
             }
           : undefined,
-      }),
-    onSuccess: () => {
+      });
+      return null;
+    },
+    onSuccess: (mergedInto) => {
       onDone();
-      toast.success(t("assets.added"));
+      toast.success(mergedInto ? t("assets.addedTo", { name: mergedInto }) : t("assets.added"));
       reset();
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const valid = name.trim().length > 0 && Number(value) >= 0 && value !== "";
+  const valid =
+    (name.trim().length > 0 || !!mergeTarget || (category === "cash" && source.trim().length > 0)) &&
+    Number(value) >= 0 &&
+    value !== "";
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -604,7 +640,7 @@ function AddAssetDialog({
           )}
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <div className="space-y-1.5">
-              <Label>{t("assets.worthToday")}</Label>
+              <Label>{mergeTarget ? t("assets.addAmount") : t("assets.worthToday")}</Label>
               <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
             </div>
             <div className="space-y-1.5">
@@ -629,6 +665,14 @@ function AddAssetDialog({
             onChange={setSource}
             suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS[category]])]}
           />
+          {mergeTarget && (
+            <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+              {t("assets.mergeNote", {
+                name: mergeTarget.name,
+                current: ownMoney(mergeTarget.value ?? 0, mergeTarget.currency, bcp47),
+              })}
+            </p>
+          )}
           {isDeposit && (
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 space-y-1.5">
@@ -705,24 +749,67 @@ function AddAssetDialog({
   );
 }
 
-function UpdateValueDialog({
+function EditAssetDialog({
   asset,
+  category,
+  knownSources,
   onClose,
   onDone,
 }: {
   asset: AssetItem | null;
+  category: Category;
+  knownSources: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const typeChoices = TYPE_CHOICES[category] ?? [];
+  const [name, setName] = useState("");
+  const [typeKey, setTypeKey] = useState("");
+  const [source, setSource] = useState("");
+  const [symbol, setSymbol] = useState("");
+  const [quantity, setQuantity] = useState("");
   const [value, setValue] = useState("");
+  const [bank, setBank] = useState("");
+  const [rate, setRate] = useState("");
+  const [openEnded, setOpenEnded] = useState(true);
+  const [endDate, setEndDate] = useState("");
+
+  useEffect(() => {
+    if (!asset) return;
+    setName(asset.name);
+    setTypeKey(asset.typeKey);
+    setSource(asset.source ?? "");
+    setSymbol(asset.symbol ?? "");
+    setQuantity(asset.quantity != null ? String(asset.quantity) : "");
+    setValue(asset.value != null ? String(asset.value) : "");
+    setBank(asset.deposit?.bank ?? "");
+    setRate(asset.deposit ? String(asset.deposit.ratePct) : "");
+    setOpenEnded(!asset.deposit?.endDate);
+    setEndDate(asset.deposit?.endDate ?? "");
+  }, [asset]);
 
   const save = useMutation({
-    mutationFn: () => updateAssetValue(asset!.id, Number(value), asset!.currency),
+    mutationFn: async () => {
+      if (!asset) return;
+      await updateAssetDetails(asset, {
+        name,
+        typeKey: typeChoices.length > 0 ? typeKey : undefined,
+        source,
+        symbol: asset.symbol != null ? symbol : undefined,
+        quantity: quantity ? Number(quantity) : undefined,
+        deposit: asset.deposit
+          ? { bank, ratePct: Number(rate) || 0, endDate: openEnded ? null : endDate || null }
+          : undefined,
+      });
+      // A new valuation only when the value really changed, so history stays clean.
+      if (value !== "" && Number(value) !== asset.value) {
+        await updateAssetValue(asset.id, Number(value), asset.currency);
+      }
+    },
     onSuccess: () => {
       onDone();
       toast.success(t("assets.valueUpdated"));
-      setValue("");
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -730,27 +817,88 @@ function UpdateValueDialog({
 
   return (
     <Dialog open={!!asset} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="rounded-2xl sm:max-w-sm">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{asset?.name}</DialogTitle>
-          <DialogDescription>{t("assets.updateValueDesc")}</DialogDescription>
+          <DialogDescription>{t("assets.editDesc")}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label>
-            {t("assets.worthToday")} ({asset?.currency})
-          </Label>
-          <Input
-            inputMode="decimal"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
+        <div className="space-y-4">
+          {typeChoices.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>{t("assets.type")}</Label>
+              <Select value={typeKey} onValueChange={setTypeKey}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {typeChoices.map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {t(`asset.type.${k}` as never)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label>{t("assets.name")}</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          {asset?.symbol != null && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>{t("assets.symbol")}</Label>
+                <Input value={symbol} onChange={(e) => setSymbol(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("assets.quantity")}</Label>
+                <Input
+                  inputMode="decimal"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label>
+              {t("assets.worthToday")} ({asset?.currency})
+            </Label>
+            <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+          </div>
+          <SourceField
+            label={t("source.label")}
+            value={source}
+            onChange={setSource}
+            suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS[category]])]}
           />
+          {asset?.deposit && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>{t("deposit.bank")}</Label>
+                <Input value={bank} onChange={(e) => setBank(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("deposit.rate")}</Label>
+                <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+              </div>
+              <TermField
+                openEnded={openEnded}
+                onOpenEnded={setOpenEnded}
+                endDate={endDate}
+                onEndDate={setEndDate}
+              />
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button disabled={value === "" || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={name.trim() === "" || value === "" || save.isPending}
+            onClick={() => save.mutate()}
+          >
             {t("assets.save")}
           </Button>
         </DialogFooter>

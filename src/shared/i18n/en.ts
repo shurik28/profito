@@ -104,6 +104,11 @@ export const en = {
   "assets.valueUpdated": "Value updated",
   "assets.updateValue": "Update value",
   "assets.updateValueDesc": "Enter what it is worth today. Earlier values stay in history.",
+  "assets.editDesc": "Change the details. Leave the value as is if it did not change.",
+  "assets.addAmount": "Amount to add",
+  "assets.mergeNote": "Will be added to \"{name}\" (now {current})",
+  "assets.addedTo": "Added to \"{name}\"",
+  "assets.edit": "Edit",
   "assets.archive": "Hide",
   "assets.archived": "Hidden from your portfolio",
   "assets.emptyBody":
