@@ -207,6 +207,17 @@ export function periodStart(period: GrowthPeriod, to: string): string | null {
 }
 
 /**
+ * A period longer than the history is cut to the history. Otherwise a holding bought 5 months ago
+ * would be measured over a full year, and its "year" return (earnings spread over capital that was
+ * only there for part of the year) would read as an annual rate, several times larger than the
+ * "all time" figure for the very same money.
+ */
+export function effectiveFrom(from: string | null, firstDate: string | null): string | null {
+  if (!from || !firstDate) return from;
+  return ts(firstDate) >= ts(from) ? null : from;
+}
+
+/**
  * Money spent before a property is first rented out (furniture, setup) or on furniture and
  * renovation at any time is part of getting it ready, so it counts as money put in.
  */
