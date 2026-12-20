@@ -106,6 +106,11 @@ export const uk: Record<string, string> = {
   "assets.updateValue": "Оновити вартість",
   "assets.updateValueDesc":
     "Вкажіть, скільки це коштує сьогодні. Попередні значення лишаються в історії.",
+  "assets.editDesc": "Змініть дані. Вартість лишіть як є, якщо вона не змінилась.",
+  "assets.addAmount": "Скільки додати",
+  "assets.mergeNote": "Буде додано до «{name}» (зараз {current})",
+  "assets.addedTo": "Додано до «{name}»",
+  "assets.edit": "Редагувати",
   "assets.archive": "Приховати",
   "assets.archived": "Приховано з портфеля",
   "assets.emptyBody": "Додайте перший. Це кілька секунд, а загальна сума оновиться одразу.",
