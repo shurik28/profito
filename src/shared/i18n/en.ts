@@ -51,7 +51,7 @@ export const en = {
   "cat.assetCount": "{n} assets",
   "cat.emptyHint": "Nothing here yet. Open it to add your first asset.",
   "cat.ofPortfolio": "of portfolio",
-  "cat.assetsAcross": "Across {n} categories",
+  "cat.assetsAcross": "Categories: {n}",
   "cat.pageDesc": "Assets in this category",
   "cat.emptyTitle": "No {name} assets yet",
   "cat.emptyBody": "This category is on its way. Your other assets are not affected.",
