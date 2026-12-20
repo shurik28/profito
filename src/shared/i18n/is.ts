@@ -195,6 +195,7 @@ export const is = {
   "tax.category.utilities": "Rafmagn, Hiti",
   "tax.category.management": "Umsýslukostnaður",
   "tax.category.capital_improvement": "Stofnkostnaður",
+  "tax.category.furniture": "Húsgögn og tæki",
   "tax.category.other": "Annað",
 
   "prop.type.apartment": "Íbúð",
