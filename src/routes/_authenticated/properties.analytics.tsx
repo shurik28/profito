@@ -45,15 +45,14 @@ function AnalyticsPage() {
   const propertiesCount = dashQ.data?.properties.length ?? 0;
 
   // Capital Growth
-  const totalValue = dashQ.data?.totalValue ?? 0;
   const totalInvested = dashQ.data?.totalInvested ?? 0;
-  // Growth compares value with purchase prices: improvements do not count as lost value.
-  const totalPurchase =
-    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price ?? 0), 0) ?? 0;
+  // Portfolio value is what was put in. Market value is the owner's estimate, shown apart.
+  const totalValue = totalInvested;
+  const marketTotal = dashQ.data?.marketValue ?? 0;
   const renovationTotal =
     dashQ.data?.properties.reduce((sum, p) => sum + Number(p.renovation_cost ?? 0), 0) ?? 0;
-  const capitalGrowth = totalValue - totalPurchase;
-  const capitalGrowthPct = totalPurchase > 0 ? (capitalGrowth / totalPurchase) * 100 : 0;
+  const capitalGrowth = marketTotal - totalInvested;
+  const capitalGrowthPct = totalInvested > 0 ? (capitalGrowth / totalInvested) * 100 : 0;
 
   // Rental Performance
   let startingRent = 0;
@@ -215,7 +214,7 @@ function AnalyticsPage() {
               <KpiCard
                 label="Unrealized gain"
                 loading={isLoading}
-                tooltip="Market price minus purchase price. This is your own estimate, not money received, so it is not part of profit."
+                tooltip="Market value minus invested amount. This is your own estimate, not money received, so it is not part of profit."
                 value={
                   <div
                     className={cn(
@@ -231,7 +230,7 @@ function AnalyticsPage() {
                   <span className="flex flex-col gap-0.5">
                     <span>
                       {capitalGrowth >= 0 ? "+" : ""}
-                      {formatPercent(capitalGrowthPct, 1)} on market price
+                      {formatPercent(capitalGrowthPct, 1)} on market value
                     </span>
                     {realCapGrowthPctVal !== null && (
                       <span
@@ -251,7 +250,7 @@ function AnalyticsPage() {
               <KpiCard
                 label="Profit earned"
                 loading={isLoading}
-                tooltip="Rent received minus expenses. Market price changes are not included."
+                tooltip="Rent received minus expenses. Market value changes are not included."
                 value={
                   <div
                     className={cn(
@@ -295,14 +294,14 @@ function AnalyticsPage() {
             {/* NEW SECTION 2 & 3: Capital Growth and Rental Performance */}
             <div className="grid gap-6 lg:grid-cols-2">
               <SectionCard
-                title="Market price"
+                title="Market value"
                 description="Estimate of how your objects are priced today. Not counted as profit."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 border-b border-border/40 pb-4">
                     <div>
                       <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
-                        Purchase Price
+                        Invested
                       </div>
                       <div className="font-bold tabular-nums text-foreground">
                         <Money value={totalInvested} />
@@ -310,10 +309,10 @@ function AnalyticsPage() {
                     </div>
                     <div>
                       <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
-                        Market price (estimate)
+                        Market value (estimate)
                       </div>
                       <div className="font-bold tabular-nums text-foreground">
-                        <Money value={totalValue} />
+                        <Money value={marketTotal} />
                       </div>
                     </div>
                   </div>
@@ -465,9 +464,9 @@ function AnalyticsPage() {
                 </div>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Market price is {capitalGrowth >= 0 ? "up" : "down"}{" "}
-                <Money value={Math.abs(capitalGrowth)} /> since purchase. This is an estimate, so it
-                is shown apart and not added to profit.
+                Market value is {capitalGrowth >= 0 ? "up" : "down"}{" "}
+                <Money value={Math.abs(capitalGrowth)} /> since you invested. This is an estimate,
+                so it is shown apart and not added to profit.
               </p>
             </SectionCard>
 

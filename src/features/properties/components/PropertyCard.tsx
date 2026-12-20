@@ -1,3 +1,4 @@
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { Link } from "@tanstack/react-router";
 import { Building2, Pencil } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -82,12 +83,10 @@ export function PropertyCard({ stat }: { stat: PropertyStat }) {
             </div>
             <div className="text-right">
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                Value
+                Market value
               </div>
               <div className="text-sm font-semibold tabular-nums">
-                <Money
-                  value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)}
-                />
+                <Money value={marketValue(p)} />
               </div>
             </div>
           </div>
@@ -147,4 +146,3 @@ function UsageStatusBadge({ status }: { status: UsageStatus | null }) {
     </span>
   );
 }
-

@@ -280,7 +280,7 @@ function PropertyAnalyticsPage() {
   // Approximate IRR over assumed 10-year hold
   const irrCashFlows = [-invested];
   for (let y = 1; y <= 10; y++) irrCashFlows.push(annualCF);
-  // Hypothetical sale at the market price (advanced estimate only, never part of profit).
+  // Hypothetical sale at the market value (advanced estimate only, never part of profit).
   irrCashFlows[10] += currentValue;
   const irrValue = irrFn({ cashFlows: irrCashFlows });
 
@@ -365,8 +365,8 @@ function PropertyAnalyticsPage() {
           </SectionCard>
 
           <SectionCard
-            title="Market price"
-            description="Invested vs. market price today. An estimate, not counted as profit."
+            title="Market value"
+            description="Invested vs. market value today. An estimate, not counted as profit."
           >
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
@@ -380,7 +380,7 @@ function PropertyAnalyticsPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Market price
+                    Market value
                   </div>
                   <div className="text-lg font-semibold tabular-nums">
                     <Money value={currentValue} />
@@ -442,7 +442,7 @@ function PropertyAnalyticsPage() {
               <KpiCard label="ROI" value={formatPercent(roi, 1)} />
               <KpiCard label="Cap rate" value={formatPercent(cap, 1)} />
               <KpiCard
-                label="IRR (10-yr est., incl. sale at market price)"
+                label="IRR (10-yr est., incl. sale at market value)"
                 value={irrValue == null ? "—" : formatPercent(irrValue, 1)}
               />
               <KpiCard label="Unrealized gain" value={formatPercent(appreciation, 1)} />

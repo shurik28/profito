@@ -1,3 +1,4 @@
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -486,10 +487,8 @@ export function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           hint={t("dash.netMonthly")}
         />
         <KpiCard
-          label="Estimated Value"
-          value={
-            <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
-          }
+          label="Market value"
+          value={<Money value={marketValue(p)} />}
           hint={t("dash.latestValuation")}
         />
       </div>
