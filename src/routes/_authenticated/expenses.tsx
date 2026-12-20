@@ -2,7 +2,7 @@ import { AddButton } from "@/components/shared/AddButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Receipt, Trash2 } from "lucide-react";
+import { Pencil, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
@@ -151,6 +151,11 @@ function ExpensesPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium capitalize">{e.category}</span>
+                        {e.expense_type === "capital" && (
+                          <Badge variant="outline" className="text-[10px]">
+                            Investment
+                          </Badge>
+                        )}
                         {e.recurring && (
                           <Badge variant="secondary" className="text-[10px]">
                             {e.frequency ?? "recurring"}
@@ -165,6 +170,19 @@ function ExpensesPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <Money value={-Number(e.amount)} signed />
+                      <ExpenseFormDialog
+                        expense={e}
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground"
+                            aria-label="Edit expense"
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                        }
+                      />
                       <Button
                         variant="ghost"
                         size="icon"
