@@ -787,10 +787,10 @@ function PropertyDetailPage() {
                 <div className="space-y-4 border-t border-b border-border/40 py-5">
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Property cost (incl. CapEx)
+                      {t("dash.purchasePrice")}
                     </div>
                     <div className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
-                      <Money value={invested} />
+                      <Money value={purchasePrice} />
                     </div>
                   </div>
 
@@ -799,10 +799,10 @@ function PropertyDetailPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        {t("dash.purchasePrice")}
+                        Purchase + CapEx
                       </div>
                       <div className="mt-1 text-lg font-medium tracking-tight text-foreground tabular-nums">
-                        <Money value={purchasePrice} />
+                        <Money value={invested} />
                       </div>
                     </div>
                     <div>
@@ -1487,15 +1487,7 @@ function PropertyDetailPage() {
                     }
                   >
                     <div className="mt-2 space-y-4">
-                      <div>
-                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
-                          {t("dash.totExpenses")}
-                        </div>
-                        <div className="text-2xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
-                          <Money value={expenseMetrics.totalLast12m} />
-                        </div>
-                      </div>
-                      <div className="max-h-[170px] space-y-2 overflow-hidden">
+                      <div className="max-h-[190px] space-y-2 overflow-hidden">
                         {expenseMetrics.recentExpenses.length > 0 ? (
                           expenseMetrics.recentExpenses.map((e) => (
                             <div
@@ -1520,6 +1512,14 @@ function PropertyDetailPage() {
                           </div>
                         )}
                       </div>
+                      <div className="border-t border-border/40 pt-3">
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
+                          {t("dash.totExpenses")}
+                        </div>
+                        <div className="text-2xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
+                          <Money value={expenseMetrics.totalLast12m} />
+                        </div>
+                      </div>
                     </div>
                   </SectionCard>
                 </div>
@@ -1540,7 +1540,7 @@ function PropertyDetailPage() {
                       />
                     }
                   >
-                    <div className="flex-1 min-h-[200px]">
+                    <div className="flex-1 min-h-[150px] max-h-[200px]">
                       <IncomeVsExpenseChart data={trend} />
                     </div>
                   </SectionCard>
