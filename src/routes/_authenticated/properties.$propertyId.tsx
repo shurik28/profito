@@ -437,8 +437,8 @@ function PropertyDetailPage() {
   // count as a loss in value.
   const purchasePrice = Number(property?.purchase_price ?? 0);
   const appreciation = useMemo(() => {
-    return purchasePrice > 0 ? ((currentValue - purchasePrice) / purchasePrice) * 100 : 0;
-  }, [currentValue, purchasePrice]);
+    return invested > 0 ? ((currentValue - invested) / invested) * 100 : 0;
+  }, [currentValue, invested]);
 
   const irrValue = useMemo(() => {
     const annualCF = stats.cashFlow * 12;
@@ -525,7 +525,7 @@ function PropertyDetailPage() {
       }))
       .sort((a, b) => b.amount - a.amount);
 
-    const recentExpenses = (expensesQ.data ?? []).slice(0, 5);
+    const recentExpenses = (expensesQ.data ?? []).slice(0, 6);
 
     return { totalLast12m, categoryList, recentExpenses };
   }, [expensesQ.data]);
@@ -787,41 +787,47 @@ function PropertyDetailPage() {
                 <div className="space-y-4 border-t border-b border-border/40 py-5">
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t("dash.currentValue")}
+                      Property cost (incl. CapEx)
                     </div>
-                    <div className="mt-1 flex items-baseline gap-2">
-                      <div className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
-                        <Money value={currentValue} />
-                      </div>
-                      <div
-                        className={cn(
-                          "text-sm font-semibold tabular-nums",
-                          appreciation > 0
-                            ? "text-success"
-                            : appreciation < 0
-                              ? "text-destructive"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {appreciation > 0 ? "+" : ""}
-                        <Money value={currentValue - purchasePrice} /> (
-                        {appreciation > 0 ? "+" : ""}
-                        {formatPercent(appreciation, 1)})
-                      </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1 font-light">
-                      {t("dash.recentValuation")}
+                    <div className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                      <Money value={invested} />
                     </div>
                   </div>
 
                   <hr className="border-border/40" />
 
-                  <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t("dash.purchasePrice")}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("dash.purchasePrice")}
+                      </div>
+                      <div className="mt-1 text-lg font-medium tracking-tight text-foreground tabular-nums">
+                        <Money value={purchasePrice} />
+                      </div>
                     </div>
-                    <div className="mt-1 text-lg font-medium tracking-tight text-foreground tabular-nums">
-                      <Money value={invested} />
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("dash.currentValue")}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-lg font-medium tracking-tight text-foreground tabular-nums">
+                          <Money value={currentValue} />
+                        </span>
+                        <span
+                          className={cn(
+                            "text-xs font-semibold tabular-nums",
+                            appreciation > 0
+                              ? "text-success"
+                              : appreciation < 0
+                                ? "text-destructive"
+                                : "text-muted-foreground",
+                          )}
+                        >
+                          {appreciation > 0 ? "+" : ""}
+                          <Money value={currentValue - invested} /> ({appreciation > 0 ? "+" : ""}
+                          {formatPercent(appreciation, 1)})
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1105,7 +1111,7 @@ function PropertyDetailPage() {
                         )}
                       >
                         {appreciation > 0 ? "+" : ""}
-                        <Money value={currentValue - purchasePrice} /> (
+                        <Money value={currentValue - invested} /> (
                         {appreciation > 0 ? "+" : ""}
                         {formatPercent(appreciation, 1)})
                       </div>
@@ -1489,21 +1495,22 @@ function PropertyDetailPage() {
                           <Money value={expenseMetrics.totalLast12m} />
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        {expenseMetrics.categoryList.length > 0 ? (
-                          expenseMetrics.categoryList.map((cat) => (
+                      <div className="max-h-[170px] space-y-2 overflow-hidden">
+                        {expenseMetrics.recentExpenses.length > 0 ? (
+                          expenseMetrics.recentExpenses.map((e) => (
                             <div
-                              key={cat.name}
-                              className="flex items-center justify-between text-sm"
+                              key={e.id}
+                              className="flex items-center justify-between gap-3 text-sm"
                             >
-                              <span className="capitalize text-muted-foreground">
-                                {cat.name.replace("_", " ")}
-                              </span>
-                              <span className="font-medium text-foreground">
-                                <Money value={cat.amount} />{" "}
-                                <span className="text-xs text-muted-foreground w-10 inline-block text-right ml-1">
-                                  {Math.round(cat.pct)}%
+                              <span className="min-w-0 truncate text-muted-foreground">
+                                <span className="capitalize">{e.category.replace("_", " ")}</span>
+                                {e.notes ? ` · ${e.notes}` : ""}
+                                <span className="ml-1.5 text-xs opacity-70">
+                                  {new Date(e.spent_on).toLocaleDateString()}
                                 </span>
+                              </span>
+                              <span className="shrink-0 font-medium text-foreground">
+                                <Money value={Number(e.amount)} />
                               </span>
                             </div>
                           ))
@@ -1533,7 +1540,7 @@ function PropertyDetailPage() {
                       />
                     }
                   >
-                    <div className="flex-1 min-h-[250px]">
+                    <div className="flex-1 min-h-[200px]">
                       <IncomeVsExpenseChart data={trend} />
                     </div>
                   </SectionCard>
