@@ -51,6 +51,7 @@ import {
   type CryptoClass,
   type EarnKind,
 } from "../logic/crypto";
+import { iconForType } from "./asset-type-icons";
 import { findMergeTarget } from "../logic/merge";
 import {
   archiveAsset,
@@ -330,7 +331,7 @@ export function AssetCategoryPage({
                   className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted"
                   style={{ color: category.color }}
                 >
-                  <category.icon className="size-5" strokeWidth={1.7} />
+                  <TypeIcon icon={iconForType(a.typeKey, category.icon)} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{a.name}</p>
@@ -403,6 +404,10 @@ export function AssetCategoryPage({
       />
     </>
   );
+}
+
+function TypeIcon({ icon: Icon }: { icon: React.ElementType }) {
+  return <Icon className="size-5" strokeWidth={1.7} />;
 }
 
 /** Free text for where something is kept; names used before and common ones are one tap away. */
