@@ -28,6 +28,7 @@ import {
   realCapitalGrowthPct,
   realTotalReturnPct,
 } from "@/features/analytics/logic/finance";
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { inflationMonthLabel } from "@/features/settings/services/inflation";
 
 export const Route = createFileRoute("/_authenticated/properties/analytics")({
@@ -44,15 +45,14 @@ function AnalyticsPage() {
   const propertiesCount = dashQ.data?.properties.length ?? 0;
 
   // Capital Growth
-  const totalValue = dashQ.data?.totalValue ?? 0;
   const totalInvested = dashQ.data?.totalInvested ?? 0;
-  // Growth compares value with purchase prices: improvements do not count as lost value.
-  const totalPurchase =
-    dashQ.data?.properties.reduce((sum, p) => sum + Number(p.purchase_price ?? 0), 0) ?? 0;
+  // Portfolio value is what was put in. Market value is the owner's estimate, shown apart.
+  const totalValue = totalInvested;
+  const marketTotal = dashQ.data?.marketValue ?? 0;
   const renovationTotal =
     dashQ.data?.properties.reduce((sum, p) => sum + Number(p.renovation_cost ?? 0), 0) ?? 0;
-  const capitalGrowth = totalValue - totalPurchase;
-  const capitalGrowthPct = totalPurchase > 0 ? (capitalGrowth / totalPurchase) * 100 : 0;
+  const capitalGrowth = marketTotal - totalInvested;
+  const capitalGrowthPct = totalInvested > 0 ? (capitalGrowth / totalInvested) * 100 : 0;
 
   // Rental Performance
   let startingRent = 0;
@@ -73,7 +73,9 @@ function AnalyticsPage() {
   const totalHistoricalExpenses = expQ.data?.reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
   const rentalProfitEarned = totalHistoricalIncome - totalHistoricalExpenses;
   // Recorded expenses are already in the profit; the renovation field is not, so take it off here.
-  const totalReturn = rentalProfitEarned + capitalGrowth - renovationTotal;
+  // Profit is real money only. Market price growth (capitalGrowth) is an unrealized estimate and
+  // is shown apart; it is never added in.
+  const totalReturn = rentalProfitEarned - renovationTotal;
 
   const trend = useMemo(() => {
     const base = dashQ.data?.trend ?? [];
@@ -107,7 +109,7 @@ function AnalyticsPage() {
       .map((s) => {
         const p = s.property;
         const pPurchasePrice = Number(p.purchase_price || 0);
-        const pCurrentValue = Number(p.estimated_value || p.current_value || p.purchase_price || 0);
+        const pCurrentValue = marketValue(p);
         const pCapGrowth = pCurrentValue - pPurchasePrice;
 
         const pInc =
@@ -122,7 +124,7 @@ function AnalyticsPage() {
 
         return {
           name: p.name,
-          totalReturn: pProfit + pCapGrowth,
+          totalReturn: pProfit,
           capitalGrowth: pCapGrowth,
           cashFlow: s.cashFlow,
         };
@@ -210,9 +212,9 @@ function AnalyticsPage() {
                 hint={`${propertiesCount} properties`}
               />
               <KpiCard
-                label="Capital Growth"
+                label="Unrealized gain"
                 loading={isLoading}
-                tooltip="Nominal growth based on your property valuations. Real growth (after inflation) is shown below."
+                tooltip="Market value minus invested amount. This is your own estimate, not money received, so it is not part of profit."
                 value={
                   <div
                     className={cn(
@@ -228,7 +230,7 @@ function AnalyticsPage() {
                   <span className="flex flex-col gap-0.5">
                     <span>
                       {capitalGrowth >= 0 ? "+" : ""}
-                      {formatPercent(capitalGrowthPct, 1)} nominal
+                      {formatPercent(capitalGrowthPct, 1)} on market value
                     </span>
                     {realCapGrowthPctVal !== null && (
                       <span
@@ -246,9 +248,9 @@ function AnalyticsPage() {
                 }
               />
               <KpiCard
-                label="Total Return"
+                label="Profit earned"
                 loading={isLoading}
-                tooltip="Nominal total return. Real return (after inflation) is shown below."
+                tooltip="Rent received minus expenses. Market value changes are not included."
                 value={
                   <div
                     className={cn(
@@ -264,7 +266,7 @@ function AnalyticsPage() {
                     <span>
                       {totalReturnPct !== null
                         ? `${totalReturnPct >= 0 ? "+" : ""}${formatPercent(totalReturnPct, 1)} nominal`
-                        : "Profit + Growth"}
+                        : "Rent minus expenses"}
                     </span>
                     {realTotalReturnPctVal !== null && (
                       <span
@@ -291,12 +293,15 @@ function AnalyticsPage() {
             </div>
             {/* NEW SECTION 2 & 3: Capital Growth and Rental Performance */}
             <div className="grid gap-6 lg:grid-cols-2">
-              <SectionCard title="Capital Growth" description="How your asset value has evolved.">
+              <SectionCard
+                title="Market value"
+                description="Estimate of how your objects are priced today. Not counted as profit."
+              >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 border-b border-border/40 pb-4">
                     <div>
                       <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
-                        Purchase Price
+                        Invested
                       </div>
                       <div className="font-bold tabular-nums text-foreground">
                         <Money value={totalInvested} />
@@ -304,16 +309,16 @@ function AnalyticsPage() {
                     </div>
                     <div>
                       <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
-                        Current Estimated Value
+                        Market value (estimate)
                       </div>
                       <div className="font-bold tabular-nums text-foreground">
-                        <Money value={totalValue} />
+                        <Money value={marketTotal} />
                       </div>
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1">
-                      Gain / Loss
+                      Unrealized gain
                     </div>
                     <div className="flex items-center gap-2">
                       <div
@@ -419,41 +424,50 @@ function AnalyticsPage() {
 
             {/* NEW SECTION 4: Total Return */}
             <SectionCard
-              title="Total Return"
-              description="The complete result of your investment journey."
+              title="Profit earned"
+              description="Only money you actually received, after expenses."
             >
               <div className="flex flex-col md:flex-row items-center gap-4 bg-muted/20 p-6 rounded-2xl border border-border/50">
                 <div className="flex-1 text-center md:text-left">
                   <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">
-                    Rental Profit Earned
+                    Rent minus expenses
                   </div>
                   <div className="text-2xl font-bold text-foreground tabular-nums">
                     <Money value={rentalProfitEarned} />
                   </div>
                 </div>
-                <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">
-                  +
-                </div>
-                <div className="flex-1 text-center md:text-left">
-                  <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">
-                    Capital Growth
-                  </div>
-                  <div className="text-2xl font-bold text-foreground tabular-nums">
-                    <Money value={capitalGrowth} />
-                  </div>
-                </div>
+                {renovationTotal > 0 && (
+                  <>
+                    <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">
+                      −
+                    </div>
+                    <div className="flex-1 text-center md:text-left">
+                      <div className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">
+                        Renovation
+                      </div>
+                      <div className="text-2xl font-bold text-foreground tabular-nums">
+                        <Money value={renovationTotal} />
+                      </div>
+                    </div>
+                  </>
+                )}
                 <div className="text-muted-foreground flex items-center justify-center font-bold text-xl">
                   =
                 </div>
                 <div className="flex-[1.5] text-center md:text-right bg-primary/5 rounded-xl p-4 border border-primary/10">
                   <div className="text-xs font-semibold text-primary mb-1 uppercase tracking-wider">
-                    Total Return
+                    Profit earned
                   </div>
                   <div className="text-3xl font-extrabold text-primary tabular-nums">
                     <Money value={totalReturn} />
                   </div>
                 </div>
               </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Market value is {capitalGrowth >= 0 ? "up" : "down"}{" "}
+                <Money value={Math.abs(capitalGrowth)} /> since you invested. This is an estimate,
+                so it is shown apart and not added to profit.
+              </p>
             </SectionCard>
 
             {/* Cash Flow Trend */}

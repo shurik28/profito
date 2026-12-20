@@ -55,9 +55,9 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
                 ? HIDDEN_AMOUNT
                 : `$${v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
               name === "totalReturn"
-                ? "Total Return"
+                ? "Profit earned"
                 : name === "capitalGrowth"
-                  ? "Capital Growth"
+                  ? "Unrealized gain"
                   : "Cash Flow",
             ]}
           />
@@ -66,7 +66,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
           <Bar
             {...CHART_ANIM}
             dataKey="totalReturn"
-            name="Total Return"
+            name="Profit earned"
             fill="var(--color-primary)"
             radius={[0, 4, 4, 0]}
             barSize={12}
@@ -74,7 +74,7 @@ export function PropertyComparisonChart({ data }: { data: PropertyComparisonData
           <Bar
             {...CHART_ANIM}
             dataKey="capitalGrowth"
-            name="Capital Growth"
+            name="Unrealized gain"
             fill="var(--color-success)"
             radius={[0, 4, 4, 0]}
             barSize={12}
