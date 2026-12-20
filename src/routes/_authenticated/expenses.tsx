@@ -153,7 +153,7 @@ function ExpensesPage() {
                         <span className="text-sm font-medium capitalize">{e.category}</span>
                         {e.expense_type === "capital" && (
                           <Badge variant="outline" className="text-[10px]">
-                            Investment
+                            CapEx
                           </Badge>
                         )}
                         {e.recurring && (

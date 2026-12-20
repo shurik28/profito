@@ -186,10 +186,10 @@ export function ExpenseFormDialog({
               }}
             />
             <span className="text-[13px]">
-              <span className="font-medium text-foreground">Part of initial investment</span>
+              <span className="font-medium text-foreground">Capital expenditure (CapEx)</span>
               <span className="mt-0.5 block text-muted-foreground">
-                One-off cost to get the property ready to rent (furniture, A/C, renovation). It is
-                added to the invested amount.
+                Increases the value of your investment in the property (furniture, A/C, renovation).
+                Added to the invested amount, not to running costs.
               </span>
             </span>
           </label>
