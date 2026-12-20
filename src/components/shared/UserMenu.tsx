@@ -60,7 +60,7 @@ export function UserMenu() {
         size="icon"
         onClick={toggle}
         aria-label={t("menu.toggleTheme")}
-        className="surface-card hidden size-11 rounded-xl sm:inline-flex"
+        className="surface-card size-11 shrink-0 rounded-xl"
       >
         {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
       </Button>
@@ -78,7 +78,7 @@ export function UserMenu() {
             <ChevronDown className="size-3.5 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel className="font-normal">
             <div className="text-sm font-medium">{profile?.full_name ?? t("menu.investor")}</div>
             <div className="text-xs text-muted-foreground">{profile?.currency ?? "USD"}</div>
@@ -134,10 +134,6 @@ export function UserMenu() {
           >
             {hidden ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}
             {hidden ? t("balances.show") : t("balances.hide")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={toggle} className="sm:hidden">
-            {theme === "dark" ? <Sun className="mr-2 size-4" /> : <Moon className="mr-2 size-4" />}
-            {t("menu.toggleTheme")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleSignOut}>

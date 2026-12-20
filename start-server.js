@@ -36,7 +36,18 @@ function serveStatic(req, res, filePath) {
   return true;
 }
 
+// Security headers for every response. The service is private: also ask crawlers not to index it.
+const SECURITY_HEADERS = {
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+};
+
 const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   const protocol = req.headers["x-forwarded-proto"] || "http";
   const host = req.headers.host || "localhost";
   const parsedUrl = new URL(req.url, `${protocol}://${host}`);

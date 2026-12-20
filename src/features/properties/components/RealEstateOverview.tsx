@@ -1,3 +1,4 @@
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -168,7 +169,7 @@ function QuickPhotoDialog({
                   <button
                     type="button"
                     onClick={() => removeFile(idx)}
-                    className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition text-white text-xs font-semibold"
+                    className="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-xs font-semibold transition md:bg-black/50 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
                   >
                     {t("dialog.remove")}
                   </button>
@@ -486,10 +487,8 @@ export function SinglePropertyDashboard({ data }: { data: DashboardData }) {
           hint={t("dash.netMonthly")}
         />
         <KpiCard
-          label="Estimated Value"
-          value={
-            <Money value={Number(p.estimated_value ?? p.current_value ?? p.purchase_price ?? 0)} />
-          }
+          label="Market value"
+          value={<Money value={marketValue(p)} />}
           hint={t("dash.latestValuation")}
         />
       </div>

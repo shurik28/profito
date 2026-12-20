@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, Layers } from "lucide-react";
+import { ChevronDown, Layers, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -98,7 +98,7 @@ function useActivePill(path: string, layoutKey: string) {
 // In the icon rail every row becomes a 32px icon button; the same element is used in both
 // modes so nothing is swapped or re-laid out, only sized by CSS in step with the sidebar.
 const itemClass = cn(
-  "relative z-10 rounded-xl font-semibold text-sidebar-foreground/80 transition-[width,height,padding,color]",
+  "relative z-10 rounded-xl text-[15px] font-semibold text-sidebar-foreground/80 transition-[width,height,padding,color]",
   SYNC,
   "group-data-[collapsible=icon]:!p-[7px]",
   "data-[active=true]:bg-transparent data-[active=true]:text-primary",
@@ -143,7 +143,7 @@ function Collapse({
 }
 
 export function AppSidebar() {
-  const { state, isMobile, setOpenMobile } = useSidebar();
+  const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
   const path = useRouterState({ select: (r) => r.location.pathname });
   const { t } = useTranslation();
@@ -204,7 +204,7 @@ export function AppSidebar() {
                       onClick={() => setAssetsOpen((o) => !o)}
                       aria-expanded={assetsOpen}
                       tabIndex={collapsed ? -1 : 0}
-                      className="relative z-10 flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                      className="relative z-10 flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-[15px] font-semibold text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                     >
                       <Layers className="size-[18px] shrink-0" strokeWidth={1.7} />
                       <span className="flex-1">{t("nav.assets")}</span>
@@ -244,7 +244,7 @@ export function AppSidebar() {
                               data-active={active}
                               title={t(c.labelKey)}
                               className={cn(
-                                "relative z-10 flex h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-semibold outline-none transition-[width,height,padding,color]",
+                                "relative z-10 flex h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-[15px] font-semibold outline-none transition-[width,height,padding,color]",
                                 SYNC,
                                 "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                                 "group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:!p-[7px]",
@@ -261,7 +261,7 @@ export function AppSidebar() {
                               <span className="flex-1 truncate">{t(c.labelKey)}</span>
                               <span
                                 className={cn(
-                                  "text-xs tabular-nums",
+                                  "text-[13px] tabular-nums",
                                   active ? "opacity-80" : "text-muted-foreground",
                                 )}
                               >
@@ -283,7 +283,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-3">
+      <SidebarFooter className="gap-2 p-3">
         <div
           className={cn(
             "overflow-hidden rounded-2xl bg-linear-to-br from-navy to-[color-mix(in_oklab,var(--navy)_88%,black)] px-4 py-3 text-xs font-medium whitespace-nowrap text-navy-foreground shadow-[inset_0_1px_0_oklch(1_0_0/14%)] transition-opacity",
@@ -293,6 +293,21 @@ export function AppSidebar() {
         >
           {t("nav.tagline")}
         </div>
+        {/* Collapse control lives at the bottom, like Linear and Notion. */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+          title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+          className="flex h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-[15px] font-semibold whitespace-nowrap text-sidebar-foreground/70 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="size-[18px] shrink-0" strokeWidth={1.7} />
+          ) : (
+            <PanelLeftClose className="size-[18px] shrink-0" strokeWidth={1.7} />
+          )}
+          <span className="group-data-[collapsible=icon]:hidden">{t("sidebar.collapse")}</span>
+        </button>
       </SidebarFooter>
     </Sidebar>
   );

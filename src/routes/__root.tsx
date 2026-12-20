@@ -15,7 +15,6 @@ import { useTranslation } from "@/shared/i18n";
 import { registerServiceWorker } from "@/shared/pwa/register";
 import appCss from "../styles.css?url";
 import faviconAsset from "@/assets/favicon.ico.asset.json";
-import logoAsset from "@/assets/profito-logo.svg.asset.json";
 
 function NotFoundComponent() {
   return (
@@ -86,6 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "theme-color", content: "#EEF4F1" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -106,22 +106,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Track portfolio value, cash flow, ROI and expenses across every property with Profito's premium investment intelligence.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Profito — Real estate investment intelligence" },
       {
         name: "twitter:description",
         content:
           "Track portfolio value, cash flow, ROI and expenses across every property with Profito.",
-      },
-      {
-        property: "og:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png",
-      },
-      {
-        name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dde2e4f9-6da8-42b3-be44-d0eca7dc9aee/id-preview-ffcf04a1--b759d128-8b12-4cb4-a746-ed7e9575edee.lovable.app-1779724463496.png",
       },
     ],
     links: [
@@ -137,29 +127,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
-    scripts: [
-      { children: themeBootScript },
-      { children: sessionHintScript },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Profito",
-          url: "https://profito.lovable.app",
-          logo: "https://profito.lovable.app" + logoAsset.url,
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "Profito",
-          url: "https://profito.lovable.app",
-        }),
-      },
-    ],
+    scripts: [{ children: themeBootScript }, { children: sessionHintScript }],
   }),
   shellComponent: RootShell,
   component: RootComponent,

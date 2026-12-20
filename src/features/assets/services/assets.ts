@@ -234,6 +234,47 @@ export async function updateAssetValue(assetId: string, value: number, currency:
   if (error) throw error;
 }
 
+export type AssetEdit = {
+  name: string;
+  typeKey?: string;
+  source: string;
+  symbol?: string;
+  quantity?: number;
+  deposit?: { bank: string; ratePct: number; endDate: string | null };
+};
+
+/** Edits the details of an asset (not its value; use updateAssetValue for that). */
+export async function updateAssetDetails(asset: AssetItem, edit: AssetEdit) {
+  const { error } = await db
+    .from("assets")
+    .update({
+      name: edit.name.trim(),
+      ...(edit.typeKey ? { type_key: edit.typeKey } : {}),
+      storage_source: edit.source.trim() || null,
+    })
+    .eq("id", asset.id);
+  if (error) throw error;
+
+  if (asset.symbol != null && edit.symbol !== undefined) {
+    const { error: hErr } = await db
+      .from("holdings")
+      .update({ symbol: edit.symbol.trim().toUpperCase(), quantity: edit.quantity ?? asset.quantity })
+      .eq("asset_id", asset.id);
+    if (hErr) throw hErr;
+  }
+  if (asset.deposit && edit.deposit) {
+    const { error: dErr } = await db
+      .from("deposit_details")
+      .update({
+        bank: edit.deposit.bank.trim() || null,
+        rate_pct: edit.deposit.ratePct,
+        end_date: edit.deposit.endDate || null,
+      })
+      .eq("asset_id", asset.id);
+    if (dErr) throw dErr;
+  }
+}
+
 /** Sets where an asset is kept. Needs the storage_source column. */
 export async function updateAssetSource(assetId: string, source: string) {
   const { error } = await db

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   carriedValue,
   computeGrowth,
+  effectiveFrom,
   investmentXirr,
   periodStart,
   isSetupExpense,
@@ -198,5 +199,33 @@ describe("isSetupExpense", () => {
       false,
     );
     expect(isSetupExpense({ spent_on: "2026-03-01", category: "utilities" }, null)).toBe(false);
+  });
+});
+
+describe("effectiveFrom", () => {
+  it("cuts a period that is longer than the history", () => {
+    expect(effectiveFrom("2025-12-20", "2026-07-20")).toBeNull();
+  });
+  it("keeps the period when there is older history", () => {
+    expect(effectiveFrom("2025-12-20", "2024-01-01")).toBe("2025-12-20");
+  });
+  it("keeps all-time and unknown history as they are", () => {
+    expect(effectiveFrom(null, "2026-01-01")).toBeNull();
+    expect(effectiveFrom("2025-12-20", null)).toBe("2025-12-20");
+  });
+  it("makes year equal to all for a young holding", () => {
+    const base = {
+      to: "2026-12-20",
+      values: [{ date: "2026-12-20", value: 100_000 }],
+      flows: [{ date: "2026-07-20", amount: 100_000 }],
+      income: 3000,
+      expenses: 0,
+    };
+    const all = computeGrowth({ ...base, from: null });
+    const year = computeGrowth({ ...base, from: effectiveFrom("2025-12-20", "2026-07-20") });
+    expect(year.returnPct).toBeCloseTo(all.returnPct!, 6);
+    // Without the cut the year figure is inflated by the shorter holding time.
+    const raw = computeGrowth({ ...base, from: "2025-12-20" });
+    expect(raw.returnPct!).toBeGreaterThan(all.returnPct! * 1.5);
   });
 });

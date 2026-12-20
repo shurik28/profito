@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.update-crypto-prices]
 verify_jwt = false
+
+[functions.update-fx-rates]
+verify_jwt = false

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AddButton } from "@/components/shared/AddButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,10 +23,7 @@ export function AddAssetMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm">
-            <Plus className="size-4" /> {t("dash.add")}
-            <ChevronDown className="size-3.5 opacity-70" />
-          </Button>
+          <AddButton />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56 rounded-xl">
           <DropdownMenuLabel>{t("dash.addWhat")}</DropdownMenuLabel>

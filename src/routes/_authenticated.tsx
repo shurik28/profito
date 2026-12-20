@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/shared/AppSidebar";
 import { MobileTabBar } from "@/components/shared/MobileTabBar";
+import { AppLockGate } from "@/features/auth/components/AppLockGate";
 import { supabase } from "@/shared/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { useTranslation, type Locale } from "@/shared/i18n";
@@ -33,6 +34,7 @@ function AuthenticatedLayout() {
 
   // Re-check session client-side on each focus to handle expired sessions gracefully
   const [ready, setReady] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
@@ -41,6 +43,7 @@ function AuthenticatedLayout() {
         window.location.href = "/login";
         return;
       }
+      setUserId(data.session.user.id);
       setReady(true);
     });
     return () => {
@@ -50,7 +53,7 @@ function AuthenticatedLayout() {
 
   // Re-key on the path so each page content gets a soft entrance (the top bar stays still).
 
-  if (!ready) {
+  if (!ready || !userId) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="size-6 animate-spin rounded-full border-2 border-muted border-t-primary" />
@@ -59,16 +62,18 @@ function AuthenticatedLayout() {
   }
 
   return (
-    <SidebarProvider>
-      <div className="app-canvas flex min-h-screen w-full">
-        <AppSidebar />
-        <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent pb-24 md:pb-0">
-          <div className="page-enter flex min-w-0 flex-1 flex-col">
-            <Outlet />
-          </div>
-        </SidebarInset>
-        <MobileTabBar />
-      </div>
-    </SidebarProvider>
+    <AppLockGate userId={userId}>
+      <SidebarProvider>
+        <div className="app-canvas flex min-h-screen w-full">
+          <AppSidebar />
+          <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
+            <div className="page-enter flex min-w-0 flex-1 flex-col">
+              <Outlet />
+            </div>
+          </SidebarInset>
+          <MobileTabBar />
+        </div>
+      </SidebarProvider>
+    </AppLockGate>
   );
 }

@@ -1,3 +1,4 @@
+import { AddButton } from "@/components/shared/AddButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Building2 } from "lucide-react";
@@ -28,15 +29,7 @@ function PropertiesPage() {
       <TopBar
         title="Real estate"
         description="Every asset in your portfolio."
-        action={
-          <PropertyFormDialog
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" /> Add property
-              </Button>
-            }
-          />
-        }
+        action={<PropertyFormDialog trigger={<AddButton />} />}
       />
       <RealEstateTabs />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">

@@ -14,6 +14,7 @@ import {
 import { listEvents, type InvestmentEvent } from "@/features/dashboard/services/events";
 import { listTenants, type Tenant } from "@/features/tenants/services/tenants";
 import { roi as roiFn } from "@/features/analytics/logic/finance";
+import { marketValue } from "@/features/analytics/logic/unrealized";
 import { getExchangeRate } from "@/features/properties/services/rates";
 
 export type PropertyStat = {
@@ -31,7 +32,10 @@ export type PropertyStat = {
 
 export type DashboardData = {
   properties: Property[];
+  /** What was put in: purchase price, renovation and capital expenses. Used as portfolio value. */
   totalValue: number;
+  /** Sum of the market values the owner entered. An estimate, never profit. */
+  marketValue: number;
   totalInvested: number;
   monthlyIncome: number;
   monthlyExpenses: number;
@@ -81,10 +85,8 @@ export async function getDashboard(): Promise<DashboardData> {
   const rateOfProperty = (p: Property | undefined) =>
     p ? (rates.get((p.currency ?? "USD").toUpperCase()) ?? 1) : 1;
 
-  const totalValue = properties.reduce(
-    (s, p) => s + Number(p.current_value ?? p.purchase_price ?? 0) * rateOfProperty(p),
-    0,
-  );
+  // Estimate based on the owner's market values, not money earned.
+  const marketTotal = properties.reduce((s, p) => s + marketValue(p) * rateOfProperty(p), 0);
   const propertyById = new Map(properties.map((p) => [p.id, p] as const));
   // Investment expenses (improvements, or anything spent before the property is ready)
   // raise what was invested; only operating expenses count as running costs below.
@@ -225,7 +227,8 @@ export async function getDashboard(): Promise<DashboardData> {
 
   return {
     properties,
-    totalValue,
+    totalValue: totalInvested,
+    marketValue: marketTotal,
     totalInvested,
     monthlyIncome,
     monthlyExpenses,
