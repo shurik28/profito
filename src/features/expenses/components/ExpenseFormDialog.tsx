@@ -100,6 +100,7 @@ export function ExpenseFormDialog({
       const nameKey = taxCat?.name_key || "";
       let legacyCategory: ExpenseCategory = "other";
       if (nameKey.includes("utilities")) legacyCategory = "utilities";
+      else if (nameKey.includes("furniture")) legacyCategory = "furniture";
       else if (nameKey.includes("insurance")) legacyCategory = "insurance";
       else if (nameKey.includes("maintenance")) legacyCategory = "maintenance";
       else if (nameKey.includes("property_tax")) legacyCategory = "taxes";

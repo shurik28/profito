@@ -1043,6 +1043,7 @@ export const uk: Record<string, string> = {
   "tax.category.utilities": "Комунальні послуги",
   "tax.category.management": "Управління майном",
   "tax.category.capital_improvement": "Капітальні покращення",
+  "tax.category.furniture": "Меблі та техніка",
   "tax.category.other": "Інше",
 
   "prop.type.apartment": "Квартира",
