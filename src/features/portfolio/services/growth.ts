@@ -7,6 +7,7 @@ import { isInvestmentExpense } from "@/features/analytics/logic/investment";
 import {
   carriedValue,
   computeGrowth,
+  effectiveFrom,
   investmentXirr,
   isSetupExpense,
   periodStart,
@@ -82,7 +83,7 @@ function inWindow(date: string, from: string | null, to: string) {
 
 export async function getPortfolioGrowth(period: GrowthPeriod): Promise<PortfolioGrowth> {
   const to = today();
-  const from = periodStart(period, to);
+  let from = periodStart(period, to);
 
   const [properties, expenses, income, assetsRes, valsRes, depsRes] = await Promise.all([
     listProperties(),
@@ -96,6 +97,14 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     db.from("deposit_details").select("*"),
   ]);
   const credited = await listCreditedRent();
+  // When everything was bought inside the period, "year" and "month" mean "since the start".
+  const firstDates: string[] = [
+    ...properties.map((p) => (p.purchase_date ?? p.created_at).slice(0, 10)),
+    ...(assetsRes.data ?? []).map((a: { acquired_on: string | null; created_at: string }) =>
+      (a.acquired_on ?? a.created_at).slice(0, 10),
+    ),
+  ].sort();
+  from = effectiveFrom(from, firstDates[0] ?? null);
   if (assetsRes.error) throw assetsRes.error;
   if (valsRes.error) throw valsRes.error;
 

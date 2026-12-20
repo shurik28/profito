@@ -207,7 +207,7 @@ export function ActivityTimeline({
                           if (!canEdit) return null;
 
                           return (
-                            <div className="mt-2.5 flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="mt-2.5 flex justify-end opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
                               <Button
                                 variant="ghost"
                                 size="sm"
