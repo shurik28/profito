@@ -31,6 +31,7 @@ import {
 import { useProfile } from "@/hooks/use-profile";
 import { updateProfile } from "@/features/settings/services/profile";
 import { ApiAccessCard } from "@/features/settings/components/ApiAccessCard";
+import { PinLockCard } from "@/features/settings/components/PinLockCard";
 import { supabase } from "@/shared/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { seedDemoData, clearDemoData } from "@/features/dashboard/services/demo";
@@ -491,6 +492,8 @@ function SettingsPage() {
             </AlertDialog>
           </div>
         </SectionCard>
+
+        <PinLockCard />
 
         <ApiAccessCard />
 
