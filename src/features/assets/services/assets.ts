@@ -78,7 +78,16 @@ export async function listAssetsByCategory(
   if (rows.length === 0) return [];
 
   const ids = rows.map((r) => r.asset_id);
-  const { data: holdings } = await db.from("holdings").select("*").in("asset_id", ids);
+  // Independent lookups run in parallel, not one after another.
+  const [holdingsRes, depsRes, srcRes] = await Promise.all([
+    db.from("holdings").select("*").in("asset_id", ids),
+    category === "deposits"
+      ? db.from("deposit_details").select("*").in("asset_id", ids)
+      : Promise.resolve({ data: [] as unknown[] }),
+    // Optional column: ignore the error until the migration is applied.
+    db.from("assets").select("id,storage_source").in("id", ids),
+  ]);
+  const holdings = holdingsRes.data;
   const byAsset = new Map<string, { symbol: string; quantity: number; cls: CryptoClass | null }>(
     (holdings ?? []).map(
       (h: { asset_id: string; symbol: string; quantity: number; category?: CryptoClass }) => [
@@ -89,36 +98,28 @@ export async function listAssetsByCategory(
   );
 
   const depositByAsset = new Map<string, DepositInfo>();
-  if (category === "deposits") {
-    const { data: deps } = await db.from("deposit_details").select("*").in("asset_id", ids);
-    for (const d of (deps ?? []) as Array<{
-      asset_id: string;
-      bank: string | null;
-      rate_pct: number;
-      start_date: string | null;
-      end_date: string | null;
-      capitalization: DepositCapitalization;
-      principal: number;
-    }>) {
-      depositByAsset.set(d.asset_id, {
-        bank: d.bank,
-        ratePct: Number(d.rate_pct),
-        startDate: d.start_date,
-        endDate: d.end_date,
-        capitalization: d.capitalization ?? "none",
-        principal: Number(d.principal),
-      });
-    }
+  for (const d of (depsRes.data ?? []) as Array<{
+    asset_id: string;
+    bank: string | null;
+    rate_pct: number;
+    start_date: string | null;
+    end_date: string | null;
+    capitalization: DepositCapitalization;
+    principal: number;
+  }>) {
+    depositByAsset.set(d.asset_id, {
+      bank: d.bank,
+      ratePct: Number(d.rate_pct),
+      startDate: d.start_date,
+      endDate: d.end_date,
+      capitalization: d.capitalization ?? "none",
+      principal: Number(d.principal),
+    });
   }
 
-  // Optional column: ignore the error until the migration is applied.
   const sources = new Map<string, string>();
-  const { data: srcRows, error: srcErr } = await db
-    .from("assets")
-    .select("id,storage_source")
-    .in("id", ids);
-  if (!srcErr) {
-    for (const r of (srcRows ?? []) as Array<{ id: string; storage_source: string | null }>) {
+  if (!(srcRes as { error?: unknown }).error) {
+    for (const r of (srcRes.data ?? []) as Array<{ id: string; storage_source: string | null }>) {
       if (r.storage_source) sources.set(r.id, r.storage_source);
     }
   }

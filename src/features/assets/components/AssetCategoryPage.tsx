@@ -51,6 +51,7 @@ import {
   type CryptoClass,
   type EarnKind,
 } from "../logic/crypto";
+import { Skeleton } from "@/components/ui/skeleton";
 import { iconForType } from "./asset-type-icons";
 import { findMergeTarget } from "../logic/merge";
 import {
@@ -169,7 +170,7 @@ export function AssetCategoryPage({
         <section className="grid grid-cols-2 gap-3 sm:gap-4">
           <KpiCard
             label={t("cat.value")}
-            value={<AnimatedMoney value={own?.value ?? 0} />}
+            value={<AnimatedMoney value={own?.value ?? 0} durationMs={450} />}
             hint={t("cat.assetsCount", { n: own?.count ?? 0 })}
           />
           <KpiCard
@@ -303,7 +304,23 @@ export function AssetCategoryPage({
               })}
             </ul>
           </div>
-        ) : items.length === 0 && !listQ.isLoading ? (
+        ) : listQ.isLoading ? (
+          <ul className="space-y-3" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <li
+                key={i}
+                className="surface-card flex items-center gap-4 rounded-card px-5 py-4"
+              >
+                <Skeleton className="size-11 rounded-2xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-3 w-1/5" />
+                </div>
+                <Skeleton className="h-5 w-20" />
+              </li>
+            ))}
+          </ul>
+        ) : items.length === 0 ? (
           <div className="surface-card animate-rise flex flex-col items-center rounded-card px-6 py-12 text-center">
             <span
               className="flex size-14 items-center justify-center rounded-2xl bg-muted"

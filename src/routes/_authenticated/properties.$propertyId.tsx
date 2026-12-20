@@ -806,7 +806,7 @@ function PropertyDetailPage() {
                         {appreciation > 0 ? "+" : ""}
                         <Money value={currentValue - purchasePrice} /> (
                         {appreciation > 0 ? "+" : ""}
-                        {formatPercent(appreciation, 1)}) {t("dash.growth")}
+                        {formatPercent(appreciation, 1)})
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-1 font-light">

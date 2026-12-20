@@ -23,12 +23,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import {
   EXPENSE_CATEGORIES,
   createExpense,
   createRecurringExpense,
+  updateExpense,
+  type Expense,
   type ExpenseCategory,
 } from "@/features/expenses/services/expenses";
 import { listTaxCategories } from "@/features/expenses/services/tax";
@@ -44,10 +46,18 @@ const schema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
+export function ExpenseFormDialog({
+  trigger,
+  expense,
+}: {
+  trigger: React.ReactNode;
+  /** When set, the dialog edits this expense instead of creating a new one. */
+  expense?: Expense;
+}) {
   const qc = useQueryClient();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const isEdit = !!expense;
 
   const { data: properties = [] } = useQuery({
     queryKey: ["properties"],
@@ -62,15 +72,17 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
   });
 
   const today = new Date().toISOString().slice(0, 10);
-  const [amount, setAmount] = useState("");
-  const [taxCategoryId, setTaxCategoryId] = useState<string>("");
-  const [spentOn, setSpentOn] = useState(today);
-  const [propertyId, setPropertyId] = useState<string>("none");
-  const [expenseType, setExpenseType] = useState<"operating" | "capital">("operating");
+  const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
+  const [taxCategoryId, setTaxCategoryId] = useState<string>(expense?.tax_category_id ?? "");
+  const [spentOn, setSpentOn] = useState(expense?.spent_on ?? today);
+  const [propertyId, setPropertyId] = useState<string>(expense?.property_id ?? "none");
+  const [expenseType, setExpenseType] = useState<"operating" | "capital">(
+    expense?.expense_type === "capital" ? "capital" : "operating",
+  );
   const [frequency, setFrequency] = useState<"one_time" | "monthly" | "quarterly" | "yearly">(
     "one_time",
   );
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(expense?.notes ?? "");
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -91,6 +103,18 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       else if (nameKey.includes("insurance")) legacyCategory = "insurance";
       else if (nameKey.includes("maintenance")) legacyCategory = "maintenance";
       else if (nameKey.includes("property_tax")) legacyCategory = "taxes";
+
+      if (expense) {
+        return updateExpense(expense.id, {
+          amount: parsed.data.amount,
+          category: legacyCategory,
+          expense_type: expenseType,
+          tax_category_id: parsed.data.tax_category_id,
+          spent_on: parsed.data.spent_on,
+          property_id: parsed.data.property_id,
+          notes: parsed.data.notes ?? null,
+        });
+      }
 
       if (parsed.data.frequency === "one_time" || expenseType === "capital") {
         return createExpense({
@@ -124,8 +148,10 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success(t("toast.expRecorded"));
       setOpen(false);
-      setAmount("");
-      setNotes("");
+      if (!isEdit) {
+        setAmount("");
+        setNotes("");
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -135,7 +161,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("dialog.addExpense")}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit expense" : t("dialog.addExpense")}</DialogTitle>
           <DialogDescription>Track a single charge or a recurring cost.</DialogDescription>
         </DialogHeader>
         <form
@@ -145,45 +171,28 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
             mutation.mutate();
           }}
         >
-          <Tabs value={expenseType} onValueChange={(v) => {
-            setExpenseType(v as "operating" | "capital");
-            if (v === "capital") setFrequency("one_time");
-          }}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="operating">Property Expense</TabsTrigger>
-              <TabsTrigger value="capital">Property Improvement</TabsTrigger>
-            </TabsList>
-            <div className="mt-3 text-[13px] text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/50">
-              {expenseType === "operating" ? (
-                <>
-                  <p>Regular costs required to operate the property.</p>
-                  <p className="mt-2 font-medium text-foreground">Examples:</p>
-                  <ul className="list-disc pl-5 mt-1 space-y-0.5 opacity-90">
-                    <li>Maintenance</li>
-                    <li>Utilities</li>
-                    <li>Insurance</li>
-                    <li>Property taxes</li>
-                    <li>Cleaning</li>
-                  </ul>
-                  <p className="mt-2 text-xs italic opacity-80">These expenses reduce operating profit.</p>
-                </>
-              ) : (
-                <>
-                  <p>Investments that improve or modernize the property.</p>
-                  <p className="mt-2 font-medium text-foreground">Examples:</p>
-                  <ul className="list-disc pl-5 mt-1 space-y-0.5 opacity-90">
-                    <li>Renovation</li>
-                    <li>New kitchen</li>
-                    <li>Furniture</li>
-                    <li>Appliances</li>
-                    <li>Windows</li>
-                    <li>Heating system</li>
-                  </ul>
-                  <p className="mt-2 text-xs italic opacity-80">These expenses increase the total invested capital but are not treated as monthly operating costs.</p>
-                </>
-              )}
-            </div>
-          </Tabs>
+          <label
+            htmlFor="initial-investment"
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/50 bg-muted/30 p-3"
+          >
+            <Checkbox
+              id="initial-investment"
+              className="mt-0.5"
+              checked={expenseType === "capital"}
+              onCheckedChange={(v) => {
+                const on = v === true;
+                setExpenseType(on ? "capital" : "operating");
+                if (on) setFrequency("one_time");
+              }}
+            />
+            <span className="text-[13px]">
+              <span className="font-medium text-foreground">Capital expenditure (CapEx)</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                Increases the value of your investment in the property (furniture, A/C, renovation).
+                Added to the invested amount, not to running costs.
+              </span>
+            </span>
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -241,7 +250,7 @@ export function ExpenseFormDialog({ trigger }: { trigger: React.ReactNode }) {
               </SelectContent>
             </Select>
           </div>
-          {expenseType === "operating" && (
+          {expenseType === "operating" && !isEdit && (
             <div className="space-y-1.5">
               <Label>{t("dialog.repeat" as TranslationKey)}</Label>
               <Select
