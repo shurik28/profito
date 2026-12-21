@@ -47,12 +47,24 @@ import {
   CRYPTO_CLASSES,
   EARN_KINDS,
   estimateYearlyEarnings,
+  earnedThisMonth,
+  groupCoins,
   suggestCryptoClass,
   type CryptoClass,
   type EarnKind,
 } from "../logic/crypto";
 import { Skeleton } from "@/components/ui/skeleton";
 import { iconForType } from "./asset-type-icons";
+import {
+  CoinDetailsDialog,
+  CoinRow,
+  CryptoTiles,
+  EditEarnDialog,
+  earnLine,
+  formatQty,
+  type EarnView,
+} from "./CryptoParts";
+import { getCryptoInsights } from "@/features/analytics/logic/crypto-insights";
 import { findMergeTarget } from "../logic/merge";
 import {
   archiveAsset,
@@ -120,7 +132,7 @@ export function AssetCategoryPage({
   const [sourceFilter, setSourceFilter] = useState("");
   const all = listQ.data ?? [];
   // Values are stored in each asset's own currency; show them in the chosen display currency.
-  const { format: formatMoney, wanted } = useDisplayMoney(all.map((a) => a.currency));
+  const { format: formatMoney, convert, wanted } = useDisplayMoney(all.map((a) => a.currency));
   const { money: ownMoney } = useMoneyFormat();
   const earnQ = useQuery({
     queryKey: ["earn"],
@@ -143,15 +155,55 @@ export function AssetCategoryPage({
       ? (coin.value * pos.quantity) / coin.quantity
       : null;
   };
-  const earnCurrencies = new Set(
-    positions.map((x) => all.find((a) => a.id === x.assetId)?.currency),
-  );
-  const earnCurrency = earnCurrencies.size === 1 ? ([...earnCurrencies][0] ?? null) : null; // never mix currencies
-  const earnTotal = positions.reduce((sum, x) => sum + (positionValue(x) ?? 0), 0);
-  const yearlyEarn = positions.reduce(
-    (sum, x) => sum + estimateYearlyEarnings(positionValue(x), x.apyPct),
+  const isCrypto = categoryId === "crypto";
+  /** An asset's value in the display currency, or null while its rate is loading. */
+  const shown = (a: AssetItem) => (a.value == null ? null : convert(a.value, a.currency));
+  const moneyShown = (v: number) => ownMoney(v, wanted, bcp47);
+  const earnViews: EarnView[] = positions.map((p) => {
+    const coin = all.find((a) => a.id === p.assetId);
+    const v = positionValue(p);
+    return { ...p, value: v == null || !coin ? null : convert(v, coin.currency) };
+  });
+  const now = new Date();
+  const earnTotal = earnViews.reduce((sum, x) => sum + (x.value ?? 0), 0);
+  const yearlyEarn = earnViews.reduce(
+    (sum, x) => sum + estimateYearlyEarnings(x.value, x.apyPct),
     0,
   );
+  const monthEarn = earnViews.reduce(
+    (sum, x) => sum + earnedThisMonth(x.value, x.apyPct, x.startDate, now),
+    0,
+  );
+  const groups = isCrypto ? groupCoins(items, (a) => shown(a) ?? 0) : [];
+  const insights = getCryptoInsights(
+    {
+      coins: all.map((a) => ({
+        id: a.id,
+        value: shown(a) ?? 0,
+        cryptoClass: a.cryptoClass ?? suggestCryptoClass(a.symbol),
+      })),
+      earn: earnViews.map((x) => ({
+        value: x.value ?? 0,
+        apyPct: x.apyPct,
+        startDate: x.startDate,
+      })),
+    },
+    now,
+  );
+  const coinCount = new Set(all.map((a) => a.symbol?.toUpperCase() ?? a.name)).size;
+  const [openCoin, setOpenCoin] = useState<string | null>(null);
+  const openGroup = isCrypto
+    ? (groupCoins(all, (a) => shown(a) ?? 0).find((g) => g.key === openCoin) ?? null)
+    : null;
+  const [editingEarn, setEditingEarn] = useState<EarnView | null>(null);
+  const closeEarn = async (pos: EarnView) => {
+    try {
+      await closeEarnPosition(pos.id);
+      qc.invalidateQueries({ queryKey: ["earn"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const depositCurrencies = new Set(all.filter((a) => a.deposit).map((a) => a.currency));
   const depositCurrency = depositCurrencies.size === 1 ? [...depositCurrencies][0] : null;
   const yearlyInterest = all.reduce(
@@ -167,29 +219,40 @@ export function AssetCategoryPage({
         action={<AddButton onClick={() => setAdding(true)} />}
       />
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <section className="grid grid-cols-2 gap-3 sm:gap-4">
-          <KpiCard
-            label={t("cat.value")}
-            value={<AnimatedMoney value={own?.value ?? 0} durationMs={450} />}
-            hint={t("cat.assetsCount", { n: own?.count ?? 0 })}
+        {isCrypto ? (
+          <CryptoTiles
+            insights={insights}
+            portfolioShare={own?.share ?? 0}
+            coins={coinCount}
+            money={moneyShown}
           />
-          <KpiCard
-            delay={60}
-            label={t("cat.share")}
-            value={formatPercent((own?.share ?? 0) * 100, 0)}
-            hint={
-              categoryId === "deposits" && interestEarned > 0 ? (
-                <>
-                  {t("growth.interest")}: <Money value={interestEarned} />
-                </>
-              ) : (
-                t("dash.allCategories")
-              )
-            }
-          />
-        </section>
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-3 sm:gap-4">
+              <KpiCard
+                label={t("cat.value")}
+                value={<AnimatedMoney value={own?.value ?? 0} durationMs={450} />}
+                hint={t("cat.assetsCount", { n: own?.count ?? 0 })}
+              />
+              <KpiCard
+                delay={60}
+                label={t("cat.share")}
+                value={formatPercent((own?.share ?? 0) * 100, 0)}
+                hint={
+                  categoryId === "deposits" && interestEarned > 0 ? (
+                    <>
+                      {t("growth.interest")}: <Money value={interestEarned} />
+                    </>
+                  ) : (
+                    t("dash.allCategories")
+                  )
+                }
+              />
+            </section>
 
-        <GrowthCard category={categoryId} />
+            <GrowthCard category={categoryId} />
+          </>
+        )}
 
         {sources.length > 1 && (
           <div className="flex flex-wrap gap-2">
@@ -233,10 +296,11 @@ export function AssetCategoryPage({
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                {earnCurrency && positions.length > 0
-                  ? t("crypto.earnSummary", {
-                      total: formatMoney(earnTotal, earnCurrency, bcp47),
-                      yearly: formatMoney(yearlyEarn, earnCurrency, bcp47),
+                {positions.length > 0
+                  ? t("crypto.earnMonthSummary", {
+                      month: moneyShown(monthEarn),
+                      total: moneyShown(earnTotal),
+                      yearly: moneyShown(yearlyEarn),
                     })
                   : t("crypto.earnEmpty")}
               </p>
@@ -251,51 +315,50 @@ export function AssetCategoryPage({
               </Button>
             </div>
             <ul className="space-y-3">
-              {positions.map((pos) => {
+              {earnViews.map((pos) => {
                 const coin = all.find((a) => a.id === pos.assetId);
-                const value = positionValue(pos);
                 return (
                   <li
                     key={pos.id}
-                    className="surface-card animate-rise flex items-center gap-4 rounded-card px-5 py-4"
+                    className="surface-card animate-rise flex items-center gap-2 rounded-card py-2 pr-3 pl-2"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">
-                        {coin?.symbol ?? coin?.name} · {pos.quantity}
+                    <button
+                      type="button"
+                      onClick={() => setEditingEarn(pos)}
+                      className="flex min-w-0 flex-1 items-center gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">
+                          {[
+                            coin?.symbol ?? coin?.name,
+                            formatQty(pos.quantity),
+                            pos.platform,
+                            `${pos.apyPct}%`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[
+                            t(`crypto.earn.${pos.kind}` as never),
+                            earnLine(pos, now, moneyShown, t, bcp47),
+                            pos.endDate && daysToMaturity(pos.endDate, now) != null
+                              ? t("deposit.daysLeft", { n: daysToMaturity(pos.endDate, now) ?? 0 })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <p className="text-right text-base font-semibold tabular-nums">
+                        {pos.value == null ? "—" : moneyShown(pos.value)}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {[
-                          t(`crypto.earn.${pos.kind}` as never),
-                          pos.platform,
-                          `${pos.apyPct}%`,
-                          pos.endDate
-                            ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) })
-                            : t("deposit.openEnded"),
-                          pos.endDate && daysToMaturity(pos.endDate, new Date()) != null
-                            ? t("deposit.daysLeft", {
-                                n: daysToMaturity(pos.endDate, new Date()) ?? 0,
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <p className="text-right text-base font-semibold tabular-nums">
-                      {value == null || !coin ? "—" : formatMoney(value, coin.currency, bcp47)}
-                    </p>
+                    </button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label={t("crypto.closeEarn")}
-                      onClick={async () => {
-                        try {
-                          await closeEarnPosition(pos.id);
-                          qc.invalidateQueries({ queryKey: ["earn"] });
-                        } catch (e) {
-                          toast.error((e as Error).message);
-                        }
-                      }}
+                      onClick={() => closeEarn(pos)}
                     >
                       <Archive className="size-4" />
                     </Button>
@@ -307,10 +370,7 @@ export function AssetCategoryPage({
         ) : listQ.isLoading ? (
           <ul className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <li
-                key={i}
-                className="surface-card flex items-center gap-4 rounded-card px-5 py-4"
-              >
+              <li key={i} className="surface-card flex items-center gap-4 rounded-card px-5 py-4">
                 <Skeleton className="size-11 rounded-2xl" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-4 w-1/3" />
@@ -337,6 +397,39 @@ export function AssetCategoryPage({
               {t("assets.add")}
             </Button>
           </div>
+        ) : isCrypto ? (
+          <ul className="space-y-3">
+            {groups.map((g) => {
+              const values = g.entries.map(shown);
+              const value = values.some((v) => v == null)
+                ? null
+                : values.reduce<number>((s, v) => s + (v ?? 0), 0);
+              const coinEarn = earnViews.filter((p) => g.entries.some((e) => e.id === p.assetId));
+              const earnValue = coinEarn.reduce((s, p) => s + (p.value ?? 0), 0);
+              const earnApy =
+                coinEarn.length === 0
+                  ? null
+                  : earnValue > 0
+                    ? coinEarn.reduce((s, p) => s + (p.value ?? 0) * p.apyPct, 0) / earnValue
+                    : (coinEarn[0]?.apyPct ?? null);
+              return (
+                <CoinRow
+                  key={g.key}
+                  group={g}
+                  value={value}
+                  earnApy={earnApy}
+                  money={moneyShown}
+                  color={category.color}
+                  icon={
+                    <TypeIcon
+                      icon={iconForType(g.entries[0]?.typeKey ?? "crypto", category.icon)}
+                    />
+                  }
+                  onOpen={() => setOpenCoin(g.key)}
+                />
+              );
+            })}
+          </ul>
         ) : (
           <ul className="space-y-3">
             {items.map((a) => (
@@ -412,6 +505,27 @@ export function AssetCategoryPage({
         onClose={() => setAddingEarn(false)}
         onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
       />
+      {isCrypto && (
+        <>
+          <CoinDetailsDialog
+            group={editing || editingEarn ? null : openGroup}
+            earn={earnViews}
+            valueOf={shown}
+            money={moneyShown}
+            onClose={() => setOpenCoin(null)}
+            onEdit={setEditing}
+            onArchive={(a) => archive.mutate(a.id)}
+            onEditEarn={setEditingEarn}
+            onCloseEarn={closeEarn}
+          />
+          <EditEarnDialog
+            position={editingEarn}
+            coin={all.find((a) => a.id === editingEarn?.assetId) ?? null}
+            onClose={() => setEditingEarn(null)}
+            onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
+          />
+        </>
+      )}
       <EditAssetDialog
         asset={editing}
         category={categoryId}
@@ -611,7 +725,9 @@ function AddAssetDialog({
   });
 
   const valid =
-    (name.trim().length > 0 || !!mergeTarget || (category === "cash" && source.trim().length > 0)) &&
+    (name.trim().length > 0 ||
+      !!mergeTarget ||
+      (category === "cash" && source.trim().length > 0)) &&
     Number(value) >= 0 &&
     value !== "";
 

@@ -88,11 +88,25 @@ export async function listAssetsByCategory(
     db.from("assets").select("id,storage_source").in("id", ids),
   ]);
   const holdings = holdingsRes.data;
-  const byAsset = new Map<string, { symbol: string; quantity: number; cls: CryptoClass | null }>(
+  const byAsset = new Map<
+    string,
+    { symbol: string; quantity: number; cls: CryptoClass | null; custodian: string | null }
+  >(
     (holdings ?? []).map(
-      (h: { asset_id: string; symbol: string; quantity: number; category?: CryptoClass }) => [
+      (h: {
+        asset_id: string;
+        symbol: string;
+        quantity: number;
+        category?: CryptoClass;
+        custodian?: string | null;
+      }) => [
         h.asset_id,
-        { symbol: h.symbol, quantity: Number(h.quantity), cls: h.category ?? null },
+        {
+          symbol: h.symbol,
+          quantity: Number(h.quantity),
+          cls: h.category ?? null,
+          custodian: h.custodian?.trim() || null,
+        },
       ],
     ),
   );
@@ -126,7 +140,8 @@ export async function listAssetsByCategory(
 
   return rows.map((r) => ({
     id: r.asset_id,
-    source: sources.get(r.asset_id) ?? null,
+    // Exchanges are often only recorded on the holding (custodian), not on the asset.
+    source: sources.get(r.asset_id) ?? byAsset.get(r.asset_id)?.custodian ?? null,
     name: r.name,
     typeKey: r.type_key,
     currency: r.value_currency ?? "USD",
@@ -259,7 +274,12 @@ export async function updateAssetDetails(asset: AssetItem, edit: AssetEdit) {
   if (asset.symbol != null && edit.symbol !== undefined) {
     const { error: hErr } = await db
       .from("holdings")
-      .update({ symbol: edit.symbol.trim().toUpperCase(), quantity: edit.quantity ?? asset.quantity })
+      .update({
+        symbol: edit.symbol.trim().toUpperCase(),
+        quantity: edit.quantity ?? asset.quantity,
+        // Keep the exchange on the holding in step, so trades still find it.
+        custodian: edit.source.trim() || null,
+      })
       .eq("asset_id", asset.id);
     if (hErr) throw hErr;
   }
@@ -343,6 +363,8 @@ export type EarnPosition = {
   /** Part of the holding that sits in Earn, in coins. */
   quantity: number;
   apyPct: number;
+  /** When it started earning; falls back to when it was added. */
+  startDate: string | null;
   endDate: string | null;
 };
 
@@ -350,7 +372,7 @@ export type EarnPosition = {
 export async function listEarnPositions(): Promise<EarnPosition[]> {
   const { data, error } = await db
     .from("earn_positions")
-    .select("id,asset_id,kind,platform,quantity,apy_pct,end_date")
+    .select("id,asset_id,kind,platform,quantity,apy_pct,start_date,end_date,created_at")
     .eq("status", "active")
     .order("created_at");
   if (error) throw error;
@@ -361,6 +383,8 @@ export async function listEarnPositions(): Promise<EarnPosition[]> {
     platform: (e.platform as string | null) ?? null,
     quantity: Number(e.quantity),
     apyPct: Number(e.apy_pct ?? 0),
+    startDate:
+      (e.start_date as string | null) ?? ((e.created_at as string | null)?.slice(0, 10) ?? null),
     endDate: (e.end_date as string | null) ?? null,
   }));
 }
@@ -388,6 +412,28 @@ export async function addEarnPosition(input: NewEarnInput) {
     ...(input.startDate ? { start_date: input.startDate } : {}),
     end_date: input.endDate || null,
   });
+  if (error) throw error;
+}
+
+export type EarnEdit = {
+  quantity: number;
+  apyPct: number;
+  platform: string;
+  endDate: string | null;
+};
+
+/** Changes how much sits in Earn and on what terms. */
+export async function updateEarnPosition(id: string, edit: EarnEdit) {
+  const { error } = await db
+    .from("earn_positions")
+    .update({
+      quantity: edit.quantity,
+      apy_pct: edit.apyPct,
+      platform: edit.platform.trim() || null,
+      end_date: edit.endDate || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
   if (error) throw error;
 }
 
