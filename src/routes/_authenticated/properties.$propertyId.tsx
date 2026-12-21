@@ -1540,8 +1540,8 @@ function PropertyDetailPage() {
                       />
                     }
                   >
-                    <div className="flex-1 min-h-[150px] max-h-[200px]">
-                      <IncomeVsExpenseChart data={trend} />
+                    <div className="flex-1">
+                      <IncomeVsExpenseChart data={trend} heightClass="h-[190px]" />
                     </div>
                   </SectionCard>
                 </div>
