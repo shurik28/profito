@@ -191,7 +191,7 @@ function SettingsPage() {
         const text = event.target?.result as string;
         const backup = JSON.parse(text);
 
-        const uuid = z.string().uuid();
+        const uuid = z.uuid();
         const numericNonNeg = z.coerce.number().finite().min(0).max(1e12);
         const dateStr = z.string().max(40);
 

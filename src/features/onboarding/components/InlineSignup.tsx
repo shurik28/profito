@@ -49,7 +49,7 @@ export function InlineSignup({
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const schema = z.object({
-      email: z.string().email(t("auth.invalidEmail")),
+      email: z.email(t("auth.invalidEmail")),
       password: z.string().min(8, t("auth.passwordMin")).max(72),
     });
 
