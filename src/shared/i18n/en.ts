@@ -1062,6 +1062,7 @@ export const en = {
   "tax.category.utilities": "Utilities",
   "tax.category.management": "Management Fees",
   "tax.category.capital_improvement": "Capital Improvement",
+  "tax.category.furniture": "Furniture & Appliances",
   "tax.category.other": "Other",
 
   "prop.type.apartment": "Apartment",
