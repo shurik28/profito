@@ -12,7 +12,7 @@ import { GoogleButton } from "@/features/auth/components/GoogleButton";
 import { supabase } from "@/shared/supabase/client";
 
 const schema = z.object({
-  email: z.string().email("Enter a valid email"),
+  email: z.email("Enter a valid email"),
   password: z.string().min(1, "Password is required"),
 });
 

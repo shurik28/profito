@@ -14,7 +14,7 @@ export const taxCategoryContracts = {
 
   /** Schema for updating a tax category */
   update: z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name_key: z.string().min(1).optional(),
     default_name: z.string().min(1).optional(),
     description: z.string().optional(),

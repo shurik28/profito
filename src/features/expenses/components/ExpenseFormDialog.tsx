@@ -39,7 +39,7 @@ import { useTranslation, t, type TranslationKey } from "@/shared/i18n";
 
 const schema = z.object({
   amount: z.coerce.number().positive("Amount must be greater than 0"),
-  tax_category_id: z.string().uuid("Please select a valid tax category"),
+  tax_category_id: z.uuid("Please select a valid tax category"),
   spent_on: z.string().min(1),
   property_id: z.string().nullable(),
   frequency: z.enum(["one_time", "monthly", "quarterly", "yearly"]).default("one_time"),
