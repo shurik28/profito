@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Heart, X } from "lucide-react";
+import { Heart, Lightbulb, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type DashboardData } from "@/features/dashboard/services/dashboard";
 import { cn } from "@/shared/lib/utils";
@@ -87,10 +87,13 @@ export function HealthCard({
   health,
   loading,
   onDismiss,
+  hints = [],
 }: {
   health: Health;
   loading: boolean;
   onDismiss?: () => void;
+  /** Short, ready-to-read notes about risks across the whole portfolio. */
+  hints?: string[];
 }) {
   const toneStyles: Record<Health["tone"], string> = {
     great: "from-emerald-500/20 via-emerald-500/5 to-transparent",
@@ -151,6 +154,16 @@ export function HealthCard({
           </div>
           <h2 className="mt-1 text-lg font-semibold leading-tight sm:text-xl">{health.headline}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{health.body}</p>
+          {hints.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {hints.map((h) => (
+                <li key={h} className="flex items-start gap-2 text-sm">
+                  <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+                  <span className="min-w-0">{h}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
       {onDismiss && (

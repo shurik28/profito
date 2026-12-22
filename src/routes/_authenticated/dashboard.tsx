@@ -36,6 +36,9 @@ import {
 } from "@/features/portfolio/components/PortfolioHealthCard";
 import { AddAssetMenu } from "@/features/portfolio/components/AddAssetMenu";
 import { PortfolioOverview } from "@/features/portfolio/components/PortfolioOverview";
+import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
+import { ASSET_CATEGORIES } from "@/features/portfolio/categories";
+import { getPortfolioHints, type PortfolioHint } from "@/features/analytics/logic/portfolio-hints";
 import { OnboardingHero } from "@/features/dashboard/components/OnboardingHero";
 import { VerifyEmailBanner } from "@/components/shared/VerifyEmailBanner";
 import {
@@ -92,6 +95,25 @@ function Greeting() {
   );
 }
 
+/** Turns a portfolio hint into one short sentence. */
+function hintText(h: PortfolioHint, tr: typeof t): string {
+  switch (h.kind) {
+    case "concentration": {
+      const cat = ASSET_CATEGORIES.find((c) => c.id === h.category);
+      return tr("hint.concentration", {
+        pct: `${h.pct}%`,
+        category: cat ? tr(cat.labelKey) : h.category,
+      });
+    }
+    case "idle_cash":
+      return tr("hint.idleCash", { pct: `${h.pct}%` });
+    case "crypto_heavy":
+      return tr("hint.cryptoHeavy", { pct: `${h.pct}%` });
+    case "no_long_term_growth":
+      return tr("hint.noLongTermGrowth");
+  }
+}
+
 function DashboardPage() {
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({
@@ -100,6 +122,8 @@ function DashboardPage() {
   });
   const propertiesCount = data?.properties.length ?? 0;
   const health = useHealthDismissed();
+  const { summary } = usePortfolio();
+  const hints = getPortfolioHints(summary).map((h) => hintText(h, t));
 
   return (
     <>
@@ -128,7 +152,12 @@ function DashboardPage() {
         ) : (
           <>
             {!health.dismissed && (
-              <HealthCard health={getHealth(data)} loading={false} onDismiss={health.dismiss} />
+              <HealthCard
+                health={getHealth(data)}
+                loading={false}
+                onDismiss={health.dismiss}
+                hints={hints}
+              />
             )}
             <PortfolioOverview data={data!} />
           </>
