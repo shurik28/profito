@@ -25,7 +25,7 @@ export const propertyContracts = {
 
   /** Schema for updating a property */
   update: z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     name: z.string().min(1).max(200).optional(),
     address: z.string().optional(),
     city: z.string().optional(),

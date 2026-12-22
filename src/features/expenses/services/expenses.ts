@@ -50,6 +50,15 @@ export async function createExpense(input: Omit<ExpenseInsert, "id" | "created_a
   return data;
 }
 
+export async function updateExpense(
+  id: string,
+  input: Partial<Pick<ExpenseInsert, "amount" | "notes" | "expense_type" | "spent_on" | "property_id" | "category" | "tax_category_id">>,
+) {
+  const { data, error } = await supabase.from("expenses").update(input).eq("id", id).select().single();
+  if (error) throw error;
+  return data;
+}
+
 export async function deleteExpense(id: string) {
   const { error } = await supabase.from("expenses").delete().eq("id", id);
   if (error) throw error;

@@ -6,7 +6,7 @@ import { z } from "zod";
 export const transactionContracts = {
   /** Schema for creating an income */
   createIncome: z.object({
-    property_id: z.string().uuid(),
+    property_id: z.uuid(),
     amount: z.number().positive(),
     received_on: z.string().optional(), // ISO date
     source: z.enum(["rent", "other"]).default("rent"),
@@ -15,7 +15,7 @@ export const transactionContracts = {
 
   /** Schema for creating an expense */
   createExpense: z.object({
-    property_id: z.string().uuid().optional(), // optional because it could be a portfolio-level expense
+    property_id: z.uuid().optional(), // optional because it could be a portfolio-level expense
     amount: z.number().positive(),
     category: z
       .enum([
@@ -29,7 +29,7 @@ export const transactionContracts = {
         "other",
       ])
       .default("other"),
-    tax_category_id: z.string().uuid().optional(),
+    tax_category_id: z.uuid().optional(),
     spent_on: z.string().optional(), // ISO date
     recurring: z.boolean().default(false),
     frequency: z.enum(["monthly", "yearly"]).optional(),

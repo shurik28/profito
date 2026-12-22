@@ -23,7 +23,7 @@ function ForgotPasswordPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = z.string().email().safeParse(email);
+    const parsed = z.email().safeParse(email);
     if (!parsed.success) {
       toast.error(t("toast.invalidEmail"));
       return;

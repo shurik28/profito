@@ -14,13 +14,15 @@ import { CHART_TOOLTIP, CHART_GRID, CHART_ANIM } from "./chart-style";
 
 export function IncomeVsExpenseChart({
   data,
+  heightClass = "h-[260px]",
 }: {
   data: Array<{ month: string; income: number; expenses: number }>;
+  heightClass?: string;
 }) {
   const currency = useCurrency();
   const { money } = useMoneyFormat();
   return (
-    <div className="h-[260px] w-full">
+    <div className={`${heightClass} w-full`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
           <CartesianGrid {...CHART_GRID} vertical={false} />

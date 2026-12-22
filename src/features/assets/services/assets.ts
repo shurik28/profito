@@ -78,54 +78,70 @@ export async function listAssetsByCategory(
   if (rows.length === 0) return [];
 
   const ids = rows.map((r) => r.asset_id);
-  const { data: holdings } = await db.from("holdings").select("*").in("asset_id", ids);
-  const byAsset = new Map<string, { symbol: string; quantity: number; cls: CryptoClass | null }>(
+  // Independent lookups run in parallel, not one after another.
+  const [holdingsRes, depsRes, srcRes] = await Promise.all([
+    db.from("holdings").select("*").in("asset_id", ids),
+    category === "deposits"
+      ? db.from("deposit_details").select("*").in("asset_id", ids)
+      : Promise.resolve({ data: [] as unknown[] }),
+    // Optional column: ignore the error until the migration is applied.
+    db.from("assets").select("id,storage_source").in("id", ids),
+  ]);
+  const holdings = holdingsRes.data;
+  const byAsset = new Map<
+    string,
+    { symbol: string; quantity: number; cls: CryptoClass | null; custodian: string | null }
+  >(
     (holdings ?? []).map(
-      (h: { asset_id: string; symbol: string; quantity: number; category?: CryptoClass }) => [
+      (h: {
+        asset_id: string;
+        symbol: string;
+        quantity: number;
+        category?: CryptoClass;
+        custodian?: string | null;
+      }) => [
         h.asset_id,
-        { symbol: h.symbol, quantity: Number(h.quantity), cls: h.category ?? null },
+        {
+          symbol: h.symbol,
+          quantity: Number(h.quantity),
+          cls: h.category ?? null,
+          custodian: h.custodian?.trim() || null,
+        },
       ],
     ),
   );
 
   const depositByAsset = new Map<string, DepositInfo>();
-  if (category === "deposits") {
-    const { data: deps } = await db.from("deposit_details").select("*").in("asset_id", ids);
-    for (const d of (deps ?? []) as Array<{
-      asset_id: string;
-      bank: string | null;
-      rate_pct: number;
-      start_date: string | null;
-      end_date: string | null;
-      capitalization: DepositCapitalization;
-      principal: number;
-    }>) {
-      depositByAsset.set(d.asset_id, {
-        bank: d.bank,
-        ratePct: Number(d.rate_pct),
-        startDate: d.start_date,
-        endDate: d.end_date,
-        capitalization: d.capitalization ?? "none",
-        principal: Number(d.principal),
-      });
-    }
+  for (const d of (depsRes.data ?? []) as Array<{
+    asset_id: string;
+    bank: string | null;
+    rate_pct: number;
+    start_date: string | null;
+    end_date: string | null;
+    capitalization: DepositCapitalization;
+    principal: number;
+  }>) {
+    depositByAsset.set(d.asset_id, {
+      bank: d.bank,
+      ratePct: Number(d.rate_pct),
+      startDate: d.start_date,
+      endDate: d.end_date,
+      capitalization: d.capitalization ?? "none",
+      principal: Number(d.principal),
+    });
   }
 
-  // Optional column: ignore the error until the migration is applied.
   const sources = new Map<string, string>();
-  const { data: srcRows, error: srcErr } = await db
-    .from("assets")
-    .select("id,storage_source")
-    .in("id", ids);
-  if (!srcErr) {
-    for (const r of (srcRows ?? []) as Array<{ id: string; storage_source: string | null }>) {
+  if (!(srcRes as { error?: unknown }).error) {
+    for (const r of (srcRes.data ?? []) as Array<{ id: string; storage_source: string | null }>) {
       if (r.storage_source) sources.set(r.id, r.storage_source);
     }
   }
 
   return rows.map((r) => ({
     id: r.asset_id,
-    source: sources.get(r.asset_id) ?? null,
+    // Exchanges are often only recorded on the holding (custodian), not on the asset.
+    source: sources.get(r.asset_id) ?? byAsset.get(r.asset_id)?.custodian ?? null,
     name: r.name,
     typeKey: r.type_key,
     currency: r.value_currency ?? "USD",
@@ -234,6 +250,52 @@ export async function updateAssetValue(assetId: string, value: number, currency:
   if (error) throw error;
 }
 
+export type AssetEdit = {
+  name: string;
+  typeKey?: string;
+  source: string;
+  symbol?: string;
+  quantity?: number;
+  deposit?: { bank: string; ratePct: number; endDate: string | null };
+};
+
+/** Edits the details of an asset (not its value; use updateAssetValue for that). */
+export async function updateAssetDetails(asset: AssetItem, edit: AssetEdit) {
+  const { error } = await db
+    .from("assets")
+    .update({
+      name: edit.name.trim(),
+      ...(edit.typeKey ? { type_key: edit.typeKey } : {}),
+      storage_source: edit.source.trim() || null,
+    })
+    .eq("id", asset.id);
+  if (error) throw error;
+
+  if (asset.symbol != null && edit.symbol !== undefined) {
+    const { error: hErr } = await db
+      .from("holdings")
+      .update({
+        symbol: edit.symbol.trim().toUpperCase(),
+        quantity: edit.quantity ?? asset.quantity,
+        // Keep the exchange on the holding in step, so trades still find it.
+        custodian: edit.source.trim() || null,
+      })
+      .eq("asset_id", asset.id);
+    if (hErr) throw hErr;
+  }
+  if (asset.deposit && edit.deposit) {
+    const { error: dErr } = await db
+      .from("deposit_details")
+      .update({
+        bank: edit.deposit.bank.trim() || null,
+        rate_pct: edit.deposit.ratePct,
+        end_date: edit.deposit.endDate || null,
+      })
+      .eq("asset_id", asset.id);
+    if (dErr) throw dErr;
+  }
+}
+
 /** Sets where an asset is kept. Needs the storage_source column. */
 export async function updateAssetSource(assetId: string, source: string) {
   const { error } = await db
@@ -301,6 +363,8 @@ export type EarnPosition = {
   /** Part of the holding that sits in Earn, in coins. */
   quantity: number;
   apyPct: number;
+  /** When it started earning; falls back to when it was added. */
+  startDate: string | null;
   endDate: string | null;
 };
 
@@ -308,7 +372,7 @@ export type EarnPosition = {
 export async function listEarnPositions(): Promise<EarnPosition[]> {
   const { data, error } = await db
     .from("earn_positions")
-    .select("id,asset_id,kind,platform,quantity,apy_pct,end_date")
+    .select("id,asset_id,kind,platform,quantity,apy_pct,start_date,end_date,created_at")
     .eq("status", "active")
     .order("created_at");
   if (error) throw error;
@@ -319,6 +383,8 @@ export async function listEarnPositions(): Promise<EarnPosition[]> {
     platform: (e.platform as string | null) ?? null,
     quantity: Number(e.quantity),
     apyPct: Number(e.apy_pct ?? 0),
+    startDate:
+      (e.start_date as string | null) ?? ((e.created_at as string | null)?.slice(0, 10) ?? null),
     endDate: (e.end_date as string | null) ?? null,
   }));
 }
@@ -346,6 +412,28 @@ export async function addEarnPosition(input: NewEarnInput) {
     ...(input.startDate ? { start_date: input.startDate } : {}),
     end_date: input.endDate || null,
   });
+  if (error) throw error;
+}
+
+export type EarnEdit = {
+  quantity: number;
+  apyPct: number;
+  platform: string;
+  endDate: string | null;
+};
+
+/** Changes how much sits in Earn and on what terms. */
+export async function updateEarnPosition(id: string, edit: EarnEdit) {
+  const { error } = await db
+    .from("earn_positions")
+    .update({
+      quantity: edit.quantity,
+      apy_pct: edit.apyPct,
+      platform: edit.platform.trim() || null,
+      end_date: edit.endDate || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
   if (error) throw error;
 }
 

@@ -1,5 +1,5 @@
 import { AddButton } from "@/components/shared/AddButton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Archive } from "lucide-react";
 import { toast } from "sonner";
@@ -47,10 +47,25 @@ import {
   CRYPTO_CLASSES,
   EARN_KINDS,
   estimateYearlyEarnings,
+  earnedThisMonth,
+  groupCoins,
   suggestCryptoClass,
   type CryptoClass,
   type EarnKind,
 } from "../logic/crypto";
+import { Skeleton } from "@/components/ui/skeleton";
+import { iconForType } from "./asset-type-icons";
+import {
+  CoinDetailsDialog,
+  CoinRow,
+  CryptoTiles,
+  EditEarnDialog,
+  earnLine,
+  formatQty,
+  type EarnView,
+} from "./CryptoParts";
+import { getCryptoInsights } from "@/features/analytics/logic/crypto-insights";
+import { findMergeTarget } from "../logic/merge";
 import {
   archiveAsset,
   addEarnPosition,
@@ -59,6 +74,7 @@ import {
   listAssetsByCategory,
   listEarnPositions,
   TYPE_CHOICES,
+  updateAssetDetails,
   updateAssetValue,
   type AssetItem,
   type EarnPosition,
@@ -116,7 +132,7 @@ export function AssetCategoryPage({
   const [sourceFilter, setSourceFilter] = useState("");
   const all = listQ.data ?? [];
   // Values are stored in each asset's own currency; show them in the chosen display currency.
-  const { format: formatMoney, wanted } = useDisplayMoney(all.map((a) => a.currency));
+  const { format: formatMoney, convert, wanted } = useDisplayMoney(all.map((a) => a.currency));
   const { money: ownMoney } = useMoneyFormat();
   const earnQ = useQuery({
     queryKey: ["earn"],
@@ -139,15 +155,55 @@ export function AssetCategoryPage({
       ? (coin.value * pos.quantity) / coin.quantity
       : null;
   };
-  const earnCurrencies = new Set(
-    positions.map((x) => all.find((a) => a.id === x.assetId)?.currency),
-  );
-  const earnCurrency = earnCurrencies.size === 1 ? ([...earnCurrencies][0] ?? null) : null; // never mix currencies
-  const earnTotal = positions.reduce((sum, x) => sum + (positionValue(x) ?? 0), 0);
-  const yearlyEarn = positions.reduce(
-    (sum, x) => sum + estimateYearlyEarnings(positionValue(x), x.apyPct),
+  const isCrypto = categoryId === "crypto";
+  /** An asset's value in the display currency, or null while its rate is loading. */
+  const shown = (a: AssetItem) => (a.value == null ? null : convert(a.value, a.currency));
+  const moneyShown = (v: number) => ownMoney(v, wanted, bcp47);
+  const earnViews: EarnView[] = positions.map((p) => {
+    const coin = all.find((a) => a.id === p.assetId);
+    const v = positionValue(p);
+    return { ...p, value: v == null || !coin ? null : convert(v, coin.currency) };
+  });
+  const now = new Date();
+  const earnTotal = earnViews.reduce((sum, x) => sum + (x.value ?? 0), 0);
+  const yearlyEarn = earnViews.reduce(
+    (sum, x) => sum + estimateYearlyEarnings(x.value, x.apyPct),
     0,
   );
+  const monthEarn = earnViews.reduce(
+    (sum, x) => sum + earnedThisMonth(x.value, x.apyPct, x.startDate, now),
+    0,
+  );
+  const groups = isCrypto ? groupCoins(items, (a) => shown(a) ?? 0) : [];
+  const insights = getCryptoInsights(
+    {
+      coins: all.map((a) => ({
+        id: a.id,
+        value: shown(a) ?? 0,
+        cryptoClass: a.cryptoClass ?? suggestCryptoClass(a.symbol),
+      })),
+      earn: earnViews.map((x) => ({
+        value: x.value ?? 0,
+        apyPct: x.apyPct,
+        startDate: x.startDate,
+      })),
+    },
+    now,
+  );
+  const coinCount = new Set(all.map((a) => a.symbol?.toUpperCase() ?? a.name)).size;
+  const [openCoin, setOpenCoin] = useState<string | null>(null);
+  const openGroup = isCrypto
+    ? (groupCoins(all, (a) => shown(a) ?? 0).find((g) => g.key === openCoin) ?? null)
+    : null;
+  const [editingEarn, setEditingEarn] = useState<EarnView | null>(null);
+  const closeEarn = async (pos: EarnView) => {
+    try {
+      await closeEarnPosition(pos.id);
+      qc.invalidateQueries({ queryKey: ["earn"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const depositCurrencies = new Set(all.filter((a) => a.deposit).map((a) => a.currency));
   const depositCurrency = depositCurrencies.size === 1 ? [...depositCurrencies][0] : null;
   const yearlyInterest = all.reduce(
@@ -163,29 +219,40 @@ export function AssetCategoryPage({
         action={<AddButton onClick={() => setAdding(true)} />}
       />
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <section className="grid grid-cols-2 gap-3 sm:gap-4">
-          <KpiCard
-            label={t("cat.value")}
-            value={<AnimatedMoney value={own?.value ?? 0} />}
-            hint={t("cat.assetsCount", { n: own?.count ?? 0 })}
+        {isCrypto ? (
+          <CryptoTiles
+            insights={insights}
+            portfolioShare={own?.share ?? 0}
+            coins={coinCount}
+            money={moneyShown}
           />
-          <KpiCard
-            delay={60}
-            label={t("cat.share")}
-            value={formatPercent((own?.share ?? 0) * 100, 0)}
-            hint={
-              categoryId === "deposits" && interestEarned > 0 ? (
-                <>
-                  {t("growth.interest")}: <Money value={interestEarned} />
-                </>
-              ) : (
-                t("dash.allCategories")
-              )
-            }
-          />
-        </section>
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-3 sm:gap-4">
+              <KpiCard
+                label={t("cat.value")}
+                value={<AnimatedMoney value={own?.value ?? 0} durationMs={450} />}
+                hint={t("cat.assetsCount", { n: own?.count ?? 0 })}
+              />
+              <KpiCard
+                delay={60}
+                label={t("cat.share")}
+                value={formatPercent((own?.share ?? 0) * 100, 0)}
+                hint={
+                  categoryId === "deposits" && interestEarned > 0 ? (
+                    <>
+                      {t("growth.interest")}: <Money value={interestEarned} />
+                    </>
+                  ) : (
+                    t("dash.allCategories")
+                  )
+                }
+              />
+            </section>
 
-        <GrowthCard category={categoryId} />
+            <GrowthCard category={categoryId} />
+          </>
+        )}
 
         {sources.length > 1 && (
           <div className="flex flex-wrap gap-2">
@@ -229,10 +296,11 @@ export function AssetCategoryPage({
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                {earnCurrency && positions.length > 0
-                  ? t("crypto.earnSummary", {
-                      total: formatMoney(earnTotal, earnCurrency, bcp47),
-                      yearly: formatMoney(yearlyEarn, earnCurrency, bcp47),
+                {positions.length > 0
+                  ? t("crypto.earnMonthSummary", {
+                      month: moneyShown(monthEarn),
+                      total: moneyShown(earnTotal),
+                      yearly: moneyShown(yearlyEarn),
                     })
                   : t("crypto.earnEmpty")}
               </p>
@@ -247,51 +315,50 @@ export function AssetCategoryPage({
               </Button>
             </div>
             <ul className="space-y-3">
-              {positions.map((pos) => {
+              {earnViews.map((pos) => {
                 const coin = all.find((a) => a.id === pos.assetId);
-                const value = positionValue(pos);
                 return (
                   <li
                     key={pos.id}
-                    className="surface-card animate-rise flex items-center gap-4 rounded-card px-5 py-4"
+                    className="surface-card animate-rise flex items-center gap-2 rounded-card py-2 pr-3 pl-2"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">
-                        {coin?.symbol ?? coin?.name} · {pos.quantity}
+                    <button
+                      type="button"
+                      onClick={() => setEditingEarn(pos)}
+                      className="flex min-w-0 flex-1 items-center gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">
+                          {[
+                            coin?.symbol ?? coin?.name,
+                            formatQty(pos.quantity),
+                            pos.platform,
+                            `${pos.apyPct}%`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[
+                            t(`crypto.earn.${pos.kind}` as never),
+                            earnLine(pos, now, moneyShown, t, bcp47),
+                            pos.endDate && daysToMaturity(pos.endDate, now) != null
+                              ? t("deposit.daysLeft", { n: daysToMaturity(pos.endDate, now) ?? 0 })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <p className="text-right text-base font-semibold tabular-nums">
+                        {pos.value == null ? "—" : moneyShown(pos.value)}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {[
-                          t(`crypto.earn.${pos.kind}` as never),
-                          pos.platform,
-                          `${pos.apyPct}%`,
-                          pos.endDate
-                            ? t("deposit.until", { date: formatDate(pos.endDate, bcp47) })
-                            : t("deposit.openEnded"),
-                          pos.endDate && daysToMaturity(pos.endDate, new Date()) != null
-                            ? t("deposit.daysLeft", {
-                                n: daysToMaturity(pos.endDate, new Date()) ?? 0,
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <p className="text-right text-base font-semibold tabular-nums">
-                      {value == null || !coin ? "—" : formatMoney(value, coin.currency, bcp47)}
-                    </p>
+                    </button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label={t("crypto.closeEarn")}
-                      onClick={async () => {
-                        try {
-                          await closeEarnPosition(pos.id);
-                          qc.invalidateQueries({ queryKey: ["earn"] });
-                        } catch (e) {
-                          toast.error((e as Error).message);
-                        }
-                      }}
+                      onClick={() => closeEarn(pos)}
                     >
                       <Archive className="size-4" />
                     </Button>
@@ -300,7 +367,20 @@ export function AssetCategoryPage({
               })}
             </ul>
           </div>
-        ) : items.length === 0 && !listQ.isLoading ? (
+        ) : listQ.isLoading ? (
+          <ul className="space-y-3" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="surface-card flex items-center gap-4 rounded-card px-5 py-4">
+                <Skeleton className="size-11 rounded-2xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-3 w-1/5" />
+                </div>
+                <Skeleton className="h-5 w-20" />
+              </li>
+            ))}
+          </ul>
+        ) : items.length === 0 ? (
           <div className="surface-card animate-rise flex flex-col items-center rounded-card px-6 py-12 text-center">
             <span
               className="flex size-14 items-center justify-center rounded-2xl bg-muted"
@@ -317,6 +397,39 @@ export function AssetCategoryPage({
               {t("assets.add")}
             </Button>
           </div>
+        ) : isCrypto ? (
+          <ul className="space-y-3">
+            {groups.map((g) => {
+              const values = g.entries.map(shown);
+              const value = values.some((v) => v == null)
+                ? null
+                : values.reduce<number>((s, v) => s + (v ?? 0), 0);
+              const coinEarn = earnViews.filter((p) => g.entries.some((e) => e.id === p.assetId));
+              const earnValue = coinEarn.reduce((s, p) => s + (p.value ?? 0), 0);
+              const earnApy =
+                coinEarn.length === 0
+                  ? null
+                  : earnValue > 0
+                    ? coinEarn.reduce((s, p) => s + (p.value ?? 0) * p.apyPct, 0) / earnValue
+                    : (coinEarn[0]?.apyPct ?? null);
+              return (
+                <CoinRow
+                  key={g.key}
+                  group={g}
+                  value={value}
+                  earnApy={earnApy}
+                  money={moneyShown}
+                  color={category.color}
+                  icon={
+                    <TypeIcon
+                      icon={iconForType(g.entries[0]?.typeKey ?? "crypto", category.icon)}
+                    />
+                  }
+                  onOpen={() => setOpenCoin(g.key)}
+                />
+              );
+            })}
+          </ul>
         ) : (
           <ul className="space-y-3">
             {items.map((a) => (
@@ -328,7 +441,7 @@ export function AssetCategoryPage({
                   className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted"
                   style={{ color: category.color }}
                 >
-                  <category.icon className="size-5" strokeWidth={1.7} />
+                  <TypeIcon icon={iconForType(a.typeKey, category.icon)} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{a.name}</p>
@@ -358,7 +471,7 @@ export function AssetCategoryPage({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t("assets.updateValue")}
+                  aria-label={t("assets.edit")}
                   onClick={() => setEditing(a)}
                 >
                   <Pencil className="size-4" />
@@ -381,6 +494,7 @@ export function AssetCategoryPage({
         open={adding}
         category={categoryId}
         knownSources={sources}
+        existing={all}
         onClose={() => setAdding(false)}
         onDone={refresh}
       />
@@ -391,9 +505,40 @@ export function AssetCategoryPage({
         onClose={() => setAddingEarn(false)}
         onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
       />
-      <UpdateValueDialog asset={editing} onClose={() => setEditing(null)} onDone={refresh} />
+      {isCrypto && (
+        <>
+          <CoinDetailsDialog
+            group={editing || editingEarn ? null : openGroup}
+            earn={earnViews}
+            valueOf={shown}
+            money={moneyShown}
+            onClose={() => setOpenCoin(null)}
+            onEdit={setEditing}
+            onArchive={(a) => archive.mutate(a.id)}
+            onEditEarn={setEditingEarn}
+            onCloseEarn={closeEarn}
+          />
+          <EditEarnDialog
+            position={editingEarn}
+            coin={all.find((a) => a.id === editingEarn?.assetId) ?? null}
+            onClose={() => setEditingEarn(null)}
+            onDone={() => qc.invalidateQueries({ queryKey: ["earn"] })}
+          />
+        </>
+      )}
+      <EditAssetDialog
+        asset={editing}
+        category={categoryId}
+        knownSources={sources}
+        onClose={() => setEditing(null)}
+        onDone={refresh}
+      />
     </>
   );
+}
+
+function TypeIcon({ icon: Icon }: { icon: React.ElementType }) {
+  return <Icon className="size-5" strokeWidth={1.7} />;
 }
 
 /** Free text for where something is kept; names used before and common ones are one tap away. */
@@ -477,16 +622,19 @@ function AddAssetDialog({
   open,
   category,
   knownSources,
+  existing,
   onClose,
   onDone,
 }: {
   open: boolean;
   category: Category;
   knownSources: string[];
+  existing: AssetItem[];
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, bcp47 } = useTranslation();
+  const { money: ownMoney } = useMoneyFormat();
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -524,11 +672,30 @@ function AddAssetDialog({
     setOpenEnded(true);
   };
 
+  // Cash and cards collect amounts in one asset instead of creating duplicates.
+  const mergeTarget =
+    category === "cash"
+      ? findMergeTarget(existing, {
+          typeKey: typeKey || typeChoices[0],
+          currency,
+          name,
+          source,
+        })
+      : null;
+
   const save = useMutation({
-    mutationFn: () =>
-      createAsset({
+    mutationFn: async () => {
+      if (mergeTarget) {
+        await updateAssetValue(
+          mergeTarget.id,
+          Math.round(((mergeTarget.value ?? 0) + Number(value)) * 100) / 100,
+          mergeTarget.currency,
+        );
+        return mergeTarget.name;
+      }
+      await createAsset({
         category,
-        name: name.trim(),
+        name: name.trim() || source.trim(),
         typeKey: typeKey || typeChoices[0],
         currency,
         value: Number(value),
@@ -545,17 +712,24 @@ function AddAssetDialog({
               capitalization: cap,
             }
           : undefined,
-      }),
-    onSuccess: () => {
+      });
+      return null;
+    },
+    onSuccess: (mergedInto) => {
       onDone();
-      toast.success(t("assets.added"));
+      toast.success(mergedInto ? t("assets.addedTo", { name: mergedInto }) : t("assets.added"));
       reset();
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const valid = name.trim().length > 0 && Number(value) >= 0 && value !== "";
+  const valid =
+    (name.trim().length > 0 ||
+      !!mergeTarget ||
+      (category === "cash" && source.trim().length > 0)) &&
+    Number(value) >= 0 &&
+    value !== "";
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -604,7 +778,7 @@ function AddAssetDialog({
           )}
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <div className="space-y-1.5">
-              <Label>{t("assets.worthToday")}</Label>
+              <Label>{mergeTarget ? t("assets.addAmount") : t("assets.worthToday")}</Label>
               <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
             </div>
             <div className="space-y-1.5">
@@ -629,6 +803,14 @@ function AddAssetDialog({
             onChange={setSource}
             suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS[category]])]}
           />
+          {mergeTarget && (
+            <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+              {t("assets.mergeNote", {
+                name: mergeTarget.name,
+                current: ownMoney(mergeTarget.value ?? 0, mergeTarget.currency, bcp47),
+              })}
+            </p>
+          )}
           {isDeposit && (
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 space-y-1.5">
@@ -705,24 +887,67 @@ function AddAssetDialog({
   );
 }
 
-function UpdateValueDialog({
+function EditAssetDialog({
   asset,
+  category,
+  knownSources,
   onClose,
   onDone,
 }: {
   asset: AssetItem | null;
+  category: Category;
+  knownSources: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const typeChoices = TYPE_CHOICES[category] ?? [];
+  const [name, setName] = useState("");
+  const [typeKey, setTypeKey] = useState("");
+  const [source, setSource] = useState("");
+  const [symbol, setSymbol] = useState("");
+  const [quantity, setQuantity] = useState("");
   const [value, setValue] = useState("");
+  const [bank, setBank] = useState("");
+  const [rate, setRate] = useState("");
+  const [openEnded, setOpenEnded] = useState(true);
+  const [endDate, setEndDate] = useState("");
+
+  useEffect(() => {
+    if (!asset) return;
+    setName(asset.name);
+    setTypeKey(asset.typeKey);
+    setSource(asset.source ?? "");
+    setSymbol(asset.symbol ?? "");
+    setQuantity(asset.quantity != null ? String(asset.quantity) : "");
+    setValue(asset.value != null ? String(asset.value) : "");
+    setBank(asset.deposit?.bank ?? "");
+    setRate(asset.deposit ? String(asset.deposit.ratePct) : "");
+    setOpenEnded(!asset.deposit?.endDate);
+    setEndDate(asset.deposit?.endDate ?? "");
+  }, [asset]);
 
   const save = useMutation({
-    mutationFn: () => updateAssetValue(asset!.id, Number(value), asset!.currency),
+    mutationFn: async () => {
+      if (!asset) return;
+      await updateAssetDetails(asset, {
+        name,
+        typeKey: typeChoices.length > 0 ? typeKey : undefined,
+        source,
+        symbol: asset.symbol != null ? symbol : undefined,
+        quantity: quantity ? Number(quantity) : undefined,
+        deposit: asset.deposit
+          ? { bank, ratePct: Number(rate) || 0, endDate: openEnded ? null : endDate || null }
+          : undefined,
+      });
+      // A new valuation only when the value really changed, so history stays clean.
+      if (value !== "" && Number(value) !== asset.value) {
+        await updateAssetValue(asset.id, Number(value), asset.currency);
+      }
+    },
     onSuccess: () => {
       onDone();
       toast.success(t("assets.valueUpdated"));
-      setValue("");
       onClose();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -730,27 +955,88 @@ function UpdateValueDialog({
 
   return (
     <Dialog open={!!asset} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="rounded-2xl sm:max-w-sm">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{asset?.name}</DialogTitle>
-          <DialogDescription>{t("assets.updateValueDesc")}</DialogDescription>
+          <DialogDescription>{t("assets.editDesc")}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label>
-            {t("assets.worthToday")} ({asset?.currency})
-          </Label>
-          <Input
-            inputMode="decimal"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
+        <div className="space-y-4">
+          {typeChoices.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>{t("assets.type")}</Label>
+              <Select value={typeKey} onValueChange={setTypeKey}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {typeChoices.map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {t(`asset.type.${k}` as never)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label>{t("assets.name")}</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          {asset?.symbol != null && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>{t("assets.symbol")}</Label>
+                <Input value={symbol} onChange={(e) => setSymbol(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("assets.quantity")}</Label>
+                <Input
+                  inputMode="decimal"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label>
+              {t("assets.worthToday")} ({asset?.currency})
+            </Label>
+            <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+          </div>
+          <SourceField
+            label={t("source.label")}
+            value={source}
+            onChange={setSource}
+            suggestions={[...new Set([...knownSources, ...SOURCE_SUGGESTIONS[category]])]}
           />
+          {asset?.deposit && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>{t("deposit.bank")}</Label>
+                <Input value={bank} onChange={(e) => setBank(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("deposit.rate")}</Label>
+                <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+              </div>
+              <TermField
+                openEnded={openEnded}
+                onOpenEnded={setOpenEnded}
+                endDate={endDate}
+                onEndDate={setEndDate}
+              />
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button disabled={value === "" || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={name.trim() === "" || value === "" || save.isPending}
+            onClick={() => save.mutate()}
+          >
             {t("assets.save")}
           </Button>
         </DialogFooter>
