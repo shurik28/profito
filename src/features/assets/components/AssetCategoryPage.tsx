@@ -66,6 +66,7 @@ import {
 } from "./CryptoParts";
 import { getCryptoInsights } from "@/features/analytics/logic/crypto-insights";
 import { findMergeTarget } from "../logic/merge";
+import { moveFromValueChange } from "@/features/analytics/logic/contributions";
 import {
   archiveAsset,
   addEarnPosition,
@@ -76,6 +77,7 @@ import {
   TYPE_CHOICES,
   updateAssetDetails,
   updateAssetValue,
+  recordContribution,
   type AssetItem,
   type EarnPosition,
 } from "../services/assets";
@@ -116,6 +118,7 @@ export function AssetCategoryPage({
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["assets", categoryId] });
     qc.invalidateQueries({ queryKey: ["asset-totals"] });
+    qc.invalidateQueries({ queryKey: ["portfolio-growth"] });
   };
 
   const archive = useMutation({
@@ -691,6 +694,9 @@ function AddAssetDialog({
           Math.round(((mergeTarget.value ?? 0) + Number(value)) * 100) / 100,
           mergeTarget.currency,
         );
+        // Added money is a top-up, not profit.
+        const move = moveFromValueChange(0, Number(value));
+        if (move) await recordContribution(mergeTarget.id, move, mergeTarget.currency);
         return mergeTarget.name;
       }
       await createAsset({
@@ -908,6 +914,7 @@ function EditAssetDialog({
   const [symbol, setSymbol] = useState("");
   const [quantity, setQuantity] = useState("");
   const [value, setValue] = useState("");
+  const [ownMoney, setOwnMoney] = useState(false);
   const [bank, setBank] = useState("");
   const [rate, setRate] = useState("");
   const [openEnded, setOpenEnded] = useState(true);
@@ -915,6 +922,8 @@ function EditAssetDialog({
 
   useEffect(() => {
     if (!asset) return;
+    // Cash and cards only change when money moves, so that is the likely reason.
+    setOwnMoney(category === "cash");
     setName(asset.name);
     setTypeKey(asset.typeKey);
     setSource(asset.source ?? "");
@@ -943,6 +952,9 @@ function EditAssetDialog({
       // A new valuation only when the value really changed, so history stays clean.
       if (value !== "" && Number(value) !== asset.value) {
         await updateAssetValue(asset.id, Number(value), asset.currency);
+        // Own money going in or out is a contribution, not profit or loss.
+        const move = ownMoney ? moveFromValueChange(asset.value, Number(value)) : null;
+        if (move) await recordContribution(asset.id, move, asset.currency);
       }
     },
     onSuccess: () => {
@@ -1004,6 +1016,17 @@ function EditAssetDialog({
             </Label>
             <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
           </div>
+          {value !== "" && Number(value) !== asset?.value && (
+            <label className="flex items-start justify-between gap-3 rounded-xl bg-muted/40 p-3 text-sm">
+              <span className="min-w-0">
+                <span className="block font-medium">{t("assets.ownMoney")}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t("assets.ownMoneyHint")}
+                </span>
+              </span>
+              <Switch checked={ownMoney} onCheckedChange={setOwnMoney} />
+            </label>
+          )}
           <SourceField
             label={t("source.label")}
             value={source}

@@ -126,6 +126,10 @@ export const uk: Record<string, string> = {
   "assets.save": "Зберегти",
   "assets.added": "Додано",
   "assets.valueUpdated": "Вартість оновлено",
+  "assets.ownMoney": "Це мої гроші: поповнення або зняття",
+  "assets.ownMoneyHint": "Не рахується як прибуток чи збиток. Вимкніть, якщо змінилась ціна.",
+  "hist.topUp": "Поповнення",
+  "hist.withdraw": "Зняття",
   "assets.updateValue": "Оновити вартість",
   "assets.updateValueDesc":
     "Вкажіть, скільки це коштує сьогодні. Попередні значення лишаються в історії.",

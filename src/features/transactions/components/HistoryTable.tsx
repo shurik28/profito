@@ -116,6 +116,10 @@ export function HistoryTable() {
 
   const entryTitle = (r: HistoryEntry) => {
     const what = r.assetName ?? r.label;
+    if (r.label === "top_up")
+      return `${t("hist.topUp")} · ${r.assetName ?? ""}`.replace(/ · $/, "");
+    if (r.label === "withdraw")
+      return `${t("hist.withdraw")} · ${r.assetName ?? ""}`.replace(/ · $/, "");
     if (r.txType === "invest_buy") return `${t("hist.buy")} · ${r.label}`;
     if (r.txType === "invest_sell") return `${t("hist.sell")} · ${r.label}`;
     if (r.txType === "added") return `${t("hist.added")} · ${what}`;

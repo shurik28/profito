@@ -16,6 +16,7 @@ import {
   type GrowthPeriod,
   type ValuePoint,
 } from "@/features/analytics/logic/growth";
+import { contributionFlows } from "@/features/analytics/logic/contributions";
 import { listCreditedRent } from "@/features/rent/services/rent";
 import { accruedInterest } from "@/features/assets/logic/deposit";
 import type { DepositCapitalization } from "@/features/assets/logic/deposit";
@@ -85,7 +86,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
   const to = today();
   let from = periodStart(period, to);
 
-  const [properties, expenses, income, assetsRes, valsRes, depsRes] = await Promise.all([
+  const [properties, expenses, income, assetsRes, valsRes, depsRes, movesRes] = await Promise.all([
     listProperties(),
     listExpenses(),
     listIncome(),
@@ -95,6 +96,12 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       .neq("status", "archived"),
     db.from("asset_valuations").select("asset_id,value,currency,as_of"),
     db.from("deposit_details").select("*"),
+    // Money the owner put in or took out by hand (top-ups, withdrawals): never profit.
+    db
+      .from("transactions")
+      .select("asset_id,type,category,amount,occurred_on")
+      .in("type", ["invest_buy", "invest_sell"])
+      .in("category", ["top_up", "withdraw"]),
   ]);
   const credited = await listCreditedRent();
   // When everything was bought inside the period, "year" and "month" mean "since the start".
@@ -230,6 +237,14 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     const flows: Flow[] = basis
       ? [{ date: (a.acquired_on ?? a.created_at).slice(0, 10), amount: basis }]
       : [];
+    // Top-ups and withdrawals the owner recorded (before the table exists the list is just empty).
+    flows.push(
+      ...contributionFlows(
+        ((movesRes.data ?? []) as Array<{ asset_id: string | null }>).filter(
+          (m) => m.asset_id === a.id,
+        ) as Parameters<typeof contributionFlows>[0],
+      ),
+    );
     // Rent credited to this card is a top-up (the rent itself is counted under real estate).
     for (const c of credited) {
       if (c.assetId === a.id) flows.push({ date: c.date, amount: c.amount });
