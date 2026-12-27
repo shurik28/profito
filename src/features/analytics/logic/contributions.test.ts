@@ -58,3 +58,46 @@ describe("contributionFlows", () => {
     expect(g.contributed).toBe(1500);
   });
 });
+
+import { tradeFlows } from "./contributions";
+
+describe("tradeFlows", () => {
+  it("keeps profit from a sale in the gain", () => {
+    // Bought 1000, sold half for 800: the rest is worth 500, so profit = 500 + 800 - 1000 = 300.
+    const flows = tradeFlows(
+      [
+        { type: "invest_buy", amount: 1000, occurred_on: "2026-01-01" },
+        { type: "invest_sell", amount: 800, occurred_on: "2026-06-01" },
+      ],
+      "2026-01-01",
+      1000,
+    );
+    expect(flows).toEqual([
+      { date: "2026-01-01", amount: 1000 },
+      { date: "2026-06-01", amount: -800 },
+    ]);
+    const g = computeGrowth({
+      from: null,
+      to: "2026-12-27",
+      values: [{ date: "2026-12-01", value: 500 }],
+      flows,
+      income: 0,
+      expenses: 0,
+    });
+    expect(g.gain).toBe(300);
+  });
+
+  it("adds the opening amount when the asset existed before the first trade", () => {
+    const flows = tradeFlows(
+      [{ type: "invest_buy", amount: 200, occurred_on: "2026-03-01" }],
+      "2026-01-01",
+      1000,
+    );
+    expect(flows).toContainEqual({ date: "2026-01-01", amount: 1000 });
+    expect(flows).toHaveLength(2);
+  });
+
+  it("returns nothing without trades", () => {
+    expect(tradeFlows([], "2026-01-01", 1000)).toEqual([]);
+  });
+});
