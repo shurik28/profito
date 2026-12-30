@@ -1,5 +1,6 @@
 import { supabase } from "@/shared/supabase/client";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
+import type { MoneyMove } from "@/features/analytics/logic/contributions";
 import type { CryptoClass, EarnKind } from "../logic/crypto";
 import type { DepositCapitalization } from "../logic/deposit";
 import { getExchangeRate } from "@/features/properties/services/rates";
@@ -207,7 +208,11 @@ export async function createAsset(input: NewAssetInput): Promise<string> {
   });
   if (vErr) throw vErr;
 
-  if (input.symbol && input.quantity && (input.category === "financial" || input.category === "crypto")) {
+  if (
+    input.symbol &&
+    input.quantity &&
+    (input.category === "financial" || input.category === "crypto")
+  ) {
     const { error: hErr } = await db.from("holdings").insert({
       asset_id: asset.id,
       user_id: userId,
@@ -245,6 +250,31 @@ export async function updateAssetValue(assetId: string, value: number, currency:
     user_id: u.user.id,
     value,
     currency,
+    source: "user_provided",
+  });
+  if (error) throw error;
+}
+
+/**
+ * Records money the owner put into (or took out of) an asset. It is a contribution, not profit:
+ * the growth figures subtract it from the change in value.
+ */
+export async function recordContribution(
+  assetId: string,
+  move: MoneyMove,
+  currency: string,
+  date: string = new Date().toISOString().slice(0, 10),
+) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not authenticated");
+  const { error } = await db.from("transactions").insert({
+    user_id: u.user.id,
+    asset_id: assetId,
+    type: move.type,
+    category: move.category,
+    amount: move.amount,
+    currency,
+    occurred_on: date,
     source: "user_provided",
   });
   if (error) throw error;
@@ -332,7 +362,11 @@ export async function getAssetTotals(): Promise<
     .neq("group", "real_estate");
   if (error) throw error;
 
-  const rows = (data ?? []) as Array<{ group: string; value: number | null; value_currency: string | null }>;
+  const rows = (data ?? []) as Array<{
+    group: string;
+    value: number | null;
+    value_currency: string | null;
+  }>;
   const rates = new Map<string, number>([["USD", 1]]);
   for (const cur of new Set(rows.map((r) => r.value_currency ?? "USD"))) {
     if (rates.has(cur)) continue;
@@ -384,7 +418,7 @@ export async function listEarnPositions(): Promise<EarnPosition[]> {
     quantity: Number(e.quantity),
     apyPct: Number(e.apy_pct ?? 0),
     startDate:
-      (e.start_date as string | null) ?? ((e.created_at as string | null)?.slice(0, 10) ?? null),
+      (e.start_date as string | null) ?? (e.created_at as string | null)?.slice(0, 10) ?? null,
     endDate: (e.end_date as string | null) ?? null,
   }));
 }

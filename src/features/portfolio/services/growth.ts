@@ -16,6 +16,7 @@ import {
   type GrowthPeriod,
   type ValuePoint,
 } from "@/features/analytics/logic/growth";
+import { contributionFlows, tradeFlows } from "@/features/analytics/logic/contributions";
 import { listCreditedRent } from "@/features/rent/services/rent";
 import { accruedInterest } from "@/features/assets/logic/deposit";
 import type { DepositCapitalization } from "@/features/assets/logic/deposit";
@@ -85,7 +86,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
   const to = today();
   let from = periodStart(period, to);
 
-  const [properties, expenses, income, assetsRes, valsRes, depsRes] = await Promise.all([
+  const [properties, expenses, income, assetsRes, valsRes, depsRes, movesRes, tradesRes] = await Promise.all([
     listProperties(),
     listExpenses(),
     listIncome(),
@@ -95,6 +96,18 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       .neq("status", "archived"),
     db.from("asset_valuations").select("asset_id,value,currency,as_of"),
     db.from("deposit_details").select("*"),
+    // Money the owner put in or took out by hand (top-ups, withdrawals): never profit.
+    db
+      .from("transactions")
+      .select("asset_id,type,category,amount,occurred_on")
+      .in("type", ["invest_buy", "invest_sell"])
+      .in("category", ["top_up", "withdraw"]),
+    // Trades made through the API: buys and sales with their real amounts.
+    db
+      .from("transactions")
+      .select("asset_id,type,amount,occurred_on")
+      .eq("ref_table", "api_import")
+      .in("type", ["invest_buy", "invest_sell"]),
   ]);
   const credited = await listCreditedRent();
   // When everything was bought inside the period, "year" and "month" mean "since the start".
@@ -227,9 +240,23 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       .filter((v: { asset_id: string }) => v.asset_id === a.id)
       .map((v: { as_of: string; value: number }) => ({ date: v.as_of, value: Number(v.value) }));
     const basis = a.cost_basis != null ? Number(a.cost_basis) : (vals[0]?.value ?? 0);
-    const flows: Flow[] = basis
-      ? [{ date: (a.acquired_on ?? a.created_at).slice(0, 10), amount: basis }]
-      : [];
+    const acquired = (a.acquired_on ?? a.created_at).slice(0, 10);
+    const trades = ((tradesRes.data ?? []) as Array<{ asset_id: string | null }>).filter(
+      (x) => x.asset_id === a.id,
+    ) as Parameters<typeof tradeFlows>[0];
+    const sorted = [...vals].sort((x, y) => x.date.localeCompare(y.date));
+    // With API trades the cost basis (shrunk by every sale) is replaced by the real trade flows.
+    const traded = tradeFlows(trades, acquired, sorted[0]?.value ?? null);
+    const flows: Flow[] =
+      traded.length > 0 ? traded : basis ? [{ date: acquired, amount: basis }] : [];
+    // Top-ups and withdrawals the owner recorded (before the table exists the list is just empty).
+    flows.push(
+      ...contributionFlows(
+        ((movesRes.data ?? []) as Array<{ asset_id: string | null }>).filter(
+          (m) => m.asset_id === a.id,
+        ) as Parameters<typeof contributionFlows>[0],
+      ),
+    );
     // Rent credited to this card is a top-up (the rent itself is counted under real estate).
     for (const c of credited) {
       if (c.assetId === a.id) flows.push({ date: c.date, amount: c.amount });
