@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
+import { WorthKnowing } from "@/features/analytics/components/portfolio/WorthKnowing";
 import { PortfolioValueChart } from "@/features/analytics/components/portfolio/PortfolioValueChart";
 import { getPortfolioHistory } from "@/features/analytics/services/portfolio-analytics";
 import type { GrowthPeriod } from "@/features/analytics/logic/growth";
@@ -115,6 +116,8 @@ function AnalyticsPage() {
                 }
               />
             </section>
+
+            <WorthKnowing period={period} />
 
             <SectionCard title={t("an.valueOverTime")} description={t("an.valueOverTimeHint")}>
               {historyQ.data ? (
