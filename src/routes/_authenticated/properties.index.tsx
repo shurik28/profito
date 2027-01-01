@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, Building2 } from "lucide-react";
 
 import { RealEstateOverview } from "@/features/properties/components/RealEstateOverview";
+import { HistoryTable } from "@/features/transactions/components/HistoryTable";
+import { useTranslation } from "@/shared/i18n";
 import { RealEstateTabs } from "@/features/properties/components/RealEstateTabs";
 import { TopBar } from "@/components/shared/TopBar";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/_authenticated/properties/")({
 });
 
 function PropertiesPage() {
+  const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: getDashboard,
@@ -64,6 +67,10 @@ function PropertiesPage() {
               </div>
             )}
             <RealEstateOverview data={data!} />
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">{t("hist.recent")}</h2>
+              <HistoryTable category="real_estate" limit={5} />
+            </section>
           </div>
         )}
       </main>

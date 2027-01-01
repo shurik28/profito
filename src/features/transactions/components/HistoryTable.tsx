@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, History, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -42,7 +43,15 @@ import { useIsAdmin } from "../hooks/use-is-admin";
 
 const FILTERS = ["all", "income", "expense"] as const;
 
-export function HistoryTable() {
+type HistoryTableProps = {
+  /** Show only one section (e.g. Crypto). Hides the category picker. */
+  category?: AssetCategoryId;
+  /** Compact preview: latest N operations, no filters or editing, link to the full list. */
+  limit?: number;
+};
+
+export function HistoryTable({ category: fixedCategory, limit }: HistoryTableProps = {}) {
+  const preview = limit !== undefined;
   const { t, bcp47 } = useTranslation();
   const { signed: formatSignedMoney } = useMoneyFormat();
   const profileCurrency = useCurrency();
@@ -50,7 +59,8 @@ export function HistoryTable() {
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
-  const [category, setCategory] = useState<AssetCategoryId | "all">("all");
+  const [pickedCategory, setCategory] = useState<AssetCategoryId | "all">("all");
+  const category = fixedCategory ?? pickedCategory;
   const [toEdit, setToEdit] = useState<HistoryEntry | null>(null);
   const [draft, setDraft] = useState({ amount: "", date: "", notes: "" });
   const [toDelete, setToDelete] = useState<HistoryEntry | null>(null);
@@ -106,10 +116,11 @@ export function HistoryTable() {
 
   const propertyName = (id: string | null) =>
     dash?.properties.find((p) => p.id === id)?.name ?? "—";
-  const visible = (rows ?? []).filter(
+  const filtered = (rows ?? []).filter(
     (r) =>
       (filter === "all" || r.kind === filter) && (category === "all" || r.category === category),
   );
+  const visible = preview ? filtered.slice(0, limit) : filtered;
   const usedCategories = ASSET_CATEGORIES.filter((c) =>
     (rows ?? []).some((r) => r.category === c.id),
   );
@@ -126,44 +137,55 @@ export function HistoryTable() {
     return r.label;
   };
 
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-card" />;
+  if (isLoading)
+    return (
+      <Skeleton className={preview ? "h-48 w-full rounded-card" : "h-96 w-full rounded-card"} />
+    );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("hist.filter")}>
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            aria-pressed={filter === f}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors duration-200",
-              filter === f
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(`hist.filter.${f}` as const)}
-          </button>
-        ))}
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value as AssetCategoryId | "all")}
-          aria-label={t("hist.category")}
-          className="rounded-full bg-muted px-3 py-1.5 text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {!preview && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={t("hist.filter")}
         >
-          <option value="all">{t("hist.allCategories")}</option>
-          {usedCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {t(c.labelKey)}
-            </option>
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              aria-pressed={filter === f}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors duration-200",
+                filter === f
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(`hist.filter.${f}` as const)}
+            </button>
           ))}
-        </select>
-        {!isAdmin && (
-          <span className="ml-auto text-xs text-muted-foreground">{t("hist.readOnly")}</span>
-        )}
-      </div>
+          {!fixedCategory && (
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as AssetCategoryId | "all")}
+              aria-label={t("hist.category")}
+              className="rounded-full bg-muted px-3 py-1.5 text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">{t("hist.allCategories")}</option>
+              {usedCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {t(c.labelKey)}
+                </option>
+              ))}
+            </select>
+          )}
+          {!isAdmin && (
+            <span className="ml-auto text-xs text-muted-foreground">{t("hist.readOnly")}</span>
+          )}
+        </div>
+      )}
 
       {visible.length === 0 ? (
         <EmptyState
@@ -193,6 +215,7 @@ export function HistoryTable() {
                   <p className="truncate text-xs text-muted-foreground">
                     {new Date(r.occurredOn).toLocaleDateString()} ·{" "}
                     {r.assetName ?? propertyName(r.propertyId)}
+                    <span className="sm:hidden"> · {t(cat.labelKey)}</span>
                   </p>
                 </div>
                 <span
@@ -221,7 +244,7 @@ export function HistoryTable() {
                     </p>
                   )}
                 </div>
-                {isAdmin && r.source !== "assets" && (
+                {isAdmin && !preview && r.source !== "assets" && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -231,7 +254,7 @@ export function HistoryTable() {
                     <Pencil className="size-4" />
                   </Button>
                 )}
-                {isAdmin && r.source !== "assets" && (
+                {isAdmin && !preview && r.source !== "assets" && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -245,6 +268,15 @@ export function HistoryTable() {
             );
           })}
         </ul>
+      )}
+
+      {preview && filtered.length > 0 && (
+        <Link
+          to="/history"
+          className="block rounded-2xl bg-muted px-4 py-3 text-center text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {t("hist.seeAll")}
+        </Link>
       )}
 
       <Dialog open={!!toEdit} onOpenChange={(o) => !o && setToEdit(null)}>

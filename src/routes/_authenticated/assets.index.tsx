@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, History } from "lucide-react";
 import { TopBar } from "@/components/shared/TopBar";
 import { Money } from "@/components/shared/Money";
 import { ASSET_CATEGORIES } from "@/features/portfolio/categories";
@@ -46,6 +46,19 @@ function AssetsHub() {
             </Link>
           );
         })}
+        <Link
+          to="/history"
+          className="surface-card flex items-center gap-4 rounded-3xl p-4 transition-transform duration-200 active:scale-[0.99]"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted">
+            <History className="size-6 text-muted-foreground" strokeWidth={1.7} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{t("nav.history")}</p>
+            <p className="text-xs text-muted-foreground">{t("hist.desc")}</p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+        </Link>
       </div>
     </>
   );

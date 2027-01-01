@@ -9,6 +9,7 @@ import { AnimatedMoney } from "@/components/shared/AnimatedMoney";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { HistoryTable } from "@/features/transactions/components/HistoryTable";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {
@@ -491,6 +492,11 @@ export function AssetCategoryPage({
             ))}
           </ul>
         )}
+
+        <section className="space-y-3">
+          <h2 className="text-base font-semibold">{t("hist.recent")}</h2>
+          <HistoryTable category={categoryId} limit={5} />
+        </section>
       </main>
 
       <AddAssetDialog
