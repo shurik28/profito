@@ -173,6 +173,8 @@ export const en = {
   "hist.readOnly": "View only",
   "hist.emptyTitle": "No operations yet",
   "hist.emptyBody": "Income and expenses will appear here as you add them.",
+  "hist.seeAll": "All operations",
+  "hist.recent": "Recent operations",
   "hist.deleted": "Operation deleted",
   "hist.delete": "Delete",
   "hist.cancel": "Cancel",
