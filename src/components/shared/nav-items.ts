@@ -6,6 +6,7 @@ import {
   Calculator,
   Settings,
   Users,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 import type { TranslationKey } from "@/shared/i18n";
@@ -29,6 +30,7 @@ export const REAL_ESTATE_TABS: NavItem[] = [
 ];
 export const MAIN_ITEMS: NavItem[] = [
   { url: "/analytics", icon: LineChart, key: "nav.analytics" },
+  { url: "/planning", icon: Target, key: "nav.planning" },
   { url: "/history", icon: History, key: "nav.history" },
   { url: "/calculator", icon: Calculator, key: "nav.calculator" },
   { url: "/settings", icon: Settings, key: "nav.settings" },
