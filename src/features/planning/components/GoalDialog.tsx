@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,9 @@ import { useFx } from "@/hooks/use-fx";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useTranslation } from "@/shared/i18n";
 import { useGoalMutations } from "../hooks/use-goals";
+import { useReminders, REMINDERS_KEY } from "@/features/notifications/hooks/use-reminders";
+import { setGoalReminder } from "@/features/notifications/services/reminders";
+import { useQueryClient } from "@tanstack/react-query";
 
 const round = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -43,6 +46,8 @@ export function GoalDialog({
   // Until the rate is known the form would mix up currencies, so it waits.
   const rateReady = currency === wanted;
   const { create, update } = useGoalMutations();
+  const qc = useQueryClient();
+  const { data: reminders } = useReminders();
 
   const [name, setName] = useState("");
   const [kind, setKind] = useState<GoalKind>("savings");
@@ -52,6 +57,9 @@ export function GoalDialog({
   const [notes, setNotes] = useState("");
   const [ret, setRet] = useState("0");
   const [showMore, setShowMore] = useState(false);
+  // Day of the month for the monthly reminder ("" = no reminder).
+  const [remindDay, setRemindDay] = useState("1");
+  const remindTouched = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -63,8 +71,16 @@ export function GoalDialog({
     setNotes(goal?.notes ?? "");
     setRet(goal ? String(goal.expected_return_pct) : "0");
     setShowMore(false);
+    remindTouched.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, goal, rateReady]);
+
+  // The reminder day follows the saved reminder until the person changes it.
+  useEffect(() => {
+    if (!open || remindTouched.current) return;
+    const existing = goal ? reminders?.find((r) => r.source === "goal" && r.source_id === goal.id) : null;
+    setRemindDay(goal ? String(existing?.day_of_month ?? "") : "1");
+  }, [open, goal, reminders]);
 
   const num = (s: string) => Number(s.replace(",", "."));
   const valid = name.trim().length > 0 && num(target) > 0 && Number.isFinite(num(monthly || "0")) && rateReady;
@@ -81,8 +97,14 @@ export function GoalDialog({
       expected_return_pct: Number.isFinite(num(ret)) ? num(ret) : 0,
     };
     try {
+      let goalId = goal?.id;
       if (goal) await update.mutateAsync({ id: goal.id, input });
-      else await create.mutateAsync(input);
+      else goalId = await create.mutateAsync(input);
+      if (goalId) {
+        const day = remindDay ? Number(remindDay) : null;
+        await setGoalReminder(goalId, input.name, input.monthly_contribution > 0 ? day : null);
+        await qc.invalidateQueries({ queryKey: REMINDERS_KEY });
+      }
       toast.success(t("planning.goalSaved"));
       onOpenChange(false);
     } catch {
@@ -148,6 +170,25 @@ export function GoalDialog({
             </Label>
             <Input inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} />
             <p className="text-xs text-muted-foreground">{t("planning.monthlyHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("planning.remindDay")}</Label>
+            <Select value={remindDay || "off"} onValueChange={(v) => {
+                remindTouched.current = true;
+                setRemindDay(v === "off" ? "" : v);
+              }}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="off">{t("planning.remindOff")}</SelectItem>
+                {Array.from({ length: 28 }, (_, i) => (
+                  <SelectItem key={i + 1} value={String(i + 1)}>
+                    {t("planning.remindOn", { day: i + 1 })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <button
             type="button"

@@ -27,12 +27,17 @@ export async function listGoals(): Promise<Goal[]> {
     saved_this_month: month.get(r.id) ?? 0 }));
 }
 
-export async function createGoal(input: GoalInput): Promise<void> {
+export async function createGoal(input: GoalInput): Promise<string> {
   const payload = goalContracts.create.parse(input);
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const { error } = await db.from("financial_goals").insert({ ...payload, user_id: u.user.id });
+  const { data, error } = await db
+    .from("financial_goals")
+    .insert({ ...payload, user_id: u.user.id })
+    .select("id")
+    .single();
   if (error) throw error;
+  return data.id as string;
 }
 
 export async function updateGoal(id: string, input: GoalInput): Promise<void> {
@@ -51,6 +56,7 @@ export async function archiveGoal(id: string): Promise<void> {
     .update({ archived_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw error;
+  await db.from("reminders").delete().eq("source", "goal").eq("source_id", id);
 }
 
 /** Records money the person set aside for one goal. */

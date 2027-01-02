@@ -1,57 +1,51 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useGoalReminders } from "@/features/planning/hooks/use-goal-reminders";
+import { useMemo } from "react";
+import { useGoalNotification } from "@/features/planning/hooks/use-goal-notification";
+import { useTranslation } from "@/shared/i18n";
+import { isDue } from "../logic/schedule";
 import type { AppNotification } from "../types";
-
-const LATER_KEY = "profito.notifications.later";
-const READ_KEY = "profito.notifications.read";
-const EVENT = "profito:notifications";
-const today = () => new Date().toISOString().slice(0, 10);
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(window.localStorage.getItem(key) ?? "") as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key: string, value: unknown) {
-  window.localStorage.setItem(key, JSON.stringify(value));
-  window.dispatchEvent(new Event(EVENT));
-}
+import { useReminderMutations, useReminders } from "./use-reminders";
 
 /**
- * All notifications of the app in one list. Add a section by calling its provider hook here.
- * "Read" removes an item for good (a new month or a new event has a new id);
- * "later" hides it until tomorrow. Both are remembered on this device.
+ * All notifications of the app: due reminders from the shared `reminders` table. A section
+ * that owns reminders (goals today) decides how its text looks and whether it is still needed.
  */
 export function useNotifications() {
-  const goalReminders = useGoalReminders();
-  const [later, setLater] = useState<Record<string, string>>({});
-  const [read, setRead] = useState<string[]>([]);
+  const { t } = useTranslation();
+  const { data } = useReminders();
+  const fromGoal = useGoalNotification();
+  const { read, snooze } = useReminderMutations();
 
-  useEffect(() => {
-    const sync = () => {
-      setLater(readJson<Record<string, string>>(LATER_KEY, {}));
-      setRead(readJson<string[]>(READ_KEY, []));
-    };
-    sync();
-    window.addEventListener(EVENT, sync);
-    return () => window.removeEventListener(EVENT, sync);
-  }, []);
+  const items = useMemo(() => {
+    const today = new Date();
+    return (data ?? []).flatMap<AppNotification>((r) => {
+      if (!isDue(r, today)) return [];
+      if (r.source === "goal") {
+        const n = fromGoal(r);
+        return n ? [n] : [];
+      }
+      return [
+        {
+          id: r.id,
+          reminder: r,
+          title: r.title,
+          body: r.body?.trim() || r.title,
+          href: null,
+          actionLabel: "",
+        },
+      ];
+    });
+  }, [data, fromGoal, t]);
 
-  const items: AppNotification[] = useMemo(
-    () => goalReminders.filter((n) => !read.includes(n.id) && later[n.id] !== today()),
-    [goalReminders, later, read],
-  );
+  // Custom reminders that are not due yet, so they can still be opened and changed.
+  const upcoming = useMemo(() => {
+    const today = new Date();
+    return (data ?? []).filter((r) => r.source === "custom" && !isDue(r, today));
+  }, [data]);
 
-  const snooze = useCallback((id: string) => {
-    save(LATER_KEY, { ...readJson<Record<string, string>>(LATER_KEY, {}), [id]: today() });
-  }, []);
-
-  const markRead = useCallback((id: string) => {
-    save(READ_KEY, [...readJson<string[]>(READ_KEY, []).slice(-200), id]);
-  }, []);
-
-  return { items, snooze, markRead };
+  return {
+    items,
+    upcoming,
+    markRead: (n: AppNotification) => read.mutate(n.reminder),
+    snooze: (n: AppNotification) => snooze.mutate(n.id),
+  };
 }
