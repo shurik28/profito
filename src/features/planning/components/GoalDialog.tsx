@@ -48,7 +48,6 @@ export function GoalDialog({
   const [kind, setKind] = useState<GoalKind>("savings");
   const [target, setTarget] = useState("");
   const [date, setDate] = useState("");
-  const [saved, setSaved] = useState("");
   const [monthly, setMonthly] = useState("");
   const [notes, setNotes] = useState("");
   const [ret, setRet] = useState("5");
@@ -60,7 +59,6 @@ export function GoalDialog({
     setKind(goal?.kind ?? "savings");
     setTarget(goal ? round(goal.target_amount * factor) : "");
     setDate(goal?.target_date ?? "");
-    setSaved(goal ? round(goal.current_amount * factor) : "");
     setMonthly(goal ? round(goal.monthly_contribution * factor) : "");
     setNotes(goal?.notes ?? "");
     setRet(goal ? String(goal.expected_return_pct) : "5");
@@ -69,8 +67,7 @@ export function GoalDialog({
   }, [open, goal, rateReady]);
 
   const num = (s: string) => Number(s.replace(",", "."));
-  const valid = name.trim().length > 0 && num(target) > 0 && Number.isFinite(num(monthly || "0")) &&
-    Number.isFinite(num(saved || "0")) && rateReady;
+  const valid = name.trim().length > 0 && num(target) > 0 && Number.isFinite(num(monthly || "0")) && rateReady;
   const busy = create.isPending || update.isPending;
 
   async function save() {
@@ -79,7 +76,6 @@ export function GoalDialog({
       kind,
       target_amount: num(target) / factor,
       target_date: date || null,
-      current_amount: kind === "freedom" ? 0 : Math.max(0, num(saved || "0")) / factor,
       monthly_contribution: Math.max(0, num(monthly || "0")) / factor,
       notes: notes.trim() || null,
       expected_return_pct: Number.isFinite(num(ret)) ? num(ret) : 5,
@@ -87,7 +83,7 @@ export function GoalDialog({
     try {
       if (goal) await update.mutateAsync({ id: goal.id, input });
       else await create.mutateAsync(input);
-      toast.success(t("planning.savedOk"));
+      toast.success(t("planning.goalSaved"));
       onOpenChange(false);
     } catch {
       toast.error(t("planning.error"));
@@ -142,15 +138,6 @@ export function GoalDialog({
             </Label>
             <Input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
           </div>
-          {kind !== "freedom" && (
-            <div className="space-y-1.5">
-              <Label>
-                {t("planning.saved")} ({currency})
-              </Label>
-              <Input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} />
-              <p className="text-xs text-muted-foreground">{t("planning.savedHint")}</p>
-            </div>
-          )}
           <div className="space-y-1.5">
             <Label>{t("planning.date")}</Label>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

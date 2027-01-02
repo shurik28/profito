@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Goal } from "@/shared/contracts";
 import { usePortfolio } from "@/features/portfolio/hooks/use-portfolio";
 import { GoalCard } from "@/features/planning/components/GoalCard";
+import { ContributionDialog } from "@/features/planning/components/ContributionDialog";
 import { GoalDialog } from "@/features/planning/components/GoalDialog";
 import { useGoalMutations, useGoals } from "@/features/planning/hooks/use-goals";
 import { useTranslation } from "@/shared/i18n";
@@ -31,6 +32,7 @@ function PlanningPage() {
   });
 
   const goals = goalsQ.data ?? [];
+  const [contribGoal, setContribGoal] = useState<Goal | null>(null);
   const openNew = () => setDialog({ open: true, goal: null });
 
   return (
@@ -59,6 +61,7 @@ function PlanningPage() {
               goal={g}
               capital={summary.totalValue}
               onEdit={() => setDialog({ open: true, goal: g })}
+              onContribute={() => setContribGoal(g)}
               onArchive={() =>
                 archive.mutate(g.id, { onError: () => toast.error(t("planning.error")) })
               }
@@ -66,6 +69,7 @@ function PlanningPage() {
           ))
         )}
       </div>
+      <ContributionDialog goal={contribGoal} onClose={() => setContribGoal(null)} />
       <GoalDialog
         open={dialog.open}
         goal={dialog.goal}

@@ -21,16 +21,18 @@ export function GoalCard({
   capital,
   onEdit,
   onArchive,
+  onContribute,
 }: {
   goal: Goal;
   /** Total capital today (USD). */
   capital: number;
   onEdit: () => void;
   onArchive: () => void;
+  onContribute: () => void;
 }) {
   const { t, locale } = useTranslation();
   // Freedom goals follow the whole capital; every other goal follows its own saved money.
-  const saved = goal.kind === "freedom" ? capital : goal.current_amount;
+  const saved = goal.kind === "freedom" ? capital : goal.saved;
   const p = evaluateGoal(
     {
       target: goal.target_amount,
@@ -84,7 +86,12 @@ export function GoalCard({
         </p>
       )}
 
-      <div className="flex justify-end gap-1">
+      <div className="flex items-center justify-end gap-1">
+        {goal.kind !== "freedom" && (
+          <Button variant="secondary" size="sm" className="mr-auto rounded-xl" onClick={onContribute}>
+            {t("planning.contribute")}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onEdit} aria-label={t("planning.edit")}>
           <Pencil className="size-4" />
         </Button>

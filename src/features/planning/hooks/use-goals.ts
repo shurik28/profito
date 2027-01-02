@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { GoalInput } from "@/shared/contracts";
-import { archiveGoal, createGoal, listGoals, updateGoal } from "../services/goals";
+import type { ContributionInput, GoalInput } from "@/shared/contracts";
+import { addContribution, archiveGoal, createGoal, listGoals, updateGoal } from "../services/goals";
 
 const KEY = ["financial-goals"];
 
@@ -17,6 +17,7 @@ export function useGoalMutations() {
       mutationFn: (p: { id: string; input: GoalInput }) => updateGoal(p.id, p.input),
       onSuccess: done,
     }),
+    contribute: useMutation({ mutationFn: (i: ContributionInput) => addContribution(i), onSuccess: done }),
     archive: useMutation({ mutationFn: (id: string) => archiveGoal(id), onSuccess: done }),
   };
 }
