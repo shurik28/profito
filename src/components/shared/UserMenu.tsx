@@ -24,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/shared/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { useHideBalances } from "@/hooks/use-hide-balances";
@@ -55,15 +54,6 @@ export function UserMenu() {
 
   return (
     <div className="flex items-center gap-2">
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={toggle}
-        aria-label={t("menu.toggleTheme")}
-        className="surface-card size-11 shrink-0 rounded-xl"
-      >
-        {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -126,6 +116,15 @@ export function UserMenu() {
               ))}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuItem
+            onSelect={(e) => {
+              e.preventDefault();
+              toggle();
+            }}
+          >
+            {theme === "dark" ? <Sun className="mr-2 size-4" /> : <Moon className="mr-2 size-4" />}
+            {t("menu.toggleTheme")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(e) => {
               e.preventDefault();

@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { CurrencySwitcher } from "./CurrencySwitcher";
 import { BalanceToggle } from "./BalanceToggle";
 import { UserMenu } from "./UserMenu";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 
 export function TopBar({
   title,
@@ -41,6 +42,7 @@ export function TopBar({
             <CurrencySwitcher />
           </div>
           <BalanceToggle className="surface-card hidden size-11 rounded-xl hover:bg-muted sm:inline-flex" />
+          <NotificationBell />
           <UserMenu />
         </div>
       </header>
