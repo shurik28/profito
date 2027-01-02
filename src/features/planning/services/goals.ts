@@ -7,18 +7,24 @@ const db = supabase as any;
 export async function listGoals(): Promise<Goal[]> {
   const { data, error } = await db
     .from("financial_goals")
-    .select("id,name,kind,target_amount,target_date,monthly_contribution,expected_return_pct,notes,created_at")
+    .select("id,name,kind,target_amount,target_date,monthly_contribution,expected_return_pct,notes,paused_at,created_at")
     .is("archived_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
   const rows = goalContracts.row.array().parse(data ?? []);
-  const { data: contribs, error: cErr } = await db.from("goal_contributions").select("goal_id,amount");
+  const { data: contribs, error: cErr } = await db.from("goal_contributions").select("goal_id,amount,made_on");
   if (cErr) throw cErr;
+  const monthStart = new Date().toISOString().slice(0, 8) + "01";
   const saved = new Map<string, number>();
+  const month = new Map<string, number>();
   for (const c of contribs ?? []) {
     saved.set(c.goal_id, (saved.get(c.goal_id) ?? 0) + Number(c.amount));
+    if (c.made_on >= monthStart) {
+      month.set(c.goal_id, (month.get(c.goal_id) ?? 0) + Number(c.amount));
+    }
   }
-  return rows.map((r) => ({ ...r, saved: saved.get(r.id) ?? 0 }));
+  return rows.map((r) => ({ ...r, saved: saved.get(r.id) ?? 0,
+    saved_this_month: month.get(r.id) ?? 0 }));
 }
 
 export async function createGoal(input: GoalInput): Promise<void> {
@@ -53,5 +59,14 @@ export async function addContribution(input: ContributionInput): Promise<void> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
   const { error } = await db.from("goal_contributions").insert({ ...payload, user_id: u.user.id });
+  if (error) throw error;
+}
+
+/** A paused goal stays in the list but sends no reminders. */
+export async function setGoalPaused(id: string, paused: boolean): Promise<void> {
+  const { error } = await db
+    .from("financial_goals")
+    .update({ paused_at: paused ? new Date().toISOString() : null })
+    .eq("id", id);
   if (error) throw error;
 }

@@ -1222,4 +1222,12 @@ export const en = {
   "planning.contribNote": "Comment (optional)",
   "planning.contribNotePh": "For example, salary reminder",
   "planning.contributed": "Recorded.",
+  "notifications.title": "Notifications",
+  "notifications.empty": "All calm. Nothing needs you right now.",
+  "notifications.later": "Remind me tomorrow",
+  "planning.reminder.title": "Set aside for: {name}",
+  "planning.reminder.body": "Planned this month: {planned}. Still to set aside: {left}.",
+  "planning.pause": "Pause goal",
+  "planning.resume": "Resume goal",
+  "planning.status.paused": "Paused",
 };

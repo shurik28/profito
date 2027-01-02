@@ -313,4 +313,12 @@ export const is = {
   "planning.contribNote": "Athugasemd (valfrjálst)",
   "planning.contribNotePh": "Til dæmis áminning um laun",
   "planning.contributed": "Skráð.",
+  "notifications.title": "Tilkynningar",
+  "notifications.empty": "Allt með kyrrum kjörum. Ekkert þarfnast þín núna.",
+  "notifications.later": "Minna mig á á morgun",
+  "planning.reminder.title": "Leggja til hliðar fyrir: {name}",
+  "planning.reminder.body": "Áætlað í þessum mánuði: {planned}. Eftir að leggja til hliðar: {left}.",
+  "planning.pause": "Setja markmið í bið",
+  "planning.resume": "Halda áfram með markmið",
+  "planning.status.paused": "Í bið",
 } as Record<string, string>;

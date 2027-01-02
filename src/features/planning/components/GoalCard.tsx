@@ -1,4 +1,4 @@
-import { Archive, Pencil } from "lucide-react";
+import { Archive, Pause, Pencil, Play } from "lucide-react";
 import { Money } from "@/components/shared/Money";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +22,7 @@ export function GoalCard({
   onEdit,
   onArchive,
   onContribute,
+  onTogglePause,
 }: {
   goal: Goal;
   /** Total capital today (USD). */
@@ -29,10 +30,12 @@ export function GoalCard({
   onEdit: () => void;
   onArchive: () => void;
   onContribute: () => void;
+  onTogglePause: () => void;
 }) {
   const { t, locale } = useTranslation();
   // Freedom goals follow the whole capital; every other goal follows its own saved money.
   const saved = goal.kind === "freedom" ? capital : goal.saved;
+  const paused = goal.paused_at !== null;
   const p = evaluateGoal(
     {
       target: goal.target_amount,
@@ -54,10 +57,10 @@ export function GoalCard({
         <span
           className={cn(
             "shrink-0 rounded-full px-3 py-1 text-xs font-medium",
-            STATUS_STYLE[p.status],
+            paused ? "bg-muted text-muted-foreground" : STATUS_STYLE[p.status],
           )}
         >
-          {t(`planning.status.${p.status}` as const)}
+          {paused ? t("planning.status.paused") : t(`planning.status.${p.status}` as const)}
         </span>
       </div>
 
@@ -95,6 +98,16 @@ export function GoalCard({
         <Button variant="ghost" size="sm" onClick={onEdit} aria-label={t("planning.edit")}>
           <Pencil className="size-4" />
         </Button>
+        {goal.kind !== "freedom" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onTogglePause}
+            aria-label={paused ? t("planning.resume") : t("planning.pause")}
+          >
+            {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onArchive} aria-label={t("planning.archive")}>
           <Archive className="size-4" />
         </Button>

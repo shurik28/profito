@@ -23,6 +23,7 @@ export const goalContracts = {
     monthly_contribution: z.coerce.number(),
     expected_return_pct: z.coerce.number(),
     notes: z.string().nullable(),
+    paused_at: z.string().nullable(),
     created_at: z.string(),
   }),
   contribute: z.object({
@@ -37,5 +38,7 @@ export type GoalInput = z.input<typeof goalContracts.create>;
 export type Goal = z.output<typeof goalContracts.row> & {
   /** Money set aside for this goal so far (USD), summed from its contributions. */
   saved: number;
+  /** Money set aside for this goal in the current calendar month (USD). */
+  saved_this_month: number;
 };
 export type ContributionInput = z.input<typeof goalContracts.contribute>;

@@ -1226,4 +1226,12 @@ export const uk: Record<string, string> = {
   "planning.contribNote": "Коментар (необов'язково)",
   "planning.contribNotePh": "Наприклад, нагадування про зарплату",
   "planning.contributed": "Записано.",
+  "notifications.title": "Сповіщення",
+  "notifications.empty": "Усе спокійно. Зараз нічого не потребує вашої уваги.",
+  "notifications.later": "Нагадати завтра",
+  "planning.reminder.title": "Відкласти на: {name}",
+  "planning.reminder.body": "План на місяць: {planned}. Ще потрібно відкласти: {left}.",
+  "planning.pause": "Поставити ціль на паузу",
+  "planning.resume": "Відновити ціль",
+  "planning.status.paused": "На паузі",
 };

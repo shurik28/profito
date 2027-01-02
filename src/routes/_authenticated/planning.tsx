@@ -25,7 +25,7 @@ function PlanningPage() {
   const { t } = useTranslation();
   const { summary } = usePortfolio();
   const goalsQ = useGoals();
-  const { archive } = useGoalMutations();
+  const { archive, pause } = useGoalMutations();
   const [dialog, setDialog] = useState<{ open: boolean; goal: Goal | null }>({
     open: false,
     goal: null,
@@ -61,6 +61,12 @@ function PlanningPage() {
               goal={g}
               capital={summary.totalValue}
               onEdit={() => setDialog({ open: true, goal: g })}
+              onTogglePause={() =>
+                pause.mutate(
+                  { id: g.id, paused: g.paused_at === null },
+                  { onError: () => toast.error(t("planning.error")) },
+                )
+              }
               onContribute={() => setContribGoal(g)}
               onArchive={() =>
                 archive.mutate(g.id, { onError: () => toast.error(t("planning.error")) })
