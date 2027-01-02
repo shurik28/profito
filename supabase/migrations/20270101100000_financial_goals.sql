@@ -1,5 +1,5 @@
 -- Financial planning, stage 0: personal goals. Additive only (one new table + RLS).
--- NOT applied to production yet: apply only after the owner's explicit OK.
+-- Applied to production 2027-01-02 with the owner's OK.
 create table if not exists public.financial_goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
