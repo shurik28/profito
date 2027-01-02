@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, History, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  Plus,
+  ArrowUpRight,
+  History,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,6 +49,21 @@ import {
 } from "../services/transactions";
 import { useIsAdmin } from "../hooks/use-is-admin";
 
+type Flow = "income" | "added" | "out" | "neutral";
+
+/**
+ * How an operation moves money for the owner: top-ups and newly added assets are money put in
+ * (+), withdrawals are money taken out (−), and buying or selling one asset for another inside
+ * the portfolio is neutral (no sign).
+ */
+function flowOf(r: HistoryEntry): Flow {
+  const label = r.label.toLowerCase();
+  if (r.txType === "added") return "added";
+  if (r.txType === "invest_buy") return label === "top_up" ? "added" : "neutral";
+  if (r.txType === "invest_sell") return label === "withdraw" ? "out" : "neutral";
+  return r.kind === "income" ? "income" : "out";
+}
+
 const FILTERS = ["all", "income", "expense"] as const;
 
 type HistoryTableProps = {
@@ -53,7 +76,7 @@ type HistoryTableProps = {
 export function HistoryTable({ category: fixedCategory, limit }: HistoryTableProps = {}) {
   const preview = limit !== undefined;
   const { t, bcp47 } = useTranslation();
-  const { signed: formatSignedMoney } = useMoneyFormat();
+  const { signed: formatSignedMoney, money: formatMoney } = useMoneyFormat();
   const profileCurrency = useCurrency();
   const { currency: target } = useDisplayCurrency();
   const qc = useQueryClient();
@@ -127,10 +150,10 @@ export function HistoryTable({ category: fixedCategory, limit }: HistoryTablePro
 
   const entryTitle = (r: HistoryEntry) => {
     const what = r.assetName ?? r.label;
-    if (r.label === "top_up")
-      return `${t("hist.topUp")} · ${r.assetName ?? ""}`.replace(/ · $/, "");
-    if (r.label === "withdraw")
-      return `${t("hist.withdraw")} · ${r.assetName ?? ""}`.replace(/ · $/, "");
+    const label = r.label.toLowerCase();
+    if (r.txType === "invest_buy" && label === "top_up") return `${t("hist.added")} · ${what}`;
+    if (r.txType === "invest_sell" && label === "withdraw")
+      return `${t("hist.withdraw")} · ${what}`;
     if (r.txType === "invest_buy") return `${t("hist.buy")} · ${r.label}`;
     if (r.txType === "invest_sell") return `${t("hist.sell")} · ${r.label}`;
     if (r.txType === "added") return `${t("hist.added")} · ${what}`;
@@ -197,13 +220,23 @@ export function HistoryTable({ category: fixedCategory, limit }: HistoryTablePro
         <ul className="surface-card divide-y divide-border/50 overflow-hidden rounded-card">
           {visible.map((r) => {
             const cat = ASSET_CATEGORIES.find((c) => c.id === r.category)!;
-            const Icon = r.kind === "income" ? ArrowDownLeft : ArrowUpRight;
+            const flow = flowOf(r);
+            const Icon =
+              flow === "income"
+                ? ArrowDownLeft
+                : flow === "added"
+                  ? Plus
+                  : flow === "out"
+                    ? ArrowUpRight
+                    : ArrowLeftRight;
+            const shown = converted(r) ?? r.amount;
+            const shownCurrency = converted(r) === null ? r.currency : target;
             return (
               <li key={`${r.source}-${r.id}`} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-full",
-                    r.kind === "income"
+                    flow === "income"
                       ? "bg-success/15 text-success"
                       : "bg-muted text-muted-foreground",
                   )}
@@ -229,14 +262,12 @@ export function HistoryTable({ category: fixedCategory, limit }: HistoryTablePro
                   <p
                     className={cn(
                       "text-sm font-semibold tabular-nums",
-                      r.kind === "income" ? "text-success" : "text-foreground",
+                      flow === "income" ? "text-success" : "text-foreground",
                     )}
                   >
-                    {formatSignedMoney(
-                      (r.kind === "income" ? 1 : -1) * (converted(r) ?? r.amount),
-                      converted(r) === null ? r.currency : target,
-                      bcp47,
-                    )}
+                    {flow === "neutral"
+                      ? formatMoney(shown, shownCurrency, bcp47)
+                      : formatSignedMoney(flow === "out" ? -shown : shown, shownCurrency, bcp47)}
                   </p>
                   {converted(r) !== null && r.currency.toUpperCase() !== target && (
                     <p className="text-[11px] text-muted-foreground tabular-nums">

@@ -195,7 +195,7 @@ export function CoinDetailsDialog({
   const total = group?.entries.reduce((s, e) => s + (valueOf(e) ?? 0), 0) ?? 0;
   return (
     <Dialog open={!!group} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] overflow-x-hidden overflow-y-auto rounded-2xl p-4 sm:max-w-md sm:p-6 [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{group?.symbol ?? group?.name}</DialogTitle>
           <DialogDescription>
@@ -210,7 +210,7 @@ export function CoinDetailsDialog({
             const free = (a.quantity ?? 0) - inEarn;
             const v = valueOf(a);
             return (
-              <li key={a.id} className="rounded-2xl bg-muted/40 p-4">
+              <li key={a.id} className="min-w-0 rounded-2xl bg-muted/40 p-3 sm:p-4">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{a.source ?? t("crypto.noPlace")}</p>
@@ -228,7 +228,7 @@ export function CoinDetailsDialog({
                     {positions.map((p) => (
                       <li
                         key={p.id}
-                        className="flex items-center gap-2 rounded-xl bg-background/70 px-3 py-2"
+                        className="flex min-w-0 items-center gap-2 rounded-xl bg-background/70 px-3 py-2"
                       >
                         <div className="min-w-0 flex-1 text-xs">
                           <p className="truncate font-medium text-foreground">
@@ -238,7 +238,7 @@ export function CoinDetailsDialog({
                               formatPercent(p.apyPct, 2),
                             ].join(" · ")}
                           </p>
-                          <p className="truncate text-muted-foreground">
+                          <p className="break-words text-muted-foreground">
                             {earnLine(p, now, money, t, bcp47)}
                           </p>
                         </div>
