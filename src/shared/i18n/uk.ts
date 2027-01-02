@@ -178,7 +178,6 @@ export const uk: Record<string, string> = {
   "hist.readOnly": "Лише перегляд",
   "hist.emptyTitle": "Операцій ще немає",
   "hist.emptyBody": "Доходи й витрати з’являться тут, щойно ви їх додасте.",
-  "hist.withdraw": "Виведення",
   "hist.seeAll": "Усі операції",
   "hist.recent": "Останні операції",
   "hist.deleted": "Операцію видалено",

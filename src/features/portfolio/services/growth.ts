@@ -274,7 +274,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     const acquired = (a.acquired_on ?? a.created_at).slice(0, 10);
     const trades = ((tradesRes.data ?? []) as Array<{ asset_id: string | null }>).filter(
       (x) => x.asset_id === a.id,
-    ) as Parameters<typeof tradeFlows>[0];
+    ) as unknown as Parameters<typeof tradeFlows>[0];
     const sorted = [...vals].sort((x, y) => x.date.localeCompare(y.date));
     // With API trades the cost basis (shrunk by every sale) is replaced by the real trade flows.
     const traded = tradeFlows(trades, acquired, sorted[0]?.value ?? null);
@@ -285,7 +285,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
       ...contributionFlows(
         ((movesRes.data ?? []) as Array<{ asset_id: string | null }>).filter(
           (m) => m.asset_id === a.id,
-        ) as Parameters<typeof contributionFlows>[0],
+        ) as unknown as Parameters<typeof contributionFlows>[0],
       ),
     );
     // Rent credited to this card is a top-up (the rent itself is counted under real estate).

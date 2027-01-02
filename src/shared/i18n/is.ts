@@ -177,7 +177,6 @@ export const is = {
   "hist.readOnly": "Skoðun eingöngu",
   "hist.emptyTitle": "Engar aðgerðir enn",
   "hist.emptyBody": "Tekjur og gjöld birtast hér þegar þú bætir þeim við.",
-  "hist.withdraw": "Úttekt",
   "hist.seeAll": "Allar aðgerðir",
   "hist.recent": "Nýlegar aðgerðir",
   "hist.deleted": "Aðgerð eytt",
