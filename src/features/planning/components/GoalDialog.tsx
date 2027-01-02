@@ -50,7 +50,7 @@ export function GoalDialog({
   const [date, setDate] = useState("");
   const [monthly, setMonthly] = useState("");
   const [notes, setNotes] = useState("");
-  const [ret, setRet] = useState("5");
+  const [ret, setRet] = useState("0");
   const [showMore, setShowMore] = useState(false);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function GoalDialog({
     setDate(goal?.target_date ?? "");
     setMonthly(goal ? round(goal.monthly_contribution * factor) : "");
     setNotes(goal?.notes ?? "");
-    setRet(goal ? String(goal.expected_return_pct) : "5");
+    setRet(goal ? String(goal.expected_return_pct) : "0");
     setShowMore(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, goal, rateReady]);
@@ -78,7 +78,7 @@ export function GoalDialog({
       target_date: date || null,
       monthly_contribution: Math.max(0, num(monthly || "0")) / factor,
       notes: notes.trim() || null,
-      expected_return_pct: Number.isFinite(num(ret)) ? num(ret) : 5,
+      expected_return_pct: Number.isFinite(num(ret)) ? num(ret) : 0,
     };
     try {
       if (goal) await update.mutateAsync({ id: goal.id, input });
@@ -92,7 +92,7 @@ export function GoalDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-3xl">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl">
         <DialogHeader>
           <DialogTitle>{goal ? t("planning.edit") : t("planning.add")}</DialogTitle>
         </DialogHeader>

@@ -60,7 +60,7 @@ export function ContributionDialog({ goal, onClose }: { goal: Goal | null; onClo
 
   return (
     <Dialog open={goal !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md rounded-3xl">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl">
         <DialogHeader>
           <DialogTitle>{t("planning.contribute.title", { name: goal?.name ?? "" })}</DialogTitle>
         </DialogHeader>
