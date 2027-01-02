@@ -3,6 +3,7 @@ import { listExpenses, deleteExpense } from "@/features/expenses/services/expens
 import { listIncome, deleteIncome } from "@/features/expenses/services/income";
 import { getExchangeRate } from "@/features/properties/services/rates";
 import { CATEGORY_GROUP } from "@/features/assets/services/assets";
+import { TOP_UP, WITHDRAW } from "@/features/analytics/logic/contributions";
 import type { AssetCategoryId } from "@/features/portfolio/categories";
 
 export type HistoryKind = "income" | "expense";
@@ -119,7 +120,8 @@ async function withAssets(rows: HistoryEntry[], recordedIn: string): Promise<His
   const out = rows.map((r) => {
     const a = r.source === "transactions" && r.propertyId ? byId.get(r.propertyId) : undefined;
     if (!a) return r;
-    withBought.add(a.id);
+    // A top-up or withdrawal is not the purchase itself, so the "added" entry must stay.
+    if (r.label !== TOP_UP && r.label !== WITHDRAW) withBought.add(a.id);
     return {
       ...r,
       category: categoryOf(a.type?.group) ?? r.category,
