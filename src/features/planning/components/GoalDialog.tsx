@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { GOAL_KINDS, type Goal, type GoalKind } from "@/shared/contracts";
 import { useFx } from "@/hooks/use-fx";
+import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useTranslation } from "@/shared/i18n";
 import { useGoalMutations } from "../hooks/use-goals";
 
@@ -36,14 +38,19 @@ export function GoalDialog({
 }) {
   const { t } = useTranslation();
   const { currency, convert } = useFx();
+  const { currency: wanted } = useDisplayCurrency();
   const factor = convert(1) || 1; // display currency per 1 USD
+  // Until the rate is known the form would mix up currencies, so it waits.
+  const rateReady = currency === wanted;
   const { create, update } = useGoalMutations();
 
   const [name, setName] = useState("");
   const [kind, setKind] = useState<GoalKind>("savings");
   const [target, setTarget] = useState("");
   const [date, setDate] = useState("");
+  const [saved, setSaved] = useState("");
   const [monthly, setMonthly] = useState("");
+  const [notes, setNotes] = useState("");
   const [ret, setRet] = useState("5");
   const [showMore, setShowMore] = useState(false);
 
@@ -53,14 +60,17 @@ export function GoalDialog({
     setKind(goal?.kind ?? "savings");
     setTarget(goal ? round(goal.target_amount * factor) : "");
     setDate(goal?.target_date ?? "");
+    setSaved(goal ? round(goal.current_amount * factor) : "");
     setMonthly(goal ? round(goal.monthly_contribution * factor) : "");
+    setNotes(goal?.notes ?? "");
     setRet(goal ? String(goal.expected_return_pct) : "5");
     setShowMore(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, goal]);
+  }, [open, goal, rateReady]);
 
   const num = (s: string) => Number(s.replace(",", "."));
-  const valid = name.trim().length > 0 && num(target) > 0 && Number.isFinite(num(monthly || "0"));
+  const valid = name.trim().length > 0 && num(target) > 0 && Number.isFinite(num(monthly || "0")) &&
+    Number.isFinite(num(saved || "0")) && rateReady;
   const busy = create.isPending || update.isPending;
 
   async function save() {
@@ -69,13 +79,15 @@ export function GoalDialog({
       kind,
       target_amount: num(target) / factor,
       target_date: date || null,
+      current_amount: kind === "freedom" ? 0 : Math.max(0, num(saved || "0")) / factor,
       monthly_contribution: Math.max(0, num(monthly || "0")) / factor,
+      notes: notes.trim() || null,
       expected_return_pct: Number.isFinite(num(ret)) ? num(ret) : 5,
     };
     try {
       if (goal) await update.mutateAsync({ id: goal.id, input });
       else await create.mutateAsync(input);
-      toast.success(t("planning.saved"));
+      toast.success(t("planning.savedOk"));
       onOpenChange(false);
     } catch {
       toast.error(t("planning.error"));
@@ -100,6 +112,16 @@ export function GoalDialog({
             />
           </div>
           <div className="space-y-1.5">
+            <Label>{t("planning.notes")}</Label>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t("planning.notesPh")}
+              maxLength={500}
+              rows={2}
+            />
+          </div>
+          <div className="space-y-1.5">
             <Label>{t("planning.kind")}</Label>
             <Select value={kind} onValueChange={(v) => setKind(v as GoalKind)}>
               <SelectTrigger>
@@ -120,6 +142,15 @@ export function GoalDialog({
             </Label>
             <Input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
           </div>
+          {kind !== "freedom" && (
+            <div className="space-y-1.5">
+              <Label>
+                {t("planning.saved")} ({currency})
+              </Label>
+              <Input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{t("planning.savedHint")}</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label>{t("planning.date")}</Label>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

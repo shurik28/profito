@@ -1202,7 +1202,6 @@ export const en = {
   "planning.returnHint": "A careful guess for your capital. 5% is a calm default.",
   "planning.save": "Save",
   "planning.cancel": "Cancel",
-  "planning.saved": "Goal saved.",
   "planning.error": "Could not save the goal. Try again.",
   "planning.progress": "{pct}% of the goal",
   "planning.eta": "At this pace you reach it around {date}.",
@@ -1213,4 +1212,9 @@ export const en = {
   "planning.status.behind": "Behind",
   "planning.status.no_date": "In progress",
   "planning.status.unreachable": "Needs a plan",
+  "planning.savedOk": "Goal saved.",
+  "planning.saved": "Already saved",
+  "planning.savedHint": "Money you have already set aside for this goal. Freedom goals use your whole capital.",
+  "planning.notes": "Comment",
+  "planning.notesPh": "What is this goal for?",
 };

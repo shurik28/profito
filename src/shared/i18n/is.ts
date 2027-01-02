@@ -293,7 +293,6 @@ export const is = {
   "planning.returnHint": "Varfærið mat á eignum þínum. 5% er rólegt upphafsgildi.",
   "planning.save": "Vista",
   "planning.cancel": "Hætta við",
-  "planning.saved": "Markmið vistað.",
   "planning.error": "Ekki tókst að vista markmiðið. Reyndu aftur.",
   "planning.progress": "{pct}% af markmiði",
   "planning.eta": "Á þessum hraða nærðu markmiðinu um {date}.",
@@ -304,4 +303,9 @@ export const is = {
   "planning.status.behind": "Á eftir áætlun",
   "planning.status.no_date": "Í vinnslu",
   "planning.status.unreachable": "Þarf áætlun",
+  "planning.savedOk": "Markmið vistað.",
+  "planning.saved": "Þegar sparað",
+  "planning.savedHint": "Upphæðin sem þú hefur þegar lagt til hliðar fyrir þetta markmið. Frelsismarkmið nota allar eignir þínar.",
+  "planning.notes": "Athugasemd",
+  "planning.notesPh": "Til hvers er þetta markmið?",
 } as Record<string, string>;

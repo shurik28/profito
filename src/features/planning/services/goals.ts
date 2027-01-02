@@ -7,7 +7,7 @@ const db = supabase as any;
 export async function listGoals(): Promise<Goal[]> {
   const { data, error } = await db
     .from("financial_goals")
-    .select("id,name,kind,target_amount,target_date,monthly_contribution,expected_return_pct,created_at")
+    .select("id,name,kind,target_amount,target_date,current_amount,monthly_contribution,expected_return_pct,notes,created_at")
     .is("archived_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;

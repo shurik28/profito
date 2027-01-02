@@ -29,6 +29,8 @@ export function GoalCard({
   onArchive: () => void;
 }) {
   const { t, locale } = useTranslation();
+  // Freedom goals follow the whole capital; every other goal follows its own saved money.
+  const saved = goal.kind === "freedom" ? capital : goal.current_amount;
   const p = evaluateGoal(
     {
       target: goal.target_amount,
@@ -36,7 +38,7 @@ export function GoalCard({
       monthly: goal.monthly_contribution,
       annualReturnPct: goal.expected_return_pct,
     },
-    capital,
+    saved,
   );
 
   return (
@@ -45,6 +47,7 @@ export function GoalCard({
         <div className="min-w-0">
           <p className="truncate text-base font-semibold">{goal.name}</p>
           <p className="text-xs text-muted-foreground">{t(`planning.kind.${goal.kind}` as const)}</p>
+          {goal.notes && <p className="mt-1 text-sm text-muted-foreground">{goal.notes}</p>}
         </div>
         <span
           className={cn(
@@ -58,7 +61,7 @@ export function GoalCard({
 
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-2 text-sm">
-          <Money value={Math.min(capital, goal.target_amount)} className="font-semibold" />
+          <Money value={Math.min(saved, goal.target_amount)} className="font-semibold" />
           <span className="text-muted-foreground">
             <Money value={goal.target_amount} />
           </span>

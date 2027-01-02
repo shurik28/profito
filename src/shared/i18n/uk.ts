@@ -1206,7 +1206,6 @@ export const uk: Record<string, string> = {
   "planning.returnHint": "Обережна оцінка для вашого капіталу. 5% — спокійне значення за замовчуванням.",
   "planning.save": "Зберегти",
   "planning.cancel": "Скасувати",
-  "planning.saved": "Ціль збережено.",
   "planning.error": "Не вдалося зберегти ціль. Спробуйте ще раз.",
   "planning.progress": "{pct}% цілі",
   "planning.eta": "У цьому темпі ви досягнете цілі приблизно {date}.",
@@ -1217,4 +1216,9 @@ export const uk: Record<string, string> = {
   "planning.status.behind": "Відставання",
   "planning.status.no_date": "У процесі",
   "planning.status.unreachable": "Потрібен план",
+  "planning.savedOk": "Ціль збережено.",
+  "planning.saved": "Вже відкладено",
+  "planning.savedHint": "Скільки ви вже відклали на цю ціль. Для фінансової свободи береться весь ваш капітал.",
+  "planning.notes": "Коментар",
+  "planning.notesPh": "Для чого ця ціль?",
 };
