@@ -28,10 +28,15 @@ export function useGoalReminders(): AppNotification[] {
           id: `goal-${g.id}-${month}`,
           title: t("planning.reminder.title", { name: g.name }),
           body: t("planning.reminder.body", {
-            left: fmt(left),
+            name: g.name,
             planned: fmt(g.monthly_contribution),
+            done: fmt(g.saved_this_month),
+            left: fmt(left),
+            saved: fmt(g.saved),
+            target: fmt(g.target_amount),
           }),
           href: "/planning",
+          actionLabel: t("planning.reminder.open"),
         },
       ];
     });

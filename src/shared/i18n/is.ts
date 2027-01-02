@@ -317,8 +317,11 @@ export const is = {
   "notifications.empty": "Allt með kyrrum kjörum. Ekkert þarfnast þín núna.",
   "notifications.later": "Minna mig á á morgun",
   "planning.reminder.title": "Leggja til hliðar fyrir: {name}",
-  "planning.reminder.body": "Áætlað í þessum mánuði: {planned}. Eftir að leggja til hliðar: {left}.",
   "planning.pause": "Setja markmið í bið",
   "planning.resume": "Halda áfram með markmið",
   "planning.status.paused": "Í bið",
+  "nav.more": "Meira",
+  "notifications.read": "Merkja sem lesið",
+  "planning.reminder.open": "Opna markmið",
+  "planning.reminder.body": "Þú áætlar að leggja til hliðar {planned} á mánuði fyrir „{name}“. Í þessum mánuði hefurðu lagt til hliðar {done}, svo {left} er eftir. Hingað til eru {saved} af {target} sparaðar.",
 } as Record<string, string>;

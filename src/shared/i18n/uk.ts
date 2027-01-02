@@ -1230,8 +1230,11 @@ export const uk: Record<string, string> = {
   "notifications.empty": "Усе спокійно. Зараз нічого не потребує вашої уваги.",
   "notifications.later": "Нагадати завтра",
   "planning.reminder.title": "Відкласти на: {name}",
-  "planning.reminder.body": "План на місяць: {planned}. Ще потрібно відкласти: {left}.",
   "planning.pause": "Поставити ціль на паузу",
   "planning.resume": "Відновити ціль",
   "planning.status.paused": "На паузі",
+  "nav.more": "Ще",
+  "notifications.read": "Прочитано",
+  "planning.reminder.open": "Відкрити ціль",
+  "planning.reminder.body": "Ви плануєте відкладати {planned} щомісяця на ціль «{name}». Цього місяця вже відкладено {done}, ще потрібно {left}. Назбирано {saved} з {target}.",
 };

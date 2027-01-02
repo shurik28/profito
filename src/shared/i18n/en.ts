@@ -1226,8 +1226,11 @@ export const en = {
   "notifications.empty": "All calm. Nothing needs you right now.",
   "notifications.later": "Remind me tomorrow",
   "planning.reminder.title": "Set aside for: {name}",
-  "planning.reminder.body": "Planned this month: {planned}. Still to set aside: {left}.",
   "planning.pause": "Pause goal",
   "planning.resume": "Resume goal",
   "planning.status.paused": "Paused",
+  "nav.more": "More",
+  "notifications.read": "Mark as read",
+  "planning.reminder.open": "Open goal",
+  "planning.reminder.body": "You plan to set aside {planned} a month for “{name}”. This month you have set aside {done}, so {left} is still to go. So far {saved} of {target} is saved.",
 };
