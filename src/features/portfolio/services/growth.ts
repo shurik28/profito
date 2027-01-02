@@ -81,6 +81,36 @@ function inWindow(date: string, from: string | null, to: string) {
   return (!from || d > from) && d <= to;
 }
 
+/**
+ * Top-ups (+) and withdrawals (−) of an existing asset, recorded as transactions. They change the
+ * asset's value but are money moved in or out by the owner, so growth treats them as contributions.
+ */
+async function listTopUps(): Promise<
+  Array<{ assetId: string; date: string; amount: number; currency: string | null }>
+> {
+  const { data, error } = await db
+    .from("transactions")
+    .select("asset_id,type,category,amount,currency,occurred_on")
+    .in("category", ["top_up", "withdraw"]);
+  if (error) return [];
+  return (
+    (data ?? []) as Array<{
+      asset_id: string | null;
+      category: string;
+      amount: number | string;
+      currency: string | null;
+      occurred_on: string;
+    }>
+  )
+    .filter((r) => r.asset_id)
+    .map((r) => ({
+      assetId: r.asset_id as string,
+      date: r.occurred_on.slice(0, 10),
+      amount: (r.category === "withdraw" ? -1 : 1) * Number(r.amount),
+      currency: r.currency,
+    }));
+}
+
 export async function getPortfolioGrowth(period: GrowthPeriod): Promise<PortfolioGrowth> {
   const to = today();
   let from = periodStart(period, to);
@@ -97,6 +127,7 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     db.from("deposit_details").select("*"),
   ]);
   const credited = await listCreditedRent();
+  const topUps = await listTopUps();
   // When everything was bought inside the period, "year" and "month" mean "since the start".
   const firstDates: string[] = [
     ...properties.map((p) => (p.purchase_date ?? p.created_at).slice(0, 10)),
@@ -233,6 +264,12 @@ export async function getPortfolioGrowth(period: GrowthPeriod): Promise<Portfoli
     // Rent credited to this card is a top-up (the rent itself is counted under real estate).
     for (const c of credited) {
       if (c.assetId === a.id) flows.push({ date: c.date, amount: c.amount });
+    }
+    // Money added to or taken out of an existing asset later is not profit either.
+    for (const t of topUps) {
+      if (t.assetId === a.id && (t.currency ?? cur) === cur) {
+        flows.push({ date: t.date, amount: t.amount });
+      }
     }
     let inc = 0;
     const dep = deposits.get(a.id);
